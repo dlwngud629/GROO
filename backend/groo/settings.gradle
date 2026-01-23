@@ -1,0 +1,6 @@
+rootProject.name = 'groo'
+include 'common'
+include 'domain'
+include 'api'
+include 'batch'
+
