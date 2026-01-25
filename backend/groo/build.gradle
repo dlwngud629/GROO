@@ -1,18 +1,15 @@
 plugins {
-    id 'java'
-    // 플러그인 버전 관리를 위해 apply false로 선언 (하위 모듈에서 버전 없이 사용 가능)
-    id 'org.springframework.boot' version '3.5.10' apply false
-    id 'io.spring.dependency-management' version '1.1.7' apply false
+    alias(libs.plugins.spring.boot) apply false
+    alias(libs.plugins.spring.dependency.management) apply false
 }
 
 subprojects {
-    apply plugin: 'java'
-    // 모든 모듈이 Spring Boot 의존성을 가지진 않지만, 의존성 관리 기능은 유용하므로 선택적으로 적용 가능.
-    // 여기서는 공통적인 자바 설정 위주로 구성합니다.
+    apply plugin: 'java-library' // java-library 플러그인 사용 (api/implementation 구분 위해)
+    apply plugin: 'io.spring.dependency-management'
+    apply plugin: 'org.springframework.boot'
 
-    group = 'com.ssafy.groo'
+    group = 'com.groo'
     version = '0.0.1-SNAPSHOT'
-
     sourceCompatibility = '17'
 
     repositories {
@@ -20,13 +17,20 @@ subprojects {
     }
 
     dependencies {
-        // 모든 모듈 공통 테스트 라이브러리
-        testImplementation platform('org.junit:junit-bom:5.9.1')
-        testImplementation 'org.junit.jupiter:junit-jupiter'
-        testImplementation 'org.junit.platform:junit-platform-launcher'
+        // 모든 모듈에서 Lombok 사용
+        compileOnly libs.lombok
+        annotationProcessor libs.lombok
+        
+        // 모든 모듈에서 공통 테스트 라이브러리 사용
+        testImplementation libs.spring.boot.starter.test
     }
 
-    test {
+    tasks.named('test') {
         useJUnitPlatform()
     }
+
+    // 기본적으로 모든 모듈은 실행 불가능한 jar로 설정 (안전장치)
+    // api, batch 모듈에서만 true로 덮어씌움
+    bootJar { enabled = false }
+    jar { enabled = true }
 }

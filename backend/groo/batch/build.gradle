@@ -1,16 +1,9 @@
-plugins {
-    id 'org.springframework.boot' // 버전 생략 가능
-    id 'io.spring.dependency-management'
-}
+bootJar { enabled = true }
+jar { enabled = false }
 
 dependencies {
     implementation project(':domain')
     implementation project(':common')
-    
-    // Batch
-    implementation 'org.springframework.boot:spring-boot-starter-batch'
 
-    // Test
-    testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    testImplementation 'org.springframework.batch:spring-batch-test'
+    implementation libs.spring.boot.starter.batch
 }
