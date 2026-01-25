@@ -1,18 +1,11 @@
-plugins {
-    id 'org.springframework.boot' // 버전 생략 가능
-    id 'io.spring.dependency-management'
-}
+bootJar { enabled = true }
+jar { enabled = false }
 
 dependencies {
     implementation project(':domain')
-    implementation project(':common')
-    
-    // Web & Security
-    implementation 'org.springframework.boot:spring-boot-starter-web'
-    implementation 'org.springframework.boot:spring-boot-starter-security'
-    implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
+    implementation project(':common') // 명시적으로 추가 (domain에 포함되어 있지만 확실히 하기 위함)
 
-    // Test
-    testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    testImplementation 'org.springframework.security:spring-security-test'
+    implementation libs.spring.boot.starter.web
+    implementation libs.spring.boot.starter.security
+    implementation libs.spring.boot.starter.oauth2.client
 }
