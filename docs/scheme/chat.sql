@@ -2,9 +2,9 @@ create table chat (
 	chat_id	number(19)		generated always as identity	not null,
 	chat_session_id	number(19)		not null,
 	member_id	number(19)		not null,
-	ai_question_text	varchar(500)		not null,
-	user_answer_text	clob		not null,
-	user_answer_voice_url	varchar2(2000)		not null,
+	ai_question_text	varchar(500)		null,
+	user_answer_text	clob		null,
+	user_answer_voice_url	varchar2(2000)		null,
 	chat_order	number(10)		not null,
 	started_at	date		not null
 )
