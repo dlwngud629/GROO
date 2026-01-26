@@ -1,0 +1,75 @@
+### [변수 설정]
+@host = http://localhost:8080
+@api = /api/v1/members
+
+### 1. 회원가입 (성공 케이스)
+# 기대 결과: 200 OK, "code": "SUCCESS"
+POST {{host}}{{api}}
+Content-Type: application/json
+
+{
+  "nickname": "그루대장",
+  "userName": "김철수",
+  "birthDate": "1990-05-05",
+  "region": "서울",
+  "city": "강남구",
+  "email": "chulsu@groo.com",
+  "password": "password123!"
+}
+
+### 2. 회원가입 (실패 - 닉네임 중복)
+# 기대 결과: 400 Bad Request, "code": "MEMBER_ID_DUPLICATE"
+# (위 1번 요청을 한번 더 실행했을 때 발생해야 함)
+POST {{host}}{{api}}
+Content-Type: application/json
+
+{
+  "nickname": "그루대장",
+  "userName": "이영희",
+  "birthDate": "1992-01-01",
+  "region": "부산",
+  "city": "해운대구",
+  "email": "younghee@groo.com",
+  "password": "password123!"
+}
+
+### 3. 회원가입 (실패 - 이메일 중복)
+# 기대 결과: 400 Bad Request, "code": "MEMBER_ID_DUPLICATE"
+POST {{host}}{{api}}
+Content-Type: application/json
+
+{
+  "nickname": "뉴페이스",
+  "userName": "박민수",
+  "birthDate": "1995-12-25",
+  "region": "대구",
+  "city": "수성구",
+  "email": "chulsu@groo.com",
+  "password": "password123!"
+}
+
+### 4. 회원가입 (실패 - 입력값 검증 Validation)
+# 기대 결과: 400 Bad Request, "code": "INVALID_INPUT_VALUE"
+# (필수값 누락 및 이메일 형식 오류)
+POST {{host}}{{api}}
+Content-Type: application/json
+
+{
+  "nickname": "",
+  "userName": "홍길동",
+  "birthDate": null,
+  "region": "서울",
+  "city": "강남구",
+  "email": "not-email-format",
+  "password": ""
+}
+
+### 5. 회원 조회 (성공)
+# 기대 결과: 200 OK, 응답 데이터에 1번에서 가입한 정보가 보여야 함
+GET {{host}}{{api}}/1
+Content-Type: application/json
+
+### 6. 회원 조회 (실패 - 존재하지 않는 회원)
+# 기대 결과: 404 Not Found, "code": "MEMBER_NOT_FOUND"
+GET {{host}}{{api}}/999
+Content-Type: application/json
