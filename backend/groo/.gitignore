@@ -40,6 +40,11 @@ bin/
 
 ### Custom Ignore ###
 gemini.md
+AGENTS.md
+.env
 
 ### Mac OS ###
 .DS_Store
+
+### 작업폴더 ###
+IGNORE/

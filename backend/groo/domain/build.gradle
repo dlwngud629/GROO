@@ -5,6 +5,9 @@ dependencies {
     api libs.spring.boot.starter.data.jpa
     
     // DB 드라이버 (런타임에만 필요)
-//    runtimeOnly libs.oracle.database
-     runtimeOnly libs.h2.database // 로컬 테스트용
+    runtimeOnly libs.oracle.database
+    runtimeOnly libs.oracle.pki
+    runtimeOnly libs.osdt.core
+    runtimeOnly libs.osdt.cert
+//    runtimeOnly libs.h2.database // 로컬 테스트용
 }

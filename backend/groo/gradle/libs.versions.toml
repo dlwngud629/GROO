@@ -16,6 +16,9 @@ spring-boot-starter-test = { group = "org.springframework.boot", name = "spring-
 
 # Database
 oracle-database = { group = "com.oracle.database.jdbc", name = "ojdbc11", version.ref = "oracle" }
+oracle-pki = { group = "com.oracle.database.security", name = "oraclepki", version.ref = "oracle" }
+osdt-core = { group = "com.oracle.database.security", name = "osdt_core", version.ref = "oracle" }
+osdt-cert = { group = "com.oracle.database.security", name = "osdt_cert", version.ref = "oracle" }
 # 개발 편의를 위한 H2 (필요시 주석 해제하여 사용)
 h2-database = { group = "com.h2database", name = "h2" }
 

@@ -145,3 +145,15 @@ groo/
 ### 3️⃣ batch 모듈 (필요 시)
 `batch/chat` 패키지 구성:
 - `ChatJobConfig.java` (domain 서비스 재사용)
+
+---
+
+## 7. 로컬 환경 변수 (.env) 설정
+Autonomous DB 전자지갑 경로는 `.env`에서 관리합니다.  
+루트에 `.env` 파일을 만들고 아래처럼 경로를 설정하세요.
+
+```properties
+WALLET_DIR=/absolute/path/to/Wallet_groo
+```
+
+`api`/`batch` 실행 시 `.env`를 자동으로 로드합니다.
