@@ -10,7 +10,8 @@ create table member (
 	birth_date	date		not null,
 	region	varchar2(50)		not null,
 	city	varchar2(50)		not null,
-	mileage number(19) 			null
+	mileage number(19) 			null,
+	admin_yn varchar(2)			not null,
 	constraint chk_member_mileage_non_negative check (mileage >= 0)
 );
 
