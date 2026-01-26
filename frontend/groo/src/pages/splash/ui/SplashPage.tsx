@@ -1,7 +1,20 @@
 // src/pages/splash/ui/SplashPage.tsx
-import React from "react";
+import React, { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 
 const SplashPage = () => {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    // 3초 후에 /home 경로로 이동
+    const timer = setTimeout(() => {
+      navigate("/home");
+    }, 2000);
+
+    // 컴포넌트가 사라질 때 타이머 청소 (메모리 누수 방지)
+    return () => clearTimeout(timer);
+  }, [navigate]);
+
   return (
     <div style={styles.container}>
       {/* 나무 밑동 로고 이미지 */}
