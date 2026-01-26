@@ -3,6 +3,8 @@ springBoot = "3.5.10"
 springDependencyManagement = "1.1.7"
 lombok = "1.18.42"
 oracle = "23.26.0.0.0"
+oraclePki = "21.18.0.0"
+oracleOsdt = "21.18.0.0"
 
 [libraries]
 # Spring Boot
@@ -16,11 +18,17 @@ spring-boot-starter-test = { group = "org.springframework.boot", name = "spring-
 
 # Database
 oracle-database = { group = "com.oracle.database.jdbc", name = "ojdbc11", version.ref = "oracle" }
+<<<<<<< Updated upstream
 oracle-pki = { group = "com.oracle.database.security", name = "oraclepki", version.ref = "oracle" }
 osdt-core = { group = "com.oracle.database.security", name = "osdt_core", version.ref = "oracle" }
 osdt-cert = { group = "com.oracle.database.security", name = "osdt_cert", version.ref = "oracle" }
 # 개발 편의를 위한 H2 (필요시 주석 해제하여 사용)
 h2-database = { group = "com.h2database", name = "h2" }
+=======
+oracle-pki = { group = "com.oracle.database.security", name = "oraclepki", version.ref = "oraclePki" }
+oracle-osdt-core = { group = "com.oracle.database.security", name = "osdt_core", version.ref = "oracleOsdt" }
+oracle-osdt-cert = { group = "com.oracle.database.security", name = "osdt_cert", version.ref = "oracleOsdt" }
+>>>>>>> Stashed changes
 
 # Utils
 lombok = { group = "org.projectlombok", name = "lombok", version.ref = "lombok" }

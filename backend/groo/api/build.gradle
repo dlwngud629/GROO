@@ -3,7 +3,6 @@ jar { enabled = false }
 
 dependencies {
     implementation project(':domain')
-    implementation project(':common') // 명시적으로 추가 (domain에 포함되어 있지만 확실히 하기 위함)
 
     implementation libs.spring.boot.starter.web
     implementation libs.spring.boot.starter.security

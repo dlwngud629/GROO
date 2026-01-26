@@ -40,6 +40,7 @@ bin/
 
 ### Custom Ignore ###
 gemini.md
+<<<<<<< Updated upstream
 AGENTS.md
 .env
 
@@ -48,3 +49,11 @@ AGENTS.md
 
 ### 작업폴더 ###
 IGNORE/
+=======
+.env
+.env.local
+IGNORE/
+
+### Mac OS ###
+.DS_Store
+>>>>>>> Stashed changes

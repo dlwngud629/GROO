@@ -7,7 +7,12 @@ dependencies {
     // DB 드라이버 (런타임에만 필요)
     runtimeOnly libs.oracle.database
     runtimeOnly libs.oracle.pki
+<<<<<<< Updated upstream
     runtimeOnly libs.osdt.core
     runtimeOnly libs.osdt.cert
 //    runtimeOnly libs.h2.database // 로컬 테스트용
+=======
+    runtimeOnly libs.oracle.osdt.core
+    runtimeOnly libs.oracle.osdt.cert
+>>>>>>> Stashed changes
 }
