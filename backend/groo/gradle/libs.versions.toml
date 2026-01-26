@@ -2,7 +2,10 @@
 springBoot = "3.5.10"
 springDependencyManagement = "1.1.7"
 lombok = "1.18.42"
-oracle = "23.26.0.0.0"
+oracle = "23.26.0.00.0"
+selenium = "4.27.0"
+jsoup = "1.18.3"
+querydsl = "5.1.0"
 
 [libraries]
 # Spring Boot
@@ -21,6 +24,14 @@ h2-database = { group = "com.h2database", name = "h2" }
 
 # Utils
 lombok = { group = "org.projectlombok", name = "lombok", version.ref = "lombok" }
+
+# Crawling
+selenium-java = { group = "org.seleniumhq.selenium", name = "selenium-java", version.ref = "selenium" }
+jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
+
+# QueryDSL
+querydsl-jpa = { group = "com.querydsl", name = "querydsl-jpa", version.ref = "querydsl" }
+querydsl-apt = { group = "com.querydsl", name = "querydsl-apt", version.ref = "querydsl" }
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "springBoot" }
