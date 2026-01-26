@@ -1,15 +1,12 @@
 /* src/index.css */
+@import "tailwindcss";
+
+/* 기존 전체 화면 설정은 유지하세요 */
 html,
 body,
 #root {
-  width: 100%;
   height: 100%;
   margin: 0;
   padding: 0;
-  overflow: hidden; /* 스크롤 절대 방지 */
-  background-color: #ffffff;
-}
-
-* {
-  box-sizing: border-box;
+  background-color: white;
 }
