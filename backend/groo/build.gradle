@@ -29,6 +29,10 @@ subprojects {
         useJUnitPlatform()
     }
 
+    tasks.withType(JavaCompile) {
+        options.encoding = 'UTF-8'
+    }
+
     // 기본적으로 모든 모듈은 실행 불가능한 jar로 설정 (안전장치)
     // api, batch 모듈에서만 true로 덮어씌움
     bootJar { enabled = false }
