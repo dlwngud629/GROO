@@ -1,0 +1,10 @@
+dependencies {
+    api project(':common')
+    
+    // api로 선언하여 api/batch 모듈에서 엔티티 및 Repository를 바로 사용 가능하게 함 (트랜잭션 전파 등 유리)
+    api libs.spring.boot.starter.data.jpa
+    
+    // DB 드라이버 (런타임에만 필요)
+//    runtimeOnly libs.oracle.database
+     runtimeOnly libs.h2.database // 로컬 테스트용
+}
