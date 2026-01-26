@@ -1,6 +1,7 @@
 // src/app/providers/router.tsx 예시
 import { createBrowserRouter } from "react-router-dom";
 import SplashPage from "../../pages/splash/ui/SplashPage";
+import LoginPage from "../../pages/login/ui/LoginPage";
 import HomePage from "../../pages/home/ui/HomePage";
 
 export const router = createBrowserRouter([
@@ -11,5 +12,9 @@ export const router = createBrowserRouter([
   {
     path: "/home",
     element: <HomePage />,
+  },
+  {
+    path: "/login",
+    element: <LoginPage />,
   },
 ]);
