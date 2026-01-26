@@ -1,4 +1,0 @@
-dependencies {
-    // 순수 자바 유틸리티 및 기본 스프링 기능만 포함
-    implementation libs.spring.boot.starter
-}
