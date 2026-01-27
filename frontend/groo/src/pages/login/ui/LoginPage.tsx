@@ -5,74 +5,104 @@ import { authApi } from "../../../shared/api/auth";
 
 const LoginPage = () => {
   const navigate = useNavigate();
-  const [showPassword, setShowPassword] = useState(false); // 비번 노출 여부
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+
+  // --- [상태 관리] 입력값 및 UI 제어 ---
+  const [showPassword, setShowPassword] = useState(false); // 비밀번호 숨김/표시 토글
+  const [email, setEmail] = useState(""); // 입력한 이메일
+  const [password, setPassword] = useState(""); // 입력한 비밀번호
+  const [isLoading, setIsLoading] = useState(false); // API 통신 중 버튼 비활성화용
 
   /**
-   * 일반 로그인 실행 핸들러
+   * [함수] 로그인 실행 핸들러
+   * 명세서: POST /api/v1/auth/login
    */
   const handleLogin = async () => {
+    // 1. 프론트엔드 일차 유효성 검사
     if (!email || !password) {
       alert("이메일과 비밀번호를 입력해주세요.");
       return;
     }
 
-    setIsLoading(true);
+    setIsLoading(true); // 로딩 시작 (중복 클릭 방지)
+
     try {
-      // 1. 서버 API 호출
+      // 2. Auth API 호출 (전달인자: email, password)
       const response = await authApi.loginWithEmail(email, password);
 
+      // 3. 응답 코드 SUCCESS 시 처리
       if (response.code === "SUCCESS") {
-        // 2. 로그인 성공 시 리프레시 토큰 저장 및 이동
+        // [명세서 반영] 응답으로 받은 두 종류의 토큰을 로컬 스토리지에 저장
+        localStorage.setItem("accessToken", response.data.accessToken);
         localStorage.setItem("refreshToken", response.data.refreshToken);
-        navigate("/home");
+
+        alert("로그인에 성공하였습니다.");
+        navigate("/home"); // 메인 홈 화면으로 이동
       }
     } catch (error: any) {
-      // API 명세서에 정의된 에러 메시지 노출
-      alert(error.response?.data?.message || "로그인 실패");
+      /**
+       * 4. [명세서 기반 에러 핸들링]
+       * 서버에서 정의한 code 값에 따라 사용자에게 다른 안내를 제공합니다.
+       */
+      const errorData = error.response?.data;
+
+      switch (errorData?.code) {
+        case "MEMBER_PASSWORD_MISMATCH":
+          alert("비밀번호가 틀렸습니다. 다시 확인해주세요.");
+          break;
+        case "MEMBER_NOT_FOUND":
+          alert("가입되지 않은 이메일입니다.");
+          break;
+        case "MEMBER_EMAIL_NOT_VERIFIED":
+          alert("이메일 인증이 필요합니다.");
+          break;
+        default:
+          // 그 외 예기치 못한 에러 (500 등) 처리
+          alert(errorData?.message || "로그인 중 오류가 발생했습니다.");
+      }
     } finally {
-      setIsLoading(false);
+      setIsLoading(false); // 로딩 종료
     }
   };
 
   return (
     <div className="flex flex-col h-screen p-8 bg-white max-w-[450px] mx-auto">
+      {/* [헤더] 뒤로가기 버튼 */}
       <header className="mb-12">
-        {/* 뒤로가기 (navigate(-1)) */}
         <button
           onClick={() => navigate(-1)}
-          className="w-10 h-10 flex items-center justify-center bg-groo-green-1/50 rounded-full text-white"
+          className="w-10 h-10 flex items-center justify-center bg-groo-green-1/50 rounded-full text-white transition-transform active:scale-95"
         >
           <ChevronLeft size={24} />
         </button>
       </header>
 
+      {/* [본문] 제목 및 입력 필드 */}
       <div className="mb-10">
         <h1 className="text-[32px] font-extrabold text-[#50483D] mb-8">Groo</h1>
+
         <div className="space-y-3">
-          {/* 아이디 입력 */}
+          {/* 이메일(아이디) 입력란 */}
           <input
             type="text"
-            placeholder="아이디"
+            placeholder="이메일"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full h-12 px-4 rounded-xl border border-gray-300 focus:border-groo-green-1 outline-none"
+            className="w-full h-12 px-4 rounded-xl border border-gray-300 focus:border-groo-green-1 focus:ring-1 focus:ring-groo-green-1 outline-none transition-all"
           />
 
-          {/* 비밀번호 입력 (토글 기능 포함) */}
+          {/* 비밀번호 입력란 (눈 아이콘 포함) */}
           <div className="relative">
             <input
               type={showPassword ? "text" : "password"}
               placeholder="비밀번호"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full h-12 px-4 rounded-xl border border-gray-300 font-sans focus:border-groo-green-1 outline-none"
+              className="w-full h-12 px-4 rounded-xl border border-gray-300 font-sans focus:border-groo-green-1 focus:ring-1 focus:ring-groo-green-1 outline-none transition-all"
             />
+            {/* 비밀번호 보기/숨기기 토글 버튼 */}
             <button
               type="button"
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
               onClick={() => setShowPassword(!showPassword)}
             >
               {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
@@ -81,19 +111,24 @@ const LoginPage = () => {
         </div>
       </div>
 
+      {/* [하단] 로그인 버튼 및 회원가입 링크 */}
       <div className="mt-auto flex flex-col items-center gap-6 pb-4">
-        {/* 로그인 완료 버튼 */}
         <button
           onClick={handleLogin}
           disabled={isLoading}
-          className={`w-full h-14 rounded-full font-bold border transition-all ${isLoading ? "bg-gray-100 text-gray-400 border-gray-200" : "bg-white border-groo-green-1 text-groo-green-1"}`}
+          className={`w-full h-14 rounded-full font-bold border transition-all ${
+            isLoading
+              ? "bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed"
+              : "bg-white border-groo-green-1 text-groo-green-1 active:bg-groo-green-1 active:text-white"
+          }`}
         >
           {isLoading ? "로그인 중..." : "로그인"}
         </button>
-        {/* 일반 회원가입 페이지 이동 */}
+
+        {/* 회원가입 페이지 이동 */}
         <button
           onClick={() => navigate("/signup")}
-          className="text-[13px] text-gray-500 font-semibold"
+          className="text-[13px] text-gray-500 font-semibold hover:text-groo-green-1 transition-colors"
         >
           회원가입
         </button>

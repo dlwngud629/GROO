@@ -3,7 +3,7 @@ import { createBrowserRouter } from "react-router-dom";
 import SplashPage from "../../pages/splash/ui/SplashPage";
 import LoginChoosePage from "../../pages/login/ui/LoginChoosePage";
 import LoginPage from "../../pages/login/ui/LoginPage";
-import KidsMainPage from "../../pages/main/ui/KidsMainPage";
+import ChildrenMainPage from "../../pages/main/ui/ChildrenMainPage";
 import ParentMainPage from "../../pages/main/ui/ParentMainPage";
 
 export const router = createBrowserRouter([
@@ -12,8 +12,8 @@ export const router = createBrowserRouter([
     element: <SplashPage />,
   },
   {
-    path: "/main/kids",
-    element: <KidsMainPage />,
+    path: "/main/children",
+    element: <ChildrenMainPage />,
   },
   {
     path: "/main/parent",

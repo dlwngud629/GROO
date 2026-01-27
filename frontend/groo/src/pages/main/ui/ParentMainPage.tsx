@@ -55,7 +55,7 @@ const ParentMainPage = () => {
       <div style={styles.header}>
         <div
           style={styles.modeSwitchBtn}
-          onClick={() => navigate("/main/kids")}
+          onClick={() => navigate("/main/children")}
         >
           <svg
             width="24"
