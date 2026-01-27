@@ -9,8 +9,8 @@ Content-Type: application/json
 
 {
   "nickname": "그루대장",
-  "userName": "김철수",
   "birthDate": "1990-05-05",
+  "gender": "F",
   "region": "서울",
   "city": "강남구",
   "email": "chulsu@groo.com",
@@ -25,8 +25,8 @@ Content-Type: application/json
 
 {
   "nickname": "그루대장",
-  "userName": "이영희",
   "birthDate": "1992-01-01",
+  "gender": "F",
   "region": "부산",
   "city": "해운대구",
   "email": "younghee@groo.com",
@@ -40,8 +40,8 @@ Content-Type: application/json
 
 {
   "nickname": "뉴페이스",
-  "userName": "박민수",
   "birthDate": "1995-12-25",
+  "gender": "F",
   "region": "대구",
   "city": "수성구",
   "email": "chulsu@groo.com",
@@ -56,8 +56,8 @@ Content-Type: application/json
 
 {
   "nickname": "",
-  "userName": "홍길동",
   "birthDate": null,
+  "gender": "F",
   "region": "서울",
   "city": "강남구",
   "email": "not-email-format",
