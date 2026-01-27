@@ -28,8 +28,18 @@ const ParentMainPage = () => {
   // 오늘 날짜 정보 가져오기
   const today = new Date();
   const monthNames = [
-    "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
-    "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"
+    "JAN",
+    "FEB",
+    "MAR",
+    "APR",
+    "MAY",
+    "JUN",
+    "JUL",
+    "AUG",
+    "SEP",
+    "OCT",
+    "NOV",
+    "DEC",
   ];
   const currentMonth = monthNames[today.getMonth()];
   const currentDay = today.getDate();
@@ -43,8 +53,20 @@ const ParentMainPage = () => {
     <div style={styles.container}>
       {/* 상단 헤더 */}
       <div style={styles.header}>
-        <div style={styles.modeSwitchBtn} onClick={() => navigate("/main/kids")}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5D5A54" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <div
+          style={styles.modeSwitchBtn}
+          onClick={() => navigate("/main/kids")}
+        >
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#5D5A54"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
             <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
             <path d="M9 7a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"></path>
@@ -52,10 +74,19 @@ const ParentMainPage = () => {
           </svg>
           <span style={styles.modeSwitchText}>아이모드</span>
         </div>
-        <img src="/Groo이미지.png" alt="Groo" style={styles.logoImg} />
+        <img src="/Logo_groo.png" alt="Groo" style={styles.logoImg} />
         <div style={styles.profileWrapper}>
           <div style={styles.profileCircle}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5D5A54" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#5D5A54"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
               <circle cx="12" cy="7" r="4"></circle>
             </svg>
@@ -75,15 +106,24 @@ const ParentMainPage = () => {
           <div style={styles.dateMonth}>{currentMonth}</div>
           <div style={styles.dateDay}>{currentDay}</div>
         </div>
-        
+
         <div style={styles.dropdownContainer}>
-          <div 
-            style={styles.childNameWrapper} 
+          <div
+            style={styles.childNameWrapper}
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
           >
             <span style={styles.childName}>{selectedChild.name}</span>
             <span style={styles.dropdownIcon}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4A4A4A" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#4A4A4A"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <path d={isDropdownOpen ? "M18 15l-6-6-6 6" : "M6 9l6 6 6-6"} />
               </svg>
             </span>
@@ -92,8 +132,8 @@ const ParentMainPage = () => {
           {isDropdownOpen && (
             <div style={styles.dropdownMenu}>
               {children.map((child) => (
-                <div 
-                  key={child.id} 
+                <div
+                  key={child.id}
                   style={styles.dropdownItem}
                   onClick={() => handleChildSelect(child)}
                 >
@@ -128,7 +168,16 @@ const ParentMainPage = () => {
       <div style={styles.reportButtonWrapper}>
         <button style={styles.reportButton}>
           <span style={styles.reportIcon}>
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              width="28"
+              height="28"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#FFFFFF"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
               <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
               <line x1="8" y1="11" x2="16" y2="11"></line>
