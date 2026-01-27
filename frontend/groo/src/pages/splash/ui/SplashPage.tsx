@@ -1,42 +1,41 @@
 import React, { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 
 const SplashPage = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      // 1. 로컬 스토리지에서 로그인 토큰 확인 (키 이름 차후 수정)
       const isLogin = localStorage.getItem("accessToken");
-
-      if (isLogin) {
-        // 로그인 상태면 홈으로 이동
-        navigate("/home");
-      } else {
-        // 로그인 상태가 아니라면 로그인 선택 페이지로 이동
-        navigate("/login");
-      }
-    }, 10000);
+      navigate(isLogin ? "/home" : "/loginChoose");
+    }, 2000); // 테스트를 위해 2초로 조정 (필요시 10000으로 복구)
 
     return () => clearTimeout(timer);
   }, [navigate]);
 
   return (
-    <div className="fixed inset-0 bg-white z-[9999] overflow-hidden touch-none">
-      {/* 1. 나무 밑동 로고 이미지 (지정한 X, Y 좌표 적용) */}
+    <motion.div
+      initial={{ opacity: 1 }}
+      exit={{ opacity: 0 }} // 사라질 때 효과
+      transition={{ duration: 0.5 }}
+      className="fixed inset-0 bg-white z-[9999] flex flex-col items-center justify-center overflow-hidden touch-none"
+    >
+      {/* 1. 나무 밑동 로고: 부모의 justify-center에 의해 화면 정중앙에 위치 */}
       <img
         src="/Logo.png"
         alt="Groo Logo"
-        className="absolute left-[162px] top-[384px] w-[89px]"
+        className="w-[89px] object-contain"
       />
 
-      {/* 2. Groo 글자 로고 이미지 (밑동 로고 아래에 배치하기 위해 Y값 조정) */}
+      {/* 2. Groo 글자 로고: absolute를 사용하여 밑동 로고의 정중앙 위치를 방해하지 않음 */}
       <img
         src="/Logo_groo.png"
         alt="Groo"
-        className="absolute left-[163px] top-[473px] w-[87px]"
+        className="absolute w-[87px] object-contain"
+        style={{ transform: "translateY(65px)" }} // 밑동 로고 중심으로부터 아래로 이동
       />
-    </div>
+    </motion.div>
   );
 };
 
