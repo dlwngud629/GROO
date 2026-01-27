@@ -88,3 +88,17 @@ alter table member add constraint fk_member_parent foreign key (
 references member (
 	member_id
 );
+
+alter table policy_scrap add constraint fk_policy_scrap_policy foreign key (
+	policy_id
+)
+references policy (
+	policy_id
+) on delete cascade;
+
+alter table policy_scrap add constraint fk_policy_scrap_member foreign key (
+	member_id
+)
+references member (
+	member_id
+) on delete cascade;
