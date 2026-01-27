@@ -1,4 +1,5 @@
-import React, { useEffect } from "react";
+// src/pages/splash/ui/SplashPage.tsx
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 
@@ -8,7 +9,7 @@ const SplashPage = () => {
   useEffect(() => {
     const timer = setTimeout(() => {
       const isLogin = localStorage.getItem("accessToken");
-      navigate(isLogin ? "/home" : "/loginChoose");
+      navigate(isLogin ? "/main/parent" : "/loginChoose");
     }, 2000); // 테스트를 위해 2초로 조정 (필요시 10000으로 복구)
 
     return () => clearTimeout(timer);

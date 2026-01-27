@@ -9,6 +9,7 @@ build/
 .idea/jarRepositories.xml
 .idea/compiler.xml
 .idea/libraries/
+.idea/workspace.xml
 *.iws
 *.iml
 *.ipr
@@ -40,6 +41,12 @@ bin/
 
 ### Custom Ignore ###
 gemini.md
+AGENTS.md
+.env
 
 ### Mac OS ###
 .DS_Store
+
+### 작업폴더 ###
+IGNORE/
+

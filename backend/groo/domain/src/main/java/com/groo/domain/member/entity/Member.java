@@ -90,22 +90,20 @@ public class Member {
     @Column(name = "profile_password", length = 255)
     private String profilePassword;
 
-    // columnDefinition: DDL 생성 시 DB 컬럼 타입을 직접 지정할 때 사용
-    // JPA에 default 기능 없기에 만약 나중에 테이블 jpa가 자동 생성할 때를 대비해 지정
-    @Column(name = "mileage", columnDefinition = "NUMBER(19) DEFAULT 0")
+    // columnDefinition: Oracle NUMBER(19) 타입을 명시
+    @Column(name = "mileage", columnDefinition = "NUMBER(19)")
     private Long mileage;
 
     @NotNull
     // 6. @Size(min = 1, max = 1): 문자열 길이를 정확히 1로 제한.
-    //    DB의 CHAR(1)이나 VARCHAR(1)에 들어갈 데이터가 'Y' 또는 'N' 한 글자만 오도록 강제하는 방법.
     @Size(min = 1, max = 1)
-    @Column(name = "admin_yn", nullable = false, length = 1)
+    @Column(name = "admin_yn", nullable = false, columnDefinition = "VARCHAR2(1)")
     private String adminYn;
 
     // 7. @CreatedDate: 엔티티가 생성되어 저장될 때(persist), 현재 시간을 자동으로 주입.
     //    이걸 쓰려면 위 클래스 레벨의 @EntityListeners 설정과 메인 클래스의 @EnableJpaAuditing이 필요.
     @CreatedDate
-    @Column(name = "created_at", nullable = false, updatable = false) // updatable=false: 수정 시에는 이 값이 변하지 않도록 막음
+    @Column(name = "created_at", nullable = false, updatable = false, columnDefinition = "DATE") // updatable=false: 수정 시에는 이 값이 변하지 않도록 막음
     private LocalDateTime createdAt;
 
     // 8. 양방향 매핑 (Member <-> MemberIdentity)
