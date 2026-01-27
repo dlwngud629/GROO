@@ -2,10 +2,22 @@
 springBoot = "3.5.10"
 springDependencyManagement = "1.1.7"
 lombok = "1.18.42"
-oracle = "23.26.0.00.0"
+
+# --- [1] Database & Security (서버 설정 + 형님 설정 통합) ---
+oracle = "23.26.0.0.0"      # 서버 쪽 버전이 오타 확률이 적어 채택
+oraclePki = "21.18.0.0"     # 서버에서 추가된 필수 보안 모듈
+oracleOsdt = "21.18.0.0"    # 서버에서 추가된 필수 보안 모듈
+
+# --- [2] QueryDSL (형님 버전 채택) ---
+querydsl = "5.1.0"          # 최신 버전 (5.0.0보다 Spring Boot 3 호환성 좋음)
+
+# --- [3] Jakarta (서버 설정 필수) ---
+jakartaPersistence = "3.1.0"
+jakartaAnnotation = "2.1.1"
+
+# --- [4] Crawling (형님 기능 추가) ---
 selenium = "4.27.0"
 jsoup = "1.18.3"
-querydsl = "5.1.0"
 
 [libraries]
 # Spring Boot
@@ -17,10 +29,16 @@ spring-boot-starter-oauth2-client = { group = "org.springframework.boot", name =
 spring-boot-starter-batch = { group = "org.springframework.boot", name = "spring-boot-starter-batch" }
 spring-boot-starter-test = { group = "org.springframework.boot", name = "spring-boot-starter-test" }
 spring-boot-starter-validation = { group = "org.springframework.boot", name = "spring-boot-starter-validation" }
+
 # Database
 oracle-database = { group = "com.oracle.database.jdbc", name = "ojdbc11", version.ref = "oracle" }
-# 개발 편의를 위한 H2 (필요시 주석 해제하여 사용)
-h2-database = { group = "com.h2database", name = "h2" }
+oracle-pki = { group = "com.oracle.database.security", name = "oraclepki", version.ref = "oraclePki" }
+osdt-core = { group = "com.oracle.database.security", name = "osdt_core", version.ref = "oracleOsdt" }
+osdt-cert = { group = "com.oracle.database.security", name = "osdt_cert", version.ref = "oracleOsdt" }
+
+# Jakarta APIs for annotation processing
+jakarta-persistence = { group = "jakarta.persistence", name = "jakarta.persistence-api", version.ref = "jakartaPersistence" }
+jakarta-annotation = { group = "jakarta.annotation", name = "jakarta.annotation-api", version.ref = "jakartaAnnotation" }
 
 # Utils
 lombok = { group = "org.projectlombok", name = "lombok", version.ref = "lombok" }

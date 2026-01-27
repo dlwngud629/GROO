@@ -31,8 +31,8 @@ public class SecurityConfig {
                 .headers(headers -> headers.frameOptions(frameOptions -> frameOptions.disable()))
                 // URL별 권한 설정
                 .authorizeHttpRequests(auth -> auth
-                        // 회원가입, 로그인, H2 콘솔, Swagger 등은 누구나 접근 가능
-                        .requestMatchers("/api/v1/members/**", "/h2-console/**").permitAll()
+                        // 회원가입, 로그인, Swagger 등은 누구나 접근 가능
+                        .requestMatchers("/api/v1/members/**").permitAll()
                         // 그 외 모든 요청은 인증 필요
                         .anyRequest().authenticated()
                 );
@@ -40,3 +40,4 @@ public class SecurityConfig {
         return http.build();
     }
 }
+

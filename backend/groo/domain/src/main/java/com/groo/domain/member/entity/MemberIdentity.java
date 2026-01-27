@@ -28,7 +28,7 @@ public class MemberIdentity {
 
     @NotNull
     @Size(min = 1, max = 1)
-    @Column(name = "social_login_yn", nullable = false, length = 1)
+    @Column(name = "social_login_yn", nullable = false, columnDefinition = "CHAR(1)")
     private String socialLoginYn;
 
     @Size(max = 255)
