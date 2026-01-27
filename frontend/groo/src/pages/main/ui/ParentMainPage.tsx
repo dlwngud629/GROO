@@ -22,8 +22,8 @@ const ParentMainPage = () => {
 
   // 현재 선택된 아이 상태
   const [selectedChild, setSelectedChild] = useState<ChildData>(children[0]);
-  // 드롭다운 열림 상태
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  // 드롭다운 열림 상태 (백엔드 연동 시 사용 예정)
+  // const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   // 오늘 날짜 정보 가져오기
   const today = new Date();
@@ -46,7 +46,7 @@ const ParentMainPage = () => {
 
   const handleChildSelect = (child: ChildData) => {
     setSelectedChild(child);
-    setIsDropdownOpen(false);
+    // setIsDropdownOpen(false);
   };
 
   return (
@@ -75,7 +75,14 @@ const ParentMainPage = () => {
           <span style={styles.modeSwitchText}>아이모드</span>
         </div>
         <img src="/Logo_groo.png" alt="Groo" style={styles.logoImg} />
+<<<<<<< HEAD
         <div style={styles.profileWrapper}>
+=======
+        <div
+          style={styles.profileWrapper}
+          onClick={() => navigate("/profile")}
+        >
+>>>>>>> a7a92d62ac46b211302d5a85b25db03da7dce1e2
           <div style={styles.profileCircle}>
             <svg
               width="24"
@@ -110,9 +117,15 @@ const ParentMainPage = () => {
         <div style={styles.dropdownContainer}>
           <div
             style={styles.childNameWrapper}
+<<<<<<< HEAD
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+=======
+            // onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+>>>>>>> a7a92d62ac46b211302d5a85b25db03da7dce1e2
           >
             <span style={styles.childName}>{selectedChild.name}</span>
+            {/* 백엔드 연동 시 드롭다운 아이콘 및 메뉴 활성화 예정 */}
+            {/* 
             <span style={styles.dropdownIcon}>
               <svg
                 width="16"
@@ -127,8 +140,10 @@ const ParentMainPage = () => {
                 <path d={isDropdownOpen ? "M18 15l-6-6-6 6" : "M6 9l6 6 6-6"} />
               </svg>
             </span>
+            */}
           </div>
 
+          {/* 
           {isDropdownOpen && (
             <div style={styles.dropdownMenu}>
               {children.map((child) => (
@@ -142,6 +157,7 @@ const ParentMainPage = () => {
               ))}
             </div>
           )}
+          */}
         </div>
 
         {/* 날짜 배지와 대칭을 맞추기 위한 빈 공간 (중앙 정렬용) */}
@@ -166,7 +182,10 @@ const ParentMainPage = () => {
 
       {/* 데일리 리포트 버튼 */}
       <div style={styles.reportButtonWrapper}>
-        <button style={styles.reportButton}>
+        <button
+          style={styles.reportButton}
+          onClick={() => navigate("/reports")}
+        >
           <span style={styles.reportIcon}>
             <svg
               width="28"
@@ -239,6 +258,7 @@ const styles = {
     alignItems: "center",
     justifyContent: "center",
     height: "100%", // 부모 높이에 맞춤
+    cursor: "pointer",
   },
   profileCircle: {
     width: "35px",
