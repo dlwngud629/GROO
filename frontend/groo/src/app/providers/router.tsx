@@ -1,7 +1,8 @@
 // src/app/providers/router.tsx 예시
 import { createBrowserRouter } from "react-router-dom";
 import SplashPage from "../../pages/splash/ui/SplashPage";
-import HomePage from "../../pages/home/ui/HomePage";
+import KidsMainPage from "../../pages/main/ui/KidsMainPage";
+import ParentMainPage from "../../pages/main/ui/ParentMainPage";
 
 export const router = createBrowserRouter([
   {
@@ -9,7 +10,11 @@ export const router = createBrowserRouter([
     element: <SplashPage />, // ✅ 여기서 SplashPage를 먼저 보여주게 설정
   },
   {
-    path: "/home",
-    element: <HomePage />,
+    path: "/main/kids",
+    element: <KidsMainPage />,
+  },
+  {
+    path: "/main/parent",
+    element: <ParentMainPage />,
   },
 ]);

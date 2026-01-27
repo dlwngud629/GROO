@@ -1,14 +1,14 @@
 // src/pages/splash/ui/SplashPage.tsx
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
 const SplashPage = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    // 3초 후에 /home 경로로 이동
+    // 2초 후에 /main/parent 경로로 이동
     const timer = setTimeout(() => {
-      navigate("/home");
+      navigate("/main/parent");
     }, 2000);
 
     // 컴포넌트가 사라질 때 타이머 청소 (메모리 누수 방지)
@@ -40,8 +40,10 @@ const styles = {
     // 💡 화면 전체를 꽉 채우는 가장 확실한 설정
     position: "fixed" as const,
     top: 0,
-    left: 0,
-    right: 0,
+    left: "50%",
+    transform: "translateX(-50%)",
+    width: "100%",
+    maxWidth: "450px",
     bottom: 0,
 
     // 💡 정중앙 정렬 레이아웃
@@ -52,6 +54,7 @@ const styles = {
 
     backgroundColor: "#ffffff",
     zIndex: 9999, // 다른 요소보다 위에 오도록 설정
+    boxShadow: "0 0 20px rgba(0,0,0,0.05)",
   },
   logoImg: {
     width: "80px",
