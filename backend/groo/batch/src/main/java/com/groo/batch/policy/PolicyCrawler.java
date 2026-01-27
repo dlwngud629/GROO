@@ -28,7 +28,7 @@ import java.util.Random;
 
 /**
  * 복지로(Bokjiro) 정책 크롤러
- * 
+ *
  * 동작 흐름:
  * 1. Selenium으로 리스트 페이지 접근 및 페이지네이션 처리
  * 2. 각 정책의 상세 페이지 URL 수집
@@ -44,7 +44,7 @@ public class PolicyCrawler {
     private final Random random = new Random();
 
     // 크롤링 대상 URL (복지로 아동 지원 정책 목록)
-    @Value("${crawler.bokjiro.list-url:https://www.bokjiro.go.kr/ssis-tbu/twataa/wlfareInfo/moveTWAT52011M.do}")
+    @Value("${crawler.bokjiro.list-url:https://www.bokjiro.go.kr/ssis-tbu/twatzzza/intgSearch/moveTWZZ01000M.do}")
     private String listUrl;
 
     // 딜레이 설정 (ms)
@@ -66,7 +66,7 @@ public class PolicyCrawler {
 
     /**
      * 크롤링 메인 메서드
-     * 
+     *
      * @return 저장된 정책 수
      */
     @Transactional
