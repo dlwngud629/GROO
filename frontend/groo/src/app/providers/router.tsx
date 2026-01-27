@@ -5,6 +5,7 @@ import LoginChoosePage from "../../pages/login/ui/LoginChoosePage";
 import LoginPage from "../../pages/login/ui/LoginPage";
 import ChildrenMainPage from "../../pages/main/ui/ChildrenMainPage";
 import ParentMainPage from "../../pages/main/ui/ParentMainPage";
+import SignupPage_1 from "../../pages/signup/ui/SignupPage_1";
 
 export const router = createBrowserRouter([
   {
@@ -26,5 +27,9 @@ export const router = createBrowserRouter([
   {
     path: "/login",
     element: <LoginPage />,
+  },
+  {
+    path: "/signup/1",
+    element: <SignupPage_1 />,
   },
 ]);

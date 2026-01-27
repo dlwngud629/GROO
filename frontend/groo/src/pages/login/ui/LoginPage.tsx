@@ -11,6 +11,7 @@ const LoginPage = () => {
   const [email, setEmail] = useState(""); // 입력한 이메일
   const [password, setPassword] = useState(""); // 입력한 비밀번호
   const [isLoading, setIsLoading] = useState(false); // API 통신 중 버튼 비활성화용
+  const [keepLoggedIn, setKeepLoggedIn] = useState(false); // 로그인 상태 유지 여부
 
   /**
    * [함수] 로그인 실행 핸들러
@@ -32,6 +33,7 @@ const LoginPage = () => {
       // 3. 응답 코드 SUCCESS 시 처리
       if (response.code === "SUCCESS") {
         // [명세서 반영] 응답으로 받은 두 종류의 토큰을 로컬 스토리지에 저장
+        // [참고] keepLoggedIn 값에 따라 세션 혹은 로컬 스토리지 만료 정책을 다르게 설정할 수 있습니다.
         localStorage.setItem("accessToken", response.data.accessToken);
         localStorage.setItem("refreshToken", response.data.refreshToken);
 
@@ -76,10 +78,16 @@ const LoginPage = () => {
         </button>
       </header>
 
-      {/* [본문] 제목 및 입력 필드 */}
-      <div className="mb-10">
-        <h1 className="text-[32px] font-extrabold text-[#50483D] mb-8">Groo</h1>
-
+      {/* [본문] 로고 이미지 및 입력 필드 */}
+      <div className="flex-1">
+        {/* 텍스트 대신 로고 이미지 적용 */}
+        <div className="mb-6">
+          <img
+            src={"/Logo_groo.png"}
+            alt="Groo Logo"
+            className="h-8 w-auto object-contain"
+          />
+        </div>
         <div className="space-y-3">
           {/* 이메일(아이디) 입력란 */}
           <input
@@ -108,6 +116,46 @@ const LoginPage = () => {
               {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
             </button>
           </div>
+
+          {/* [추가] 로그인 상태 유지 버튼 섹션 */}
+          <div className="flex justify-end px-1">
+            <label className="flex items-center gap-2 cursor-pointer group">
+              {/* 커스텀 체크박스 원형 */}
+              <div
+                className={`w-5 h-5 rounded-full border flex items-center justify-center transition-all ${
+                  keepLoggedIn
+                    ? "bg-groo-green-1 border-groo-green-1"
+                    : "bg-white border-gray-300"
+                }`}
+              >
+                {/* 체크 표시 아이콘 */}
+                <svg
+                  width="10"
+                  height="8"
+                  viewBox="0 0 10 8"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M1 4L4 7L9 1"
+                    stroke="white"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
+              <input
+                type="checkbox"
+                className="hidden"
+                checked={keepLoggedIn}
+                onChange={() => setKeepLoggedIn(!keepLoggedIn)}
+              />
+              <span className="text-[13px] text-gray-400 font-medium select-none">
+                로그인 상태 유지
+              </span>
+            </label>
+          </div>
         </div>
       </div>
 
@@ -125,13 +173,29 @@ const LoginPage = () => {
           {isLoading ? "로그인 중..." : "로그인"}
         </button>
 
-        {/* 회원가입 페이지 이동 */}
-        <button
-          onClick={() => navigate("/signup")}
-          className="text-[13px] text-gray-500 font-semibold hover:text-groo-green-1 transition-colors"
-        >
-          회원가입
-        </button>
+        {/* 하단 네비게이션 메뉴 */}
+        <nav className="flex items-center gap-4 text-[14px] text-gray-400 font-medium">
+          <button
+            onClick={() => navigate("/find-id")}
+            className="hover:text-gray-600 transition-colors"
+          >
+            아이디 찾기
+          </button>
+          <span className="w-[1px] h-3 bg-gray-200"></span>
+          <button
+            onClick={() => navigate("/find-pw")}
+            className="hover:text-gray-600 transition-colors"
+          >
+            비밀번호 찾기
+          </button>
+          <span className="w-[1px] h-3 bg-gray-200"></span>
+          <button
+            onClick={() => navigate("/signup/1")}
+            className="hover:text-gray-600 transition-colors"
+          >
+            회원가입
+          </button>
+        </nav>
       </div>
     </div>
   );
