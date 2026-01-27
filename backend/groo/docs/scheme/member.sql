@@ -7,6 +7,7 @@ create table member (
 	avatar_url	varchar2(2000)		null,
 	profile_password	varchar2(255)		null,
 	birth_date	date		not null,
+    gender varchar2(1)      not null,
 	region	varchar2(50)		not null,
 	city	varchar2(50)		not null,
 	mileage number(19) 			null,

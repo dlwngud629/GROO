@@ -5,7 +5,7 @@ dependencies {
     api libs.spring.boot.starter.data.jpa
     api libs.spring.boot.starter.validation
 
-    // --- [1] QueryDSL 설정 (형님 코드 살림) ---
+    // --- [1] QueryDSL 설정 ---
     api(libs.querydsl.jpa) {
         artifact {
             classifier = 'jakarta'
