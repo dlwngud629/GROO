@@ -1,6 +1,6 @@
 // src/shared/api/member.ts
 import { api } from "./base";
-import type { ApiResponse } from "./base"; //
+import type { ApiResponse } from "./base";
 
 export interface KakaoSignupRequest {
   accessToken: string;
@@ -34,6 +34,22 @@ export const memberApi = {
     const response = await api.get(`/members/check-email`, {
       params: { email },
     });
+    return response.data;
+  },
+
+  /** 아이 목록 조회 (GET /api/v1/children) */
+  getChildren: async (): Promise<
+    ApiResponse<
+      {
+        id: number;
+        name: string;
+        age: number;
+        reportCount: number;
+        character: string;
+      }[]
+    >
+  > => {
+    const response = await api.get("/children");
     return response.data;
   },
 };

@@ -24,15 +24,15 @@ const BottomNav = () => {
         <span style={{ ...styles.label, color: isActive("/calendar") ? "#5D5A54" : "#8E8E8E" }}>일정</span>
       </div>
 
-      <div style={styles.navItem} onClick={() => navigate("/subsidy")}>
+      <div style={styles.navItem} onClick={() => navigate("/policies")}>
         <div style={styles.iconWrapper}>
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke={isActive("/subsidy") ? "#A5B68D" : "#8E8E8E"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke={isActive("/policies") ? "#A5B68D" : "#8E8E8E"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M20 12V8H6a2 2 0 0 1-2-2c0-1.1.9-2 2-2h12v4" />
             <path d="M4 6v12c0 1.1.9 2 2 2h14v-4" />
             <path d="M18 12a2 2 0 0 0-2 2c0 1.1.9 2 2 2h4v-4h-4z" />
           </svg>
         </div>
-        <span style={{ ...styles.label, color: isActive("/subsidy") ? "#5D5A54" : "#8E8E8E" }}>지원금</span>
+        <span style={{ ...styles.label, color: isActive("/policies") ? "#5D5A54" : "#8E8E8E" }}>지원금</span>
       </div>
 
       <div style={styles.navItem} onClick={() => navigate("/main/parent")}>
@@ -44,28 +44,28 @@ const BottomNav = () => {
         <span style={{ ...styles.label, fontWeight: isActive("/main/parent") ? "bold" : "600", color: isActive("/main/parent") ? "#5D5A54" : "#8E8E8E" }}>HOME</span>
       </div>
 
-      <div style={styles.navItem} onClick={() => navigate("/chatbot")}>
+      <div style={styles.navItem} onClick={() => navigate("/chat")}>
         <div style={styles.iconWrapper}>
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke={isActive("/chatbot") ? "#A5B68D" : "#8E8E8E"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke={isActive("/chat") ? "#A5B68D" : "#8E8E8E"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
             <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
             <line x1="12" y1="19" x2="12" y2="23" />
             <line x1="8" y1="23" x2="16" y2="23" />
           </svg>
         </div>
-        <span style={{ ...styles.label, color: isActive("/chatbot") ? "#5D5A54" : "#8E8E8E" }}>AI 챗봇</span>
+        <span style={{ ...styles.label, color: isActive("/chat") ? "#5D5A54" : "#8E8E8E" }}>AI 챗봇</span>
       </div>
 
-      <div style={styles.navItem} onClick={() => navigate("/community")}>
+      <div style={styles.navItem} onClick={() => navigate("/boards")}>
         <div style={styles.iconWrapper}>
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke={isActive("/community") ? "#A5B68D" : "#8E8E8E"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke={isActive("/boards") ? "#A5B68D" : "#8E8E8E"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
             <circle cx="9" cy="7" r="4" />
             <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
             <path d="M16 3.13a4 4 0 0 1 0 7.75" />
           </svg>
         </div>
-        <span style={{ ...styles.label, color: isActive("/community") ? "#5D5A54" : "#8E8E8E" }}>커뮤니티</span>
+        <span style={{ ...styles.label, color: isActive("/boards") ? "#5D5A54" : "#8E8E8E" }}>커뮤니티</span>
       </div>
     </div>
   );
