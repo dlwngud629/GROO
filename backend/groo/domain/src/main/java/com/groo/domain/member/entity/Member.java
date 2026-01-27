@@ -96,9 +96,8 @@ public class Member {
 
     @NotNull
     // 6. @Size(min = 1, max = 1): 문자열 길이를 정확히 1로 제한.
-    //    DB 컬럼은 VARCHAR2(2)로 되어 있지만 실제 값은 'Y'/'N' 한 글자만 허용한다.
     @Size(min = 1, max = 1)
-    @Column(name = "admin_yn", nullable = false, columnDefinition = "VARCHAR2(2)")
+    @Column(name = "admin_yn", nullable = false, columnDefinition = "VARCHAR2(1)")
     private String adminYn;
 
     // 7. @CreatedDate: 엔티티가 생성되어 저장될 때(persist), 현재 시간을 자동으로 주입.
