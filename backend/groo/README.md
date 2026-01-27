@@ -145,3 +145,25 @@ groo/
 ### 3️⃣ batch 모듈 (필요 시)
 `batch/chat` 패키지 구성:
 - `ChatJobConfig.java` (domain 서비스 재사용)
+
+---
+
+
+## 7. 로컬 DB 설정 (Oracle ADB, mTLS)
+Autonomous DB는 mTLS가 필수라 Wallet을 사용합니다.
+
+### 1) Wallet 위치
+- 기본 위치: `IGNORE/Wallet_groo`
+- 전자지갑을 각 팀원 PC에 동일한 구조로 두고 `TNS_ADMIN`을 해당 경로로 지정합니다.
+
+### 2) `.env` 사용 (Git에 올리지 않음)
+루트에 `.env`를 두면 `api`/`batch` 실행 시 자동으로 읽힙니다.
+
+```bash
+cp .env.example .env
+```
+
+### 3) 실행
+- `./gradlew :api:bootRun`
+- `./gradlew :batch:bootRun`
+
