@@ -15,9 +15,8 @@ querydsl = "5.1.0"          # 최신 버전 (5.0.0보다 Spring Boot 3 호환성
 jakartaPersistence = "3.1.0"
 jakartaAnnotation = "2.1.1"
 
-# --- [4] Crawling (형님 기능 추가) ---
-selenium = "4.27.0"
-jsoup = "1.18.3"
+# JWT
+jjwt = "0.13.0"
 
 [libraries]
 # Spring Boot
@@ -29,6 +28,14 @@ spring-boot-starter-oauth2-client = { group = "org.springframework.boot", name =
 spring-boot-starter-batch = { group = "org.springframework.boot", name = "spring-boot-starter-batch" }
 spring-boot-starter-test = { group = "org.springframework.boot", name = "spring-boot-starter-test" }
 spring-boot-starter-validation = { group = "org.springframework.boot", name = "spring-boot-starter-validation" }
+
+# JWT
+jjwt-api = { group = "io.jsonwebtoken", name = "jjwt-api", version.ref = "jjwt" }
+jjwt-impl = { group = "io.jsonwebtoken", name = "jjwt-impl", version.ref = "jjwt" }
+jjwt-jackson = { group = "io.jsonwebtoken", name = "jjwt-jackson", version.ref = "jjwt" }
+
+# Redis
+spring-boot-starter-data-redis = { group = "org.springframework.boot", name = "spring-boot-starter-data-redis" }
 
 # Database
 oracle-database = { group = "com.oracle.database.jdbc", name = "ojdbc11", version.ref = "oracle" }
@@ -42,10 +49,6 @@ jakarta-annotation = { group = "jakarta.annotation", name = "jakarta.annotation-
 
 # Utils
 lombok = { group = "org.projectlombok", name = "lombok", version.ref = "lombok" }
-
-# Crawling
-selenium-java = { group = "org.seleniumhq.selenium", name = "selenium-java", version.ref = "selenium" }
-jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
 
 # QueryDSL
 querydsl-jpa = { group = "com.querydsl", name = "querydsl-jpa", version.ref = "querydsl" }

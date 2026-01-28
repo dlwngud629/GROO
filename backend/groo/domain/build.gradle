@@ -31,4 +31,5 @@ dependencies {
     runtimeOnly libs.oracle.pki
     runtimeOnly libs.osdt.core
     runtimeOnly libs.osdt.cert
+
 }

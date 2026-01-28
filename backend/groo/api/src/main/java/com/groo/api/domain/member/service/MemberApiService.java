@@ -26,7 +26,7 @@ public class MemberApiService {
         Member member = Member.builder()
                 .nickname(request.getNickname())
                 .birthDate(request.getBirthDate())
-                .gender(request.getGender()) // 추가됨
+                .gender(request.getGender())
                 .region(request.getRegion())
                 .city(request.getCity())
                 .adminYn("N") // 기본 가입은 관리자 아님

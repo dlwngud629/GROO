@@ -39,6 +39,8 @@ bin/
 gemini.md
 AGENTS.md
 .env
+docs/*.md
+docs/*.pdf
 
 ### Mac OS ###
 .DS_Store
