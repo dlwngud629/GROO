@@ -23,6 +23,8 @@ dependencies {
 
     // Redis
     api libs.spring.boot.starter.data.redis
+    // Redis JSON 직렬화(GenericJackson2JsonRedisSerializer)를 위해 필요
+    implementation 'com.fasterxml.jackson.core:jackson-databind'
 
     // DB 드라이버 (런타임)
     runtimeOnly libs.oracle.database
