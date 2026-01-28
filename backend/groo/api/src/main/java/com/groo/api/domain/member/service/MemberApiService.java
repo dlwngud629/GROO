@@ -25,6 +25,7 @@ public class MemberApiService {
         // 1. DTO -> Member Entity 변환
         Member member = Member.builder()
                 .nickname(request.getNickname())
+                .userName(request.getUserName())
                 .birthDate(request.getBirthDate())
                 .region(request.getRegion())
                 .city(request.getCity())
