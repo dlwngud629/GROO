@@ -17,12 +17,14 @@ dependencies {
         }
     }
 
-    // --- [2] Jakarta 어노테이션 (서버 코드 방식 채택) ---
-    // libs.jakarta...로 쓰는 게 팀 표준인 것 같습니다. 이걸로 통일!
+    // Jakarta 어노테이션
     annotationProcessor libs.jakarta.persistence
     annotationProcessor libs.jakarta.annotation
 
-    // DB 드라이버 (런타임에만 필요)
+    // Redis
+    api libs.spring.boot.starter.data.redis
+
+    // DB 드라이버 (런타임)
     runtimeOnly libs.oracle.database
     runtimeOnly libs.oracle.pki
     runtimeOnly libs.osdt.core

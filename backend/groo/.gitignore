@@ -46,3 +46,8 @@ AGENTS.md
 ### 작업폴더 ###
 IGNORE/
 
+
+# Docs (User files)
+docs/*.pdf
+docs/*.md
+

@@ -25,12 +25,16 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResult<Void>> handleBasicException(BasicException e) {
         ErrorCode errorCode = e.getErrorCode();
 
-        // 로그에는 어떤 에러가 발생했는지 상세히 남깁니다.
-        log.error("BasicException: name={}, message={}", errorCode.name(), errorCode.getMessage());
+        // 인증/인가 실패(401, 403)는 경고(WARN) 수준으로, 그 외 서버 에러는 에러(ERROR) 수준으로 로깅합니다.
+        if (errorCode.getStatus() >= 500) {
+            log.error("Business Server Error: name={}, message={}", errorCode.name(), errorCode.getMessage());
+        } else {
+            log.warn("Business Client Error: name={}, message={}", errorCode.name(), errorCode.getMessage());
+        }
 
         return ResponseEntity
-                .status(HttpStatus.valueOf(errorCode.getStatus())) // int를 HttpStatus 객체로 변환
-                .body(ApiResult.error(errorCode));
+                .status(HttpStatus.valueOf(errorCode.getStatus()))
+                .body(ApiResult.error(errorCode.name(), errorCode.getMessage()));
     }
 
     /**
@@ -56,7 +60,7 @@ public class GlobalExceptionHandler {
         // ErrorCode의 INVALID_INPUT_VALUE(400)를 활용하여 응답합니다.
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
-                .body(ApiResult.error(ErrorCode.INVALID_INPUT_VALUE, errorMessage));
+                .body(ApiResult.error(ErrorCode.INVALID_INPUT_VALUE.name(), errorMessage));
     }
 
     /**
@@ -69,7 +73,7 @@ public class GlobalExceptionHandler {
         ErrorCode errorCode = ErrorCode.FILE_SIZE_EXCEEDED;
         return ResponseEntity
                 .status(HttpStatus.valueOf(errorCode.getStatus()))
-                .body(ApiResult.error(errorCode));
+                .body(ApiResult.error(errorCode.name(), errorCode.getMessage()));
     }
 
     /**
@@ -83,6 +87,6 @@ public class GlobalExceptionHandler {
         ErrorCode errorCode = ErrorCode.SERVER_ERROR;
         return ResponseEntity
                 .status(HttpStatus.valueOf(errorCode.getStatus()))
-                .body(ApiResult.error(errorCode));
+                .body(ApiResult.error(errorCode.name(), errorCode.getMessage()));
     }
 }
