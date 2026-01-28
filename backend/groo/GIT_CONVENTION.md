@@ -10,9 +10,9 @@
 - Parts (lowercase): `be`, `fe`, `ai`
 
 ### Examples
-- `feat/be-15-voice-chat`
-- `fix/ai-22-emotion-score`
-- `chore/fe-5-3d-char`
+- `feat:be-15-voice-chat`
+- `fix:ai-22-emotion-score`
+- `chore:fe-5-3d-char`
 
 ## Commit Message Rules
 - Start the commit type with a lowercase English letter.
