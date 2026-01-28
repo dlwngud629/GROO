@@ -48,3 +48,13 @@ docs/*.pdf
 ### 작업폴더 ###
 IGNORE/
 
+
+# Docs (User files)
+docs/*.pdf
+docs/*.md
+
+
+# Docs (User files)
+docs/*.pdf
+docs/*.md
+
