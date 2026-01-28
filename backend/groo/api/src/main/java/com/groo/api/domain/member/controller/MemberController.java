@@ -6,33 +6,62 @@ import com.groo.api.domain.member.service.MemberApiService;
 import com.groo.common.response.ApiResult;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-@RestController // @Controller + @ResponseBody (JSON 반환)
-@RequestMapping("/api/v1/members") // 공통 URL 프리픽스
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/v1/members")
 @RequiredArgsConstructor
 public class MemberController {
 
     private final MemberApiService memberApiService;
 
     /**
-     * 회원 가입 API
+     * 일반 회원가입
      * [POST] /api/v1/members
      */
     @PostMapping
-    // @Valid: DTO에 붙은 @NotBlank 등의 제약 조건을 검사.
-    public ApiResult<Long> join(@Valid @RequestBody MemberCreateRequest request) {
+    public ResponseEntity<ApiResult<Map<String, Long>>> register(
+            @Valid @RequestBody MemberCreateRequest request) {
+        
         Long memberId = memberApiService.register(request);
-        return ApiResult.success("회원가입이 완료되었습니다.", memberId);
+        
+        return ResponseEntity.ok(ApiResult.success(
+                "회원가입이 완료되었습니다.",
+                Map.of("memberId", memberId)
+        ));
     }
 
     /**
-     * 회원 단건 조회 API
+     * 내 정보 조회 (인증 테스트용 겸용)
      * [GET] /api/v1/members/{memberId}
+     * - 추후 @AuthenticationPrincipal을 사용하는 /me 엔드포인트로 대체될 예정
      */
     @GetMapping("/{memberId}")
-    public ApiResult<MemberResponse> getMember(@PathVariable Long memberId) {
+    public ResponseEntity<ApiResult<MemberResponse>> getMember(@PathVariable Long memberId) {
         MemberResponse response = memberApiService.getMember(memberId);
-        return ApiResult.success(response);
+        return ResponseEntity.ok(ApiResult.success(response));
+    }
+
+    /**
+     * 이메일 중복 확인
+     * [GET] /api/v1/members/check-email?email=...
+     */
+    @GetMapping("/check-email")
+    public ResponseEntity<ApiResult<Void>> checkEmail(@RequestParam String email) {
+        memberApiService.checkEmailDuplicate(email);
+        return ResponseEntity.ok(ApiResult.success("사용 가능한 이메일입니다."));
+    }
+
+    /**
+     * 닉네임 중복 확인
+     * [GET] /api/v1/members/check-nickname?nickname=...
+     */
+    @GetMapping("/check-nickname")
+    public ResponseEntity<ApiResult<Void>> checkNickname(@RequestParam String nickname) {
+        memberApiService.checkNicknameDuplicate(nickname);
+        return ResponseEntity.ok(ApiResult.success("사용 가능한 닉네임입니다."));
     }
 }
