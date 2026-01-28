@@ -70,9 +70,10 @@ public class JwtTokenProvider {
                 .issuedAt(now)
                 .expiration(expiration)
                 // Claim은 Payload에 들어갈 정보. 최소한의 정보만 담는 것이 좋다.
-                .claim("memberId", member.getMemberId())
-                .claim("adminYn", member.getAdminYn())
-                .claim("socialLoginYn", member.getMemberIdentity() != null && "Y".equals(member.getMemberIdentity().getSocialLoginYn()))
+                                .claim("memberId", member.getMemberId())
+                                .claim("adminYn", "Y".equals(member.getAdminYn()))
+                                .claim("socialLoginYn", member.getMemberIdentity() != null 
+                                        && "Y".equals(member.getMemberIdentity().getSocialLoginYn()))
                 .signWith(signingKey) // 미리 만들어둔 Key 사용
                 .compact();
 
@@ -127,12 +128,15 @@ public class JwtTokenProvider {
      * @param token JWT 토큰
      * @return Spring Security Authentication
      */
-    public Authentication getAuthentication(String token) {
-        Claims claims = parseClaims(token);
+        public Authentication getAuthentication(String token) {
+            Claims claims = parseClaims(token);
 
-        Long memberId = claims.get("memberId", Long.class);
-        Boolean adminYn = claims.get("adminYn", Boolean.class);
-        Boolean socialLoginYn = claims.get("socialLoginYn", Boolean.class);
+            // JSON 파싱 시 숫자가 Integer로 올 수도 있으므로 Number로 받아서 변환
+            Number memberIdNum = claims.get("memberId", Number.class);
+            Long memberId = memberIdNum.longValue();
+
+            Boolean adminYn = claims.get("adminYn", Boolean.class);
+            Boolean socialLoginYn = claims.get("socialLoginYn", Boolean.class);
 
         // AuthUser(Principal) 생성
         AuthUser authUser = AuthUser.builder()
@@ -177,6 +181,7 @@ public class JwtTokenProvider {
      */
     public Long getMemberIdFromToken(String token) {
         Claims claims = parseClaims(token);
-        return claims.get("memberId", Long.class);
+        Number memberIdNum = claims.get("memberId", Number.class);
+        return memberIdNum != null ? memberIdNum.longValue() : null;
     }
 }
