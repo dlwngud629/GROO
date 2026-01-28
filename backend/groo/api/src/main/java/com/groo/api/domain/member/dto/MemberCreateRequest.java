@@ -12,8 +12,13 @@ import java.time.LocalDate;
 @NoArgsConstructor
 public class MemberCreateRequest {
 
-    // 입력값 검증(Validation) 어노테이션 추가
-    // @NotBlank: null과 ""(빈문자열)을 모두 허용하지 않음
+    @NotBlank(message = "이메일은 필수입니다.")
+    @Email(message = "올바른 이메일 형식이 아닙니다.")
+    private String email;
+
+    @NotBlank(message = "비밀번호는 필수입니다.")
+    private String password;
+
     @NotBlank(message = "닉네임은 필수입니다.")
     private String nickname;
 
@@ -29,10 +34,5 @@ public class MemberCreateRequest {
     @NotBlank(message = "도시는 필수입니다.")
     private String city;
 
-    @NotBlank(message = "이메일은 필수입니다.")
-    @Email(message = "올바른 이메일 형식이 아닙니다.")
-    private String email;
-
-    @NotBlank(message = "비밀번호는 필수입니다.")
-    private String password;
+    private String profileImageUrl; // Optional
 }
