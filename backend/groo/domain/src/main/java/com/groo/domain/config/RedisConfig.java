@@ -1,4 +1,4 @@
-package com.groo.api.global.config;
+package com.groo.domain.config;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;

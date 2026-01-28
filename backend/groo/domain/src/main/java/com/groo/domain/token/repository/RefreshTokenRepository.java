@@ -1,6 +1,7 @@
 package com.groo.domain.token.repository;
 
 import com.groo.domain.token.entity.RefreshToken;
+import org.springframework.context.annotation.Profile;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Repository;
 

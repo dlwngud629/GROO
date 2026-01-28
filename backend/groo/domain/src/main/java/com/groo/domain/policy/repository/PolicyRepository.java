@@ -15,7 +15,7 @@ public interface PolicyRepository extends JpaRepository<Policy, Long>,
     /**
      * [Open API 동기화] external_id로 정책 조회
      * Upsert 로직에서 기존 데이터 확인용
-     * 
+     *
      * @param externalId 외부 서비스 ID (사회보장정보원 서비스ID)
      * @return 해당 external_id의 정책 (Optional)
      */

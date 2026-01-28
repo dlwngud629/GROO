@@ -6,8 +6,8 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public class ApiResult<T> {
-    
-    private String code;    
+
+    private String code;
     private String message;
     private T data;
 
@@ -16,7 +16,7 @@ public class ApiResult<T> {
     public static <T> ApiResult<T> success() {
     	return new ApiResult<>("SUCCESS", "요청이 성공했습니다.", null);
     }
-   
+
     // 2. 메세지만 반환
     public static <T> ApiResult<T> success(String message) {
     	return new ApiResult<>("SUCCESS", message, null);
