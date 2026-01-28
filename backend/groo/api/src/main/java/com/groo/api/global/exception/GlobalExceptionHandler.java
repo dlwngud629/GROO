@@ -19,23 +19,28 @@ public class GlobalExceptionHandler {
 
     /**
      * 1. 비즈니스 로직 에러 (BasicException)
-     * - 우리가 직접 의도적으로 발생시킨 예외를 처리합니다.
+     * - 우리가 직접 의도적으로 발생시킨 예외를 처리.
+     * - UnauthorizedException, ForbiddenException, NotFoundException 등 상속된 예외도 모두 여기서 처리.
      */
     @ExceptionHandler(BasicException.class)
     public ResponseEntity<ApiResult<Void>> handleBasicException(BasicException e) {
         ErrorCode errorCode = e.getErrorCode();
 
-        // 로그에는 어떤 에러가 발생했는지 상세히 남깁니다.
-        log.error("BasicException: name={}, message={}", errorCode.name(), errorCode.getMessage());
+        // 인증/인가 실패(401, 403)는 경고(WARN) 수준으로, 그 외 서버 에러는 에러(ERROR) 수준으로 로깅.
+        if (errorCode.getStatus() >= 500) {
+            log.error("Business Server Error: name={}, message={}", errorCode.name(), errorCode.getMessage());
+        } else {
+            log.warn("Business Client Error: name={}, message={}", errorCode.name(), errorCode.getMessage());
+        }
 
         return ResponseEntity
-                .status(HttpStatus.valueOf(errorCode.getStatus())) // int를 HttpStatus 객체로 변환
+                .status(HttpStatus.valueOf(errorCode.getStatus()))
                 .body(ApiResult.error(errorCode.name(), errorCode.getMessage()));
     }
 
     /**
      * 2. 유효성 검사 실패 (@Valid, @Validated)
-     * - DTO의 필드 제약 조건 위반 시 발생합니다.
+     * - DTO의 필드 제약 조건 위반 시 발생.
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResult<Void>> handleValidationException(MethodArgumentNotValidException e) {
@@ -53,7 +58,7 @@ public class GlobalExceptionHandler {
         String errorMessage = builder.toString().trim();
         log.error("Validation Error: {}", errorMessage);
 
-        // ErrorCode의 INVALID_INPUT_VALUE(400)를 활용하여 응답합니다.
+        // ErrorCode의 INVALID_INPUT_VALUE(400)를 활용하여 응답.
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
                 .body(ApiResult.error(ErrorCode.INVALID_INPUT_VALUE.name(), errorMessage));
@@ -77,7 +82,7 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResult<Void>> handleException(Exception e) {
-        // 보안상 로그에는 에러 전체 스택을 남기되, 클라이언트에게는 공통 메시지만 전달합니다.
+        // 보안상 로그에는 에러 전체 스택을 남기되, 클라이언트에게는 공통 메시지만 전달.
         log.error("Unhandled Exception: ", e);
 
         ErrorCode errorCode = ErrorCode.SERVER_ERROR;

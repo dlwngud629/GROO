@@ -14,8 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class MemberApiService {
 
-    private final MemberService memberService; // 도메인 서비스 의존
-    private final PasswordEncoder passwordEncoder; // 비밀번호 암호화용 (Security 설정 필요)
+    private final MemberService memberService;
+    private final PasswordEncoder passwordEncoder;
 
     /**
      * 회원 가입 API 로직
@@ -25,21 +25,22 @@ public class MemberApiService {
         // 1. DTO -> Member Entity 변환
         Member member = Member.builder()
                 .nickname(request.getNickname())
-                .userName(request.getUserName())
                 .birthDate(request.getBirthDate())
+                .gender(request.getGender())
                 .region(request.getRegion())
                 .city(request.getCity())
+                .adminYn("N") // 기본 가입은 관리자 아님
                 .build();
-
-        // 2. DTO -> MemberIdentity Entity 변환
+        
+        // 2. MemberIdentity 생성 및 양방향 매핑
         MemberIdentity identity = MemberIdentity.builder()
-                .member(member) // 중요: 양쪽 연결을 위해 Member 객체 주입
+                .member(member)
                 .email(request.getEmail())
-                .passwordHash(passwordEncoder.encode(request.getPassword())) // 암호화
-                .socialLoginYn("N") // 일반 가입이므로 N
+                .passwordHash(passwordEncoder.encode(request.getPassword()))
+                .socialLoginYn("N")
                 .build();
 
-        // 3. 도메인 서비스 호출 (저장 위임)
+        // 3. 도메인 서비스 호출
         return memberService.join(member, identity);
     }
 
@@ -49,7 +50,22 @@ public class MemberApiService {
     @Transactional(readOnly = true)
     public MemberResponse getMember(Long memberId) {
         Member member = memberService.findMember(memberId);
-        // Entity를 그대로 반환하지 않고 DTO로 변환해서 반환
         return MemberResponse.from(member);
+    }
+
+    /**
+     * 이메일 중복 확인
+     */
+    @Transactional(readOnly = true)
+    public void checkEmailDuplicate(String email) {
+        memberService.validateDuplicateEmail(email);
+    }
+
+    /**
+     * 닉네임 중복 확인
+     */
+    @Transactional(readOnly = true)
+    public void checkNicknameDuplicate(String nickname) {
+        memberService.validateDuplicateNickname(nickname);
     }
 }
