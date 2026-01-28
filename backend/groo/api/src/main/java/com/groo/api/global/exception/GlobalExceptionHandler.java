@@ -20,6 +20,7 @@ public class GlobalExceptionHandler {
     /**
      * 1. 비즈니스 로직 에러 (BasicException)
      * - 우리가 직접 의도적으로 발생시킨 예외를 처리합니다.
+     * - UnauthorizedException, ForbiddenException, NotFoundException 등 상속된 예외도 모두 여기서 처리됩니다.
      */
     @ExceptionHandler(BasicException.class)
     public ResponseEntity<ApiResult<Void>> handleBasicException(BasicException e) {
