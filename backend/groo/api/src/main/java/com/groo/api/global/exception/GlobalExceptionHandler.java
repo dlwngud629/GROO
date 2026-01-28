@@ -30,7 +30,7 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .status(HttpStatus.valueOf(errorCode.getStatus())) // int를 HttpStatus 객체로 변환
-                .body(ApiResult.error(errorCode.name(), errorCode.getMessage()));
+                .body(ApiResult.error(errorCode));
     }
 
     /**
@@ -56,7 +56,7 @@ public class GlobalExceptionHandler {
         // ErrorCode의 INVALID_INPUT_VALUE(400)를 활용하여 응답합니다.
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
-                .body(ApiResult.error(ErrorCode.INVALID_INPUT_VALUE.name(), errorMessage));
+                .body(ApiResult.error(ErrorCode.INVALID_INPUT_VALUE, errorMessage));
     }
 
     /**
@@ -69,7 +69,7 @@ public class GlobalExceptionHandler {
         ErrorCode errorCode = ErrorCode.FILE_SIZE_EXCEEDED;
         return ResponseEntity
                 .status(HttpStatus.valueOf(errorCode.getStatus()))
-                .body(ApiResult.error(errorCode.name(), errorCode.getMessage()));
+                .body(ApiResult.error(errorCode));
     }
 
     /**
@@ -83,6 +83,6 @@ public class GlobalExceptionHandler {
         ErrorCode errorCode = ErrorCode.SERVER_ERROR;
         return ResponseEntity
                 .status(HttpStatus.valueOf(errorCode.getStatus()))
-                .body(ApiResult.error(errorCode.name(), errorCode.getMessage()));
+                .body(ApiResult.error(errorCode));
     }
 }
