@@ -20,7 +20,8 @@ public enum ErrorCode {
 
     // 2. 인증 및 회원 (MEMBER / AUTH)
     MEMBER_NOT_FOUND(404, "존재하지 않는 회원입니다."),
-    MEMBER_ID_DUPLICATE(400, "이미 사용 중인 이메일/아이디입니다."),
+    MEMBER_EMAIL_DUPLICATE(409, "이미 사용 중인 이메일입니다."),
+    MEMBER_NICKNAME_DUPLICATE(409, "이미 사용 중인 닉네임입니다."),
     MEMBER_PASSWORD_MISMATCH(400, "비밀번호가 일치하지 않습니다."),
     PARENT_PIN_INVALID(400, "부모 핀번호 검증에 실패했습니다."),
 
