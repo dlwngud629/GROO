@@ -47,9 +47,6 @@ public class Policy {
     @Column(name = "end_date")
     private LocalDate endDate;
 
-    @Column(name = "crawled_url", nullable = false, length = 2000)
-    private String crawledUrl;
-
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -66,6 +63,5 @@ public class Policy {
         this.maxAge = maxAge;
         this.startDate = startDate;
         this.endDate = endDate;
-        this.crawledUrl = crawledUrl;
     }
 }

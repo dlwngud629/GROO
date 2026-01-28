@@ -6,8 +6,5 @@ dependencies {
 //    implementation project(':common')
 
     implementation libs.spring.boot.starter.batch
-    
-    // 크롤링 관련 의존성
-    implementation libs.selenium.java
-    implementation libs.jsoup
+
 }
