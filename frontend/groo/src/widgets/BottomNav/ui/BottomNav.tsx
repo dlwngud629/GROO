@@ -101,7 +101,7 @@ const BottomNav = () => {
         </span>
       </div>
 
-      <div style={styles.navItem} onClick={() => navigate("/chat")}>
+      <div style={styles.navItem} onClick={() => navigate("/chat/parent")}>
         <div style={styles.iconWrapper}>
           <svg
             width="32"

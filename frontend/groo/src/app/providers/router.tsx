@@ -12,8 +12,8 @@ import ProfileEditPage from "../../pages/profile/ui/ProfileEditPage";
 import DailyReportPage from "../../pages/report/ui/DailyReportPage";
 import CalendarPage from "../../pages/calendar/ui/CalendarPage";
 import PolicyPage from "../../pages/policy/ui/PolicyPage";
-// import ChildrenChatPage from "../../pages/chat/ui/ChildrenChatPage";
-// import ParentChatPage from "../../pages/chat/ui/ParentChatPage";
+import ParentChatPage from "../../pages/chat/ui/ParentChatPage";
+import ChildrenChatPage from "../../pages/chat/ui/ChildrenChatPage";
 import BoardPage from "../../pages/board/ui/BoardPage";
 import PostDetail from "../../pages/board/ui/PostDetail";
 import PostCreate from "../../pages/board/ui/PostCreate";
@@ -55,6 +55,14 @@ export const router = createBrowserRouter([
         element: <BoardPage />,
       },
     ],
+  },
+  {
+    path: "/chat/parent",
+    element: <ParentChatPage />,
+  },
+  {
+    path: "/chat/children",
+    element: <ChildrenChatPage />,
   },
   {
     path: "/boards/create",
