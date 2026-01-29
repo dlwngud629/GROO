@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import defaultBabyImg from "../assets/baby.png";
+import cameraIcon from "../assets/Camera.png";
 
 // API 명세서에 맞춘 아이 데이터 타입 정의
 interface ChildData {
@@ -154,20 +156,23 @@ const ParentMainPage = () => {
       {/* 캐릭터 영역 */}
       <div style={styles.characterSection}>
         <div style={styles.characterCard}>
-          {selectedChild.avatarUrl ? (
-            <img
-              src={selectedChild.avatarUrl}
-              alt={selectedChild.nickname}
-              style={{
-                width: "100%",
-                height: "100%",
-                borderRadius: "100px",
-                objectFit: "cover",
-              }}
-            />
-          ) : (
-            <div style={styles.pandaPlaceholder}>🐼</div>
-          )}
+          <img
+            src={selectedChild.avatarUrl || defaultBabyImg}
+            alt={selectedChild.nickname}
+            style={{
+              width: "100%",
+              height: "100%",
+              borderRadius: "100px",
+              objectFit: "cover",
+            }}
+          />
+          {/* 카메라 버튼 추가 */}
+          <div
+            style={styles.cameraButton}
+            onClick={() => console.log("카메라 버튼 클릭")}
+          >
+            <img src={cameraIcon} alt="Camera" style={styles.cameraIconImg} />
+          </div>
         </div>
       </div>
 
@@ -268,7 +273,7 @@ const styles = {
     fontSize: "20px",
   },
   mileageCard: {
-    backgroundColor: "#EFEFEF",
+    backgroundColor: "#50483D20",
     borderRadius: "15px",
     padding: "15px 25px",
     display: "flex",
@@ -295,7 +300,7 @@ const styles = {
     position: "relative" as const,
   },
   dateBadge: {
-    backgroundColor: "#D9D9D9",
+    backgroundColor: "#50483D30",
     borderRadius: "20px 20px 4px 20px",
     width: "60px",
     height: "60px",
@@ -314,7 +319,7 @@ const styles = {
   dateDay: {
     fontSize: "22px",
     fontWeight: "bold",
-    color: "#333",
+    color: "#50483D",
   },
   dropdownContainer: {
     position: "relative" as const,
@@ -325,25 +330,25 @@ const styles = {
     alignItems: "center",
     justifyContent: "center",
     gap: "10px",
-    borderBottom: "4px solid #4A4A4A",
+    borderBottom: "4px solid #50483D",
     paddingBottom: "5px",
     width: "180px",
   },
   childName: {
     fontSize: "32px",
-    fontWeight: "bold",
-    color: "#4A4A4A",
+    fontWeight: "800",
+    color: "#50483D",
   },
   dropdownIcon: {
     fontSize: "14px",
-    color: "#4A4A4A",
+    color: "#50483D",
   },
   dropdownMenu: {
     position: "absolute" as const,
     top: "100%",
     left: "0",
     width: "100%",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#50483D25",
     borderRadius: "10px",
     boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
     zIndex: 100,
@@ -366,11 +371,32 @@ const styles = {
   characterCard: {
     width: "320px",
     height: "320px",
-    backgroundColor: "#F2F2F2",
+    backgroundColor: "#50483D20",
     borderRadius: "100px",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
+    position: "relative" as const,
+  },
+  cameraButton: {
+    position: "absolute" as const,
+    right: "10px",
+    bottom: "10px",
+    width: "60px",
+    height: "60px",
+    backgroundColor: "#50483D",
+    borderRadius: "20px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    cursor: "pointer",
+    boxShadow: "0 4px 10px rgba(0, 0, 0, 0.1)",
+    border: "1px solid #E0E0E0",
+  },
+  cameraIconImg: {
+    width: "35px",
+    height: "35px",
+    objectFit: "contain" as const,
   },
   pandaPlaceholder: {
     fontSize: "180px",
@@ -382,7 +408,7 @@ const styles = {
     paddingRight: "20px",
   },
   ageBadge: {
-    backgroundColor: "#D9D9D9",
+    backgroundColor: "#50483D30",
     borderRadius: "4px 20px 20px 20px",
     padding: "10px 20px",
     display: "flex",
@@ -408,12 +434,12 @@ const styles = {
     justifyContent: "center",
   },
   reportButton: {
-    backgroundColor: "#7A766F",
+    backgroundColor: "#50483D99",
     color: "#FFFFFF",
     border: "none",
-    borderRadius: "40px", // 더 둥글게 수정
+    borderRadius: "20px", // 더 둥글게 수정
     padding: "15px 45px", // 패딩 조절
-    fontSize: "24px", // 글자 크기 키움
+    fontSize: "20px", // 글자 크기 약간 줄임
     fontWeight: "600",
     display: "flex",
     alignItems: "center",
