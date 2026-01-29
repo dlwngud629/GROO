@@ -85,4 +85,20 @@ public class AuthService {
 
         return AuthMeResponse.from(member);
     }
+
+    /**
+     * 로그아웃 처리
+     * 1. Redis에 저장된 Refresh Token 삭제
+     * 2. (추후 고도화) Access Token 블랙리스트 처리
+     *
+     * @param refreshToken 클라이언트 쿠키에서 전달받은 리프레시 토큰 값
+     */
+    @Transactional
+    public void logout(String refreshToken) {
+        // 토큰이 null이거나 비어있으면 굳이 Redis 탈 필요 없음
+        if (refreshToken != null && !refreshToken.isBlank()) {
+            refreshTokenService.deleteRefreshToken(refreshToken);
+            log.info("로그아웃 성공: Refresh Token 삭제 완료");
+        }
+    }
 }

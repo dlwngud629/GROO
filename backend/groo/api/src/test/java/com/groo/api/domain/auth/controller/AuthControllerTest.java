@@ -4,6 +4,7 @@ import com.groo.api.domain.auth.dto.AuthMeResponse;
 import com.groo.api.domain.auth.service.AuthService;
 import com.groo.api.global.security.context.AuthUser;
 import com.groo.api.global.security.jwt.JwtTokenProvider;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,7 +21,9 @@ import java.util.Collections;
 
 import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -44,7 +47,7 @@ class AuthControllerTest {
         Long memberId = 1L;
         // AuthUser 생성 시 boolean 값 사용 (DB Y/N은 Service/Entity Layer에서 이미 변환됨)
         AuthUser authUser = AuthUser.of(memberId, false, false);
-        
+
         UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                 authUser, null, Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER"))
         );
@@ -68,5 +71,33 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.data.memberId").value(memberId))
                 .andExpect(jsonPath("$.data.email").value("test@groo.com"))
                 .andExpect(jsonPath("$.data.adminYn").value(false));
+    }
+
+    @Test
+    @DisplayName("로그아웃 성공 - 쿠키가 있는 경우")
+    void logout_Success() throws Exception {
+        // given
+        String refreshToken = "valid-refresh-token";
+        Cookie requestCookie = new Cookie("refreshToken", refreshToken);
+
+        // when & then
+        mockMvc.perform(post("/api/v1/auth/logout")
+                        .cookie(requestCookie))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("SUCCESS"))
+                .andExpect(cookie().maxAge("refreshToken", 0)) // 쿠키 만료 확인
+                .andExpect(cookie().value("refreshToken", "")); // 값 초기화 확인
+    }
+
+    @Test
+    @DisplayName("로그아웃 성공 - 쿠키가 없는 경우에도 정상 응답")
+    void logout_Success_NoCookie() throws Exception {
+        // when & then
+        mockMvc.perform(post("/api/v1/auth/logout"))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("SUCCESS"))
+                .andExpect(cookie().maxAge("refreshToken", 0)); // 쿠키 만료 명령은 여전히 내려와야 함
     }
 }
