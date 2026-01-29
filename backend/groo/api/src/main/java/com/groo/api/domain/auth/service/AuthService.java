@@ -101,4 +101,41 @@ public class AuthService {
             log.info("로그아웃 성공: Refresh Token 삭제 완료");
         }
     }
+
+    /**
+     * 토큰 재발급 (Refresh Token Rotation)
+     * 1. 기존 Refresh Token 검증 및 삭제
+     * 2. 새로운 Refresh Token 생성 (Redis 저장)
+     * 3. 새로운 Access Token 생성
+     *
+     * @param oldRefreshToken 클라이언트 쿠키에서 전달받은 기존 리프레시 토큰
+     * @return 새로운 AccessToken과 RefreshToken을 담은 DTO
+     */
+    @Transactional
+    public LoginResponse refresh(String oldRefreshToken) {
+        // 1. Refresh Token 회전 (기존 것 삭제 + 새 것 생성)
+        // RefreshTokenService.rotateRefreshToken 내에서 검증 및 삭제가 수행됨
+        String newRefreshToken = refreshTokenService.rotateRefreshToken(
+                oldRefreshToken, 
+                refreshTokenExpiration
+        );
+
+        // 2. 새로운 Access Token 발급을 위한 회원 정보 조회
+        // rotateRefreshToken이 성공했다는 것은 Redis에 유효한 정보가 있었다는 뜻
+        // validate 과정에서 memberId를 가져와야 함. 
+        // 현재 RefreshTokenService.rotateRefreshToken은 newTokenValue만 반환하므로 로직 수정이 필요할 수 있음.
+        
+        // [수정된 흐름]
+        // RefreshTokenService에서 memberId를 반환받도록 하거나, 여기서 직접 수행
+        Long memberId = refreshTokenService.validateRefreshToken(oldRefreshToken).getMemberId();
+        
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new BasicException(ErrorCode.MEMBER_NOT_FOUND));
+
+        String newAccessToken = jwtTokenProvider.createAccessToken(member);
+
+        log.info("토큰 재발급 성공: memberId={}", memberId);
+
+        return LoginResponse.of(newAccessToken, newRefreshToken);
+    }
 }

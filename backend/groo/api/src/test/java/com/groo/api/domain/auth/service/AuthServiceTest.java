@@ -213,4 +213,35 @@ class AuthServiceTest {
         // then
         verifyNoInteractions(refreshTokenService);
     }
+
+    @Test
+    @DisplayName("토큰 재발급 성공: 유효한 리프레시 토큰으로 요청 시 새로운 토큰 쌍을 반환한다.")
+    void refresh_Success() {
+        // given
+        String oldRefreshToken = "old_token";
+        String newRefreshToken = "new_token";
+        String newAccessToken = "new_access_token";
+        Long memberId = 1L;
+
+        com.groo.domain.token.entity.RefreshToken refreshTokenEntity = 
+            com.groo.domain.token.entity.RefreshToken.builder()
+                .memberId(memberId)
+                .tokenValue(oldRefreshToken)
+                .build();
+
+        Member member = mock(Member.class);
+
+        given(refreshTokenService.validateRefreshToken(oldRefreshToken)).willReturn(refreshTokenEntity);
+        given(refreshTokenService.rotateRefreshToken(eq(oldRefreshToken), any())).willReturn(newRefreshToken);
+        given(memberRepository.findById(memberId)).willReturn(Optional.of(member));
+        given(jwtTokenProvider.createAccessToken(member)).willReturn(newAccessToken);
+
+        // when
+        LoginResponse response = authService.refresh(oldRefreshToken);
+
+        // then
+        assertThat(response.getAccessToken()).isEqualTo(newAccessToken);
+        assertThat(response.getRefreshToken()).isEqualTo(newRefreshToken);
+        verify(refreshTokenService).rotateRefreshToken(eq(oldRefreshToken), any());
+    }
 }

@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
+import org.springframework.web.bind.MissingRequestCookieException;
+
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -62,6 +64,20 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
                 .body(ApiResult.error(ErrorCode.INVALID_INPUT_VALUE.name(), errorMessage));
+    }
+
+    /**
+     * 2-1. 필수 쿠키 누락 (MissingRequestCookieException)
+     * - @CookieValue(required=true) 인데 쿠키가 없는 경우.
+     */
+    @ExceptionHandler(MissingRequestCookieException.class)
+    public ResponseEntity<ApiResult<Void>> handleMissingRequestCookieException(MissingRequestCookieException e) {
+        log.warn("Missing Cookie: cookieName={}", e.getCookieName());
+        
+        // ErrorCode.INVALID_INPUT_VALUE 또는 적절한 에러 코드 재사용
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiResult.error(ErrorCode.INVALID_INPUT_VALUE.name(), "필수 쿠키가 누락되었습니다: " + e.getCookieName()));
     }
 
     /**

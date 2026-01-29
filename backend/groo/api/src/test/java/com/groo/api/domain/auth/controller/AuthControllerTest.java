@@ -1,6 +1,7 @@
 package com.groo.api.domain.auth.controller;
 
 import com.groo.api.domain.auth.dto.AuthMeResponse;
+import com.groo.api.domain.auth.dto.LoginResponse;
 import com.groo.api.domain.auth.service.AuthService;
 import com.groo.api.global.security.context.AuthUser;
 import com.groo.api.global.security.jwt.JwtTokenProvider;
@@ -99,5 +100,37 @@ class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("SUCCESS"))
                 .andExpect(cookie().maxAge("refreshToken", 0)); // 쿠키 만료 명령은 여전히 내려와야 함
+    }
+
+    @Test
+    @DisplayName("토큰 재발급 성공")
+    void refresh_Success() throws Exception {
+        // given
+        String oldRefreshToken = "old-token";
+        String newRefreshToken = "new-token";
+        String newAccessToken = "new-access-token";
+        Cookie requestCookie = new Cookie("refreshToken", oldRefreshToken);
+
+        LoginResponse response = LoginResponse.of(newAccessToken, newRefreshToken);
+        given(authService.refresh(oldRefreshToken)).willReturn(response);
+
+        // when & then
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .cookie(requestCookie))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("SUCCESS"))
+                .andExpect(jsonPath("$.data.accessToken").value(newAccessToken))
+                .andExpect(cookie().value("refreshToken", newRefreshToken))
+                .andExpect(cookie().httpOnly("refreshToken", true));
+    }
+
+    @Test
+    @DisplayName("토큰 재발급 실패 - 쿠키가 없는 경우 400 에러")
+    void refresh_Fail_NoCookie() throws Exception {
+        // when & then
+        mockMvc.perform(post("/api/v1/auth/refresh"))
+                .andDo(print())
+                .andExpect(status().isBadRequest());
     }
 }
