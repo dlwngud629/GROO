@@ -23,7 +23,7 @@ const ParentMainPage = () => {
   // 현재 선택된 아이 상태
   const [selectedChild, setSelectedChild] = useState<ChildData>(children[0]);
   // 드롭다운 열림 상태 (백엔드 연동 시 사용 예정)
-  // const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   // 오늘 날짜 정보 가져오기
   const today = new Date();
@@ -75,14 +75,7 @@ const ParentMainPage = () => {
           <span style={styles.modeSwitchText}>아이모드</span>
         </div>
         <img src="/Logo_groo.png" alt="Groo" style={styles.logoImg} />
-<<<<<<< HEAD
-        <div style={styles.profileWrapper}>
-=======
-        <div
-          style={styles.profileWrapper}
-          onClick={() => navigate("/profile")}
-        >
->>>>>>> a7a92d62ac46b211302d5a85b25db03da7dce1e2
+        <div style={styles.profileWrapper} onClick={() => navigate("/profile")}>
           <div style={styles.profileCircle}>
             <svg
               width="24"
@@ -117,11 +110,7 @@ const ParentMainPage = () => {
         <div style={styles.dropdownContainer}>
           <div
             style={styles.childNameWrapper}
-<<<<<<< HEAD
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-=======
-            // onClick={() => setIsDropdownOpen(!isDropdownOpen)}
->>>>>>> a7a92d62ac46b211302d5a85b25db03da7dce1e2
           >
             <span style={styles.childName}>{selectedChild.name}</span>
             {/* 백엔드 연동 시 드롭다운 아이콘 및 메뉴 활성화 예정 */}

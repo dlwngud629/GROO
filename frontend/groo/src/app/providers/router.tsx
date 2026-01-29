@@ -6,6 +6,7 @@ import LoginPage from "../../pages/login/ui/LoginPage";
 import ChildrenMainPage from "../../pages/main/ui/ChildrenMainPage";
 import ParentMainPage from "../../pages/main/ui/ParentMainPage";
 import SignupPage_1 from "../../pages/signup/ui/SignupPage_1";
+import SignupPage_2 from "../../pages/signup/ui/SignupPage_2";
 import ProfileEditPage from "../../pages/profile/ui/ProfileEditPage";
 import DailyReportPage from "../../pages/report/ui/DailyReportPage";
 import CalendarPage from "../../pages/calendar/ui/CalendarPage";
@@ -61,5 +62,9 @@ export const router = createBrowserRouter([
   {
     path: "/signup/1",
     element: <SignupPage_1 />,
+  },
+  {
+    path: "/signup/2",
+    element: <SignupPage_2 />,
   },
 ]);

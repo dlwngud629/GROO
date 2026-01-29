@@ -11,6 +11,7 @@ const SignupPage_1 = () => {
   const [emailId, setEmailId] = useState("");
   const [domain, setDomain] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const TEST_MODE = import.meta.env.VITE_TEST_MODE === "true";
 
   // 이메일 전체 주소 조합
   const fullEmail = `${emailId}@${domain}`;
@@ -24,6 +25,16 @@ const SignupPage_1 = () => {
 
     setIsLoading(true);
     try {
+      if (TEST_MODE) {
+        // 테스트 모드: 성공 시 알림 없이 자연스럽게 다음 페이지로 이동
+        setTimeout(() => {
+          // 다음 단계(SignupPage_2)로 이동하며 이메일 정보 전달
+          navigate("/signup/2", { state: { email: fullEmail } });
+          setIsLoading(false);
+        }, 800);
+        return;
+      }
+
       // 1. 이메일 중복 확인 (GET /api/v1/members/check-email)
       const checkRes = await memberApi.checkEmail(fullEmail);
 
@@ -38,14 +49,45 @@ const SignupPage_1 = () => {
       const sendRes = await authApi.sendEmailCode(fullEmail);
 
       if (sendRes.code === "SUCCESS") {
-        alert("인증 코드가 전송되었습니다.");
-        // 다음 단계(SignupPage_2)로 이동하며 이메일 정보 전달
+        // 성공 시 모달 없이 자연스럽게 다음 페이지로 이동
         navigate("/signup/2", { state: { email: fullEmail } });
+      } else {
+        const msg = sendRes.message || "인증 코드 전송에 실패했습니다.";
+        alert(msg);
       }
     } catch (error: any) {
+      // 개발 환경에서 백엔드가 내려가 연결 거부(ECONNREFUSED) 등 네트워크 오류가 발생하면
+      // 자동으로 테스트용 폴백으로 다음 페이지로 이동시키고 알림은 생략합니다.
+      const isDev = import.meta.env.DEV;
+      const errMsg =
+        error?.response?.data?.message ||
+        error?.message ||
+        "오류가 발생했습니다.";
+
+      const isConnectionError =
+        error?.code === "ECONNREFUSED" ||
+        (typeof errMsg === "string" && errMsg.includes("ECONNREFUSED")) ||
+        errMsg === "Network Error" ||
+        !error?.response;
+
+      const isServerError =
+        !!error?.response &&
+        error.response.status >= 500 &&
+        error.response.status < 600;
+
+      if (isDev && (isConnectionError || isServerError)) {
+        console.warn(
+          "Backend unreachable or server error (dev fallback) — navigating to signup/2",
+          { error },
+        );
+        // 개발 환경에서만 자동으로 다음 페이지로 이동 (알림 없이)
+        navigate("/signup/2", { state: { email: fullEmail } });
+        setIsLoading(false);
+        return;
+      }
+
       const errorMsg = error.response?.data?.message || "오류가 발생했습니다.";
       alert(errorMsg);
-    } finally {
       setIsLoading(false);
     }
   };
