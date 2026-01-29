@@ -1,5 +1,6 @@
 package com.groo.api.domain.policy.service;
 
+import com.groo.domain.policy.infra.PolicyApiClient;
 import com.groo.domain.policy.entity.Policy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

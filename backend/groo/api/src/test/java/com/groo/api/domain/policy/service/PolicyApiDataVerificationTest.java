@@ -3,8 +3,9 @@ package com.groo.api.domain.policy.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.groo.api.global.config.OpenApiProperties;
-import com.groo.api.global.config.WebClientConfig;
+import com.groo.domain.policy.infra.config.OpenApiProperties;
+import com.groo.domain.policy.infra.config.WebClientConfig;
+import com.groo.domain.policy.infra.PolicyApiClient;
 import com.groo.domain.policy.entity.Policy;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -36,12 +37,12 @@ public class PolicyApiDataVerificationTest {
             System.err.println(">>> No policies fetched! Check API Key or Network.");
         }
 
-        // 2. Slice top 10
-        List<Policy> top10 = policies.stream()
-                .limit(10)
+        // 2. Slice top 100
+        List<Policy> top100 = policies.stream()
+                .limit(100)
                 .collect(Collectors.toList());
 
-        System.out.println(">>> Fetched " + policies.size() + " policies. Processing top " + top10.size() + ".");
+        System.out.println(">>> Fetched " + policies.size() + " policies. Processing top " + top100.size() + ".");
 
         // 3. Convert to JSON
         ObjectMapper objectMapper = new ObjectMapper();
@@ -68,7 +69,7 @@ public class PolicyApiDataVerificationTest {
 
         File file = new File(ignoreDir, "api_test_report.json");
 
-        objectMapper.writeValue(file, top10);
+        objectMapper.writeValue(file, top100);
 
         System.out.println(">>> Saved policy data to: " + file.getAbsolutePath());
     }
