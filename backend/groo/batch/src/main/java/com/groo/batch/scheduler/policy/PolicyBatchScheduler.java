@@ -1,4 +1,4 @@
-package com.groo.batch.scheduler;
+package com.groo.batch.scheduler.policy;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
 @Component
 @EnableScheduling
 @RequiredArgsConstructor
-public class BatchScheduler {
+public class PolicyBatchScheduler {
 
     private final JobLauncher jobLauncher;
     private final Job policySyncJob;
@@ -26,15 +26,15 @@ public class BatchScheduler {
      */
     @Scheduled(cron = "0 0 4 * * MON")
     public void runPolicySyncJob() {
-        log.info("[Batch Scheduler] 정책 동기화 Job 실행 시작");
+        log.info("[Policy Batch Scheduler] 정책 동기화 Job 실행 시작");
         try {
             JobParameters jobParameters = new JobParametersBuilder()
-                    .addString("requestDate", LocalDateTime.now().toString()) // 매번 새로운 JobInstance 생성을 위해 파라미터 추가
+                    .addString("requestDate", LocalDateTime.now().toString())
                     .toJobParameters();
 
             jobLauncher.run(policySyncJob, jobParameters);
         } catch (Exception e) {
-            log.error("[Batch Scheduler] Job 실행 실패", e);
+            log.error("[Policy Batch Scheduler] Job 실행 실패", e);
         }
     }
 }
