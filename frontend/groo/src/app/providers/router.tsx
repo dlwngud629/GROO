@@ -1,5 +1,6 @@
 // src/app/providers/router.tsx
 import { createBrowserRouter } from "react-router-dom";
+import ParentLayout from "../layout/ParentLayout";
 import SplashPage from "../../pages/splash/ui/SplashPage";
 import LoginChoosePage from "../../pages/login/ui/LoginChoosePage";
 import LoginPage from "../../pages/login/ui/LoginPage";
@@ -11,9 +12,11 @@ import ProfileEditPage from "../../pages/profile/ui/ProfileEditPage";
 import DailyReportPage from "../../pages/report/ui/DailyReportPage";
 import CalendarPage from "../../pages/calendar/ui/CalendarPage";
 import PolicyPage from "../../pages/policy/ui/PolicyPage";
-import ChildrenChatPage from "../../pages/chat/ui/ChildrenChatPage";
-import ParentChatPage from "../../pages/chat/ui/ParentChatPage";
+// import ChildrenChatPage from "../../pages/chat/ui/ChildrenChatPage";
+// import ParentChatPage from "../../pages/chat/ui/ParentChatPage";
 import BoardPage from "../../pages/board/ui/BoardPage";
+import PostDetail from "../../pages/board/ui/PostDetail";
+import PostCreate from "../../pages/board/ui/PostCreate";
 
 export const router = createBrowserRouter([
   {
@@ -25,36 +28,41 @@ export const router = createBrowserRouter([
     element: <ChildrenMainPage />,
   },
   {
-    path: "/main/parent",
-    element: <ParentMainPage />,
+    element: <ParentLayout />,
+    children: [
+      {
+        path: "/main/parent",
+        element: <ParentMainPage />,
+      },
+      {
+        path: "/profile",
+        element: <ProfileEditPage />,
+      },
+      {
+        path: "/reports",
+        element: <DailyReportPage />,
+      },
+      {
+        path: "/calendar",
+        element: <CalendarPage />,
+      },
+      {
+        path: "/policies",
+        element: <PolicyPage />,
+      },
+      {
+        path: "/boards",
+        element: <BoardPage />,
+      },
+    ],
   },
   {
-    path: "/profile",
-    element: <ProfileEditPage />,
+    path: "/boards/create",
+    element: <PostCreate />,
   },
   {
-    path: "/reports",
-    element: <DailyReportPage />,
-  },
-  {
-    path: "/calendar",
-    element: <CalendarPage />,
-  },
-  {
-    path: "/policies",
-    element: <PolicyPage />,
-  },
-  {
-    path: "/chat/children",
-    element: <ChildrenChatPage />,
-  },
-  {
-    path: "/chat/parent",
-    element: <ParentChatPage />,
-  },
-  {
-    path: "/boards",
-    element: <BoardPage />,
+    path: "/boards/:postId",
+    element: <PostDetail />,
   },
   {
     path: "/loginChoose",
