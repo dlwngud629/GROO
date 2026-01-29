@@ -1,5 +1,6 @@
 package com.groo.api.domain.auth.service;
 
+import com.groo.api.domain.auth.dto.AuthMeResponse;
 import com.groo.api.domain.auth.dto.LoginRequest;
 import com.groo.api.domain.auth.dto.LoginResponse;
 import com.groo.api.global.security.jwt.JwtTokenProvider;
@@ -129,5 +130,47 @@ class AuthServiceTest {
                 .isInstanceOf(BasicException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.MEMBER_PASSWORD_MISMATCH);
+    }
+
+    @Test
+    @DisplayName("내 정보 조회 성공: 존재하는 회원 ID로 조회 시 정보를 반환한다.")
+    void getAuthMe_Success() {
+        // given
+        Long memberId = 1L;
+        Member member = mock(Member.class);
+        MemberIdentity identity = mock(MemberIdentity.class);
+
+        given(member.getMemberId()).willReturn(memberId);
+        given(member.getNickname()).willReturn("testUser");
+        given(member.getAdminYn()).willReturn("N");
+        given(member.getMemberIdentity()).willReturn(identity);
+        given(identity.getEmail()).willReturn("test@groo.com");
+        given(identity.getSocialLoginYn()).willReturn("N");
+
+        given(memberRepository.findById(memberId)).willReturn(Optional.of(member));
+
+        // when
+        AuthMeResponse response = authService.getAuthMe(memberId);
+
+        // then
+        assertThat(response.getMemberId()).isEqualTo(memberId);
+        assertThat(response.getEmail()).isEqualTo("test@groo.com");
+        assertThat(response.getNickname()).isEqualTo("testUser");
+        assertThat(response.getSocialLoginYn()).isFalse();
+        assertThat(response.getAdminYn()).isFalse();
+    }
+
+    @Test
+    @DisplayName("내 정보 조회 실패: 존재하지 않는 회원 ID로 조회 시 예외가 발생한다.")
+    void getAuthMe_Fail_MemberNotFound() {
+        // given
+        Long memberId = 999L;
+        given(memberRepository.findById(memberId)).willReturn(Optional.empty());
+
+        // when & then
+        assertThatThrownBy(() -> authService.getAuthMe(memberId))
+                .isInstanceOf(BasicException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.MEMBER_NOT_FOUND);
     }
 }
