@@ -11,7 +11,8 @@ import ProfileEditPage from "../../pages/profile/ui/ProfileEditPage";
 import DailyReportPage from "../../pages/report/ui/DailyReportPage";
 import CalendarPage from "../../pages/calendar/ui/CalendarPage";
 import PolicyPage from "../../pages/policy/ui/PolicyPage";
-import ChatPage from "../../pages/chat/ui/ChatPage";
+import ChildrenChatPage from "../../pages/chat/ui/ChildrenChatPage";
+import ParentChatPage from "../../pages/chat/ui/ParentChatPage";
 import BoardPage from "../../pages/board/ui/BoardPage";
 
 export const router = createBrowserRouter([
@@ -44,8 +45,12 @@ export const router = createBrowserRouter([
     element: <PolicyPage />,
   },
   {
-    path: "/chat",
-    element: <ChatPage />,
+    path: "/chat/children",
+    element: <ChildrenChatPage />,
+  },
+  {
+    path: "/chat/parent",
+    element: <ParentChatPage />,
   },
   {
     path: "/boards",
