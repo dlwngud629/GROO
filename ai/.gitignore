@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+.cache/
+.models/
+__pycache__/
+*.pyc
+*.log
+WhisperLive/app_server.log
+WhisperLive/app_server.err
