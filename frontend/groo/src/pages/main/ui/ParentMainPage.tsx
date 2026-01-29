@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import defaultBabyImg from "../assets/baby.png";
-import cameraIcon from "../assets/Camera.png";
+import { Sun, Cloud } from "lucide-react";
+import { motion } from "framer-motion";
+import defaultBabyImg from "../assets/yw.jpg";
 
 // API 명세서에 맞춘 아이 데이터 타입 정의
 interface ChildData {
@@ -19,7 +20,7 @@ const ParentMainPage = () => {
       childId: 3,
       nickname: "첫째",
       age: 4,
-      avatarUrl: "https://example.com/avatar1.png",
+      avatarUrl: null,
     },
     { childId: 4, nickname: "둘째", age: 2, avatarUrl: null },
     { childId: 5, nickname: "셋째", age: 5, avatarUrl: null },
@@ -27,7 +28,7 @@ const ParentMainPage = () => {
 
   // 현재 선택된 아이 상태
   const [selectedChild, setSelectedChild] = useState<ChildData>(children[0]);
-  // 드롭다운 열림 상태 (백엔드 연동 시 사용 예정)
+  // 드롭다운 열림 상태
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   // 오늘 날짜 정보 가져오기
@@ -80,29 +81,30 @@ const ParentMainPage = () => {
           <span style={styles.modeSwitchText}>아이모드</span>
         </div>
         <img src="/Logo_groo.png" alt="Groo" style={styles.logoImg} />
-        <div style={styles.profileWrapper} onClick={() => navigate("/profile")}>
-          <div style={styles.profileCircle}>
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#5D5A54"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-              <circle cx="12" cy="7" r="4"></circle>
-            </svg>
+
+        <div style={styles.headerRightGroup}>
+          <span style={styles.headerMileage}>2,000 P</span>
+          <div
+            style={styles.profileWrapper}
+            onClick={() => navigate("/profile")}
+          >
+            <div style={styles.profileCircle}>
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#5D5A54"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            </div>
           </div>
         </div>
-      </div>
-
-      {/* 마일리지 카드 */}
-      <div style={styles.mileageCard}>
-        <span style={styles.mileageLabel}>마일리지</span>
-        <span style={styles.mileageValue}>2000 M</span>
       </div>
 
       {/* 아이 선택 및 날짜 영역 */}
@@ -149,39 +151,66 @@ const ParentMainPage = () => {
           )}
         </div>
 
-        {/* 날짜 배지와 대칭을 맞추기 위한 빈 공간 (중앙 정렬용) */}
-        <div style={{ width: "60px" }}></div>
-      </div>
-
-      {/* 캐릭터 영역 */}
-      <div style={styles.characterSection}>
-        <div style={styles.characterCard}>
-          <img
-            src={selectedChild.avatarUrl || defaultBabyImg}
-            alt={selectedChild.nickname}
-            style={{
-              width: "100%",
-              height: "100%",
-              borderRadius: "100px",
-              objectFit: "cover",
-            }}
-          />
-          {/* 카메라 버튼 추가 */}
-          <div
-            style={styles.cameraButton}
-            onClick={() => console.log("카메라 버튼 클릭")}
-          >
-            <img src={cameraIcon} alt="Camera" style={styles.cameraIconImg} />
-          </div>
-        </div>
-      </div>
-
-      {/* 나이 정보 */}
-      <div style={styles.ageInfoWrapper}>
+        {/* 나이 정보 (이름 옆으로 이동) */}
         <div style={styles.ageBadge}>
           <span style={styles.ageLabel}>만</span>
           <span style={styles.ageValue}>{selectedChild.age}</span>
           <span style={styles.ageUnit}>세</span>
+        </div>
+      </div>
+
+      {/* 캐릭터 영역 (자연 테마 적용) */}
+      <div style={styles.characterSection}>
+        {/* 날씨 요소 */}
+        <Sun size={32} color="#FFD700" fill="#FFD700" style={styles.sunIcon} />
+        <Cloud
+          size={48}
+          color="#FFFFFF"
+          fill="#FFFFFF"
+          style={styles.cloudIcon}
+        />
+
+        {/* 뒤에 돌아가는 반원 (지구) */}
+        <motion.div
+          style={styles.rotatingEarth}
+          animate={{ rotate: 360 }}
+          transition={{ duration: 60, repeat: Infinity, ease: "linear" }}
+        >
+          {/* 지구 표면 장식 (회전 효과를 확인하기 위함) */}
+          <div style={styles.earthPattern1} />
+          <div style={styles.earthPattern2} />
+          <div style={styles.earthPattern3} />
+        </motion.div>
+
+        {/* 캐릭터 (지구 위에 배치 + 걷는 애니메이션) */}
+        <div style={styles.characterOverlay}>
+          <div style={styles.characterWrapper}>
+            {/* 말풍선 */}
+            <div style={styles.speechBubble}>
+              <p style={styles.speechText}>
+                우리 아이와 함께 따뜻한 하루 보내세요!
+              </p>
+              <div style={styles.speechTail}></div>
+            </div>
+
+            <motion.div
+              animate={{
+                y: [0, -5, 0],
+                rotate: [-1, 1, -1],
+              }}
+              transition={{
+                duration: 1.5,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
+            >
+              <img
+                src={selectedChild.avatarUrl || defaultBabyImg}
+                alt={selectedChild.nickname}
+                style={styles.characterImage}
+              />
+            </motion.div>
+          </div>
         </div>
       </div>
 
@@ -217,49 +246,66 @@ const ParentMainPage = () => {
 
 const styles = {
   container: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#F9F8F6",
     minHeight: "100vh",
     padding: "20px",
-    paddingBottom: "80px", // 내브바 높이 감소에 맞춰 100px에서 80px로 줄임
+    paddingBottom: "80px",
     fontFamily: "'NanumSquareNeo', sans-serif",
     width: "100%",
-    maxWidth: "450px", // 최대 너비 고정
-    margin: "0 auto", // 중앙 정렬
+    maxWidth: "450px",
+    margin: "0 auto",
     position: "relative" as const,
+    overflow: "hidden", // 지구 원이 커서 넘치므로 숨김
   },
   header: {
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
     marginTop: "10px",
-    marginBottom: "40px",
-    height: "50px", // 헤더 전체 높이 고정
+    marginBottom: "30px",
+    height: "50px",
+    position: "relative" as const,
   },
   modeSwitchBtn: {
     display: "flex",
     flexDirection: "column" as const,
     alignItems: "center",
-    justifyContent: "center", // 중앙 정렬 추가
+    justifyContent: "center",
     cursor: "pointer",
     gap: "2px",
-    height: "100%", // 부모 높이에 맞춤
+    height: "100%",
+    zIndex: 10,
   },
   modeSwitchText: {
     fontSize: "10px",
     fontWeight: "bold",
     color: "#5D5A54",
-    lineHeight: "1", // 텍스트 높이 정밀 조정
+    lineHeight: "1",
   },
   logoImg: {
     height: "35px",
     objectFit: "contain" as const,
     display: "block",
+    position: "absolute" as const,
+    left: "50%",
+    transform: "translateX(-50%)",
+  },
+  headerRightGroup: {
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
+    zIndex: 10,
+  },
+  headerMileage: {
+    fontSize: "14px",
+    fontWeight: "800",
+    color: "#6D9886", // 테마와 어울리는 그린톤
   },
   profileWrapper: {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    height: "100%", // 부모 높이에 맞춤
+    height: "100%",
     cursor: "pointer",
   },
   profileCircle: {
@@ -272,32 +318,15 @@ const styles = {
     justifyContent: "center",
     fontSize: "20px",
   },
-  mileageCard: {
-    backgroundColor: "#50483D20",
-    borderRadius: "15px",
-    padding: "15px 25px",
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: "40px",
-  },
-  mileageLabel: {
-    fontSize: "18px",
-    color: "#4A4A4A",
-    fontWeight: "500",
-  },
-  mileageValue: {
-    fontSize: "20px",
-    fontWeight: "bold",
-    color: "#A5B68D",
-  },
+  // Removed mileageCard and mileageLabel/Value
   childSelectorSection: {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
     gap: "15px",
-    marginBottom: "30px",
+    marginBottom: "10px", // 간격 약간 줄임
     position: "relative" as const,
+    zIndex: 20, // 지구보다 위에 있어야 함
   },
   dateBadge: {
     backgroundColor: "#50483D30",
@@ -348,9 +377,9 @@ const styles = {
     top: "100%",
     left: "0",
     width: "100%",
-    backgroundColor: "#50483D25",
+    backgroundColor: "#FFFFFF",
     borderRadius: "10px",
-    boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
+    boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
     zIndex: 100,
     marginTop: "5px",
     overflow: "hidden",
@@ -364,91 +393,170 @@ const styles = {
     transition: "background-color 0.2s",
   },
   characterSection: {
-    display: "flex",
-    justifyContent: "center",
-    marginBottom: "20px",
-  },
-  characterCard: {
-    width: "320px",
-    height: "320px",
-    backgroundColor: "#50483D20",
-    borderRadius: "100px",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
     position: "relative" as const,
+    width: "100%",
+    height: "320px", // 영역 높이 확보
+    marginBottom: "0px",
+    display: "flex",
+    flexDirection: "column" as const,
+    alignItems: "center",
+    justifyContent: "flex-end", // 하단 정렬
   },
-  cameraButton: {
+  rotatingEarth: {
     position: "absolute" as const,
-    right: "10px",
-    bottom: "10px",
+    bottom: "-480px", // 더 아래로 내림
+    left: "50%",
+    width: "550px",
+    height: "550px",
+    borderRadius: "50%",
+    backgroundColor: "#e7ede0", // 파스텔 그린 톤
+    // border: "3px dashed #d4e0c8", // 회전감을 주기 위한 점선 테두리
+    zIndex: 0,
+    marginLeft: "-275px", // 중앙 정렬
+  },
+  earthPattern1: {
+    position: "absolute" as const,
+    top: "10%",
+    left: "20%",
+    width: "40px",
+    height: "40px",
+    borderRadius: "50%",
+    backgroundColor: "rgba(81, 168, 107, 0.1)",
+  },
+  earthPattern2: {
+    position: "absolute" as const,
+    top: "15%",
+    right: "30%",
     width: "60px",
     height: "60px",
-    backgroundColor: "#50483D",
-    borderRadius: "20px",
+    borderRadius: "50%",
+    backgroundColor: "rgba(38, 76, 36, 0.06)",
+  },
+  earthPattern3: {
+    position: "absolute" as const,
+    bottom: "20%",
+    left: "40%",
+    width: "30px",
+    height: "30px",
+    borderRadius: "50%",
+    backgroundColor: "rgba(71, 109, 51, 0.1)",
+  },
+  speechBubble: {
+    backgroundColor: "#FFFFFF",
+    padding: "8px 16px",
+    borderRadius: "16px",
+    boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
+    zIndex: 10,
+    maxWidth: "200px",
+    marginBottom: "30px", // 이미지 위쪽 여백 늘림
+    position: "relative" as const, // Flex Flow 내 배치
+  },
+  speechText: {
+    fontSize: "13px",
+    fontWeight: "bold",
+    color: "#6D9886",
+    margin: 0,
+    textAlign: "center" as const,
+  },
+  speechTail: {
+    position: "absolute" as const,
+    bottom: "-6px",
+    left: "50%",
+    transform: "translateX(-50%)",
+    width: "0",
+    height: "0",
+    borderLeft: "6px solid transparent",
+    borderRight: "6px solid transparent",
+    borderTop: "6px solid #FFFFFF",
+  },
+  sunIcon: {
+    position: "absolute" as const,
+    top: "10px",
+    left: "30px",
+    opacity: 0.9,
+  },
+  cloudIcon: {
+    position: "absolute" as const,
+    top: "20px",
+    right: "40px",
+    opacity: 0.8,
+  },
+  characterOverlay: {
+    position: "absolute" as const,
+    bottom: "20px", // 지구 바로 위로 배치되도록 조정
+    width: "100%",
+    height: "150px",
     display: "flex",
-    alignItems: "center",
     justifyContent: "center",
-    cursor: "pointer",
-    boxShadow: "0 4px 10px rgba(0, 0, 0, 0.1)",
-    border: "1px solid #E0E0E0",
+    alignItems: "flex-end",
+    zIndex: 5,
   },
-  cameraIconImg: {
-    width: "35px",
-    height: "35px",
-    objectFit: "contain" as const,
+  characterWrapper: {
+    position: "relative" as const,
+    zIndex: 6,
+    marginBottom: "0px",
+    display: "flex", // Flex 추가
+    flexDirection: "column" as const,
+    alignItems: "center",
   },
-  pandaPlaceholder: {
-    fontSize: "180px",
+  characterImage: {
+    width: "120px", // 캐릭터 크기 축소 (비율 맞춤)
+    height: "auto",
+    filter: "drop-shadow(0 4px 8px rgba(0,0,0,0.1))",
   },
+  // Removed cameraButton and cameraIconImg
   ageInfoWrapper: {
-    display: "flex",
-    justifyContent: "flex-end",
-    marginBottom: "30px",
-    paddingRight: "20px",
+    // Removed
+    display: "none",
   },
   ageBadge: {
     backgroundColor: "#50483D30",
-    borderRadius: "4px 20px 20px 20px",
-    padding: "10px 20px",
+    borderRadius: "15px", // Rounded clearer
+    padding: "6px 12px",
     display: "flex",
     alignItems: "baseline",
     gap: "4px",
-    boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+    // boxShadow removed for cleaner look next to name
+    // boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
   },
   ageLabel: {
-    fontSize: "16px",
-    color: "#4A4A4A",
+    fontSize: "12px",
+    color: "#666",
   },
   ageValue: {
-    fontSize: "24px",
+    fontSize: "16px",
     fontWeight: "bold",
-    color: "#000",
+    color: "#4A4A4A",
   },
   ageUnit: {
-    fontSize: "16px",
-    color: "#4A4A4A",
+    fontSize: "12px",
+    color: "#666",
   },
   reportButtonWrapper: {
     display: "flex",
     justifyContent: "center",
+    position: "relative" as const,
+    zIndex: 20,
   },
   reportButton: {
     backgroundColor: "#50483D99",
     color: "#FFFFFF",
     border: "none",
-    borderRadius: "20px", // 더 둥글게 수정
-    padding: "15px 45px", // 패딩 조절
-    fontSize: "20px", // 글자 크기 약간 줄임
+    borderRadius: "20px",
+    padding: "15px 45px",
+    fontSize: "20px",
     fontWeight: "600",
     display: "flex",
     alignItems: "center",
-    gap: "20px", // 아이콘과 글자 간격 키움
+    gap: "20px",
     cursor: "pointer",
     boxShadow: "0 4px 6px rgba(0,0,0,0.1)",
   },
   reportIcon: {
-    fontSize: "32px", // 아이콘 크기 키움
+    width: "28px",
+    height: "28px",
+    display: "flex",
+    alignItems: "center",
   },
 };
 
