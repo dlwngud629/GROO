@@ -62,20 +62,15 @@ public class SecurityConfig {
                 .accessDeniedHandler(jwtAccessDeniedHandler)) // 403 에러 담당
 
             // 5. URL별 권한 설정 (인가)
-            .authorizeHttpRequests(auth -> auth
-                // 인증 없이 허용할 엔드포인트들
-                .requestMatchers(
-                    "/api/v1/auth/login/**",  // 일반 로그인, 카카오 로그인 등
-                    "/api/v1/auth/refresh",   // 토큰 재발급
-                    "/api/v1/members",        // 회원가입
-                    "/actuator/**"            // 헬스체크 등 서버 모니터링
-                ).permitAll()
-
-                // 관리자 전용 API
-                .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-
-                // 그 외 모든 요청은 인증 필수
-                .anyRequest().authenticated())
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(
+                                "/api/v1/members/signup",
+                                "/api/v1/auth/login",
+                                "/api/v1/auth/refresh",
+                                "/api/v1/auth/email/**" // 이메일 인증 API 허용
+                        ).permitAll()
+                        .anyRequest().authenticated()
+                )
 
             // 6. JWT 필터 위치 설정
             // UsernamePasswordAuthenticationFilter 실행 전에 토큰이 있는지 먼저 검사.

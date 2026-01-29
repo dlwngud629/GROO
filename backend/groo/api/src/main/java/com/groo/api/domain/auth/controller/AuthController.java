@@ -1,9 +1,12 @@
 package com.groo.api.domain.auth.controller;
 
 import com.groo.api.domain.auth.dto.AuthMeResponse;
+import com.groo.api.domain.auth.dto.EmailSendRequest;
+import com.groo.api.domain.auth.dto.EmailVerifyRequest;
 import com.groo.api.domain.auth.dto.LoginRequest;
 import com.groo.api.domain.auth.dto.LoginResponse;
 import com.groo.api.domain.auth.service.AuthService;
+import com.groo.api.domain.auth.service.EmailVerificationService;
 import com.groo.api.global.security.context.AuthUser;
 import com.groo.common.response.ApiResult;
 import jakarta.servlet.http.Cookie;
@@ -15,17 +18,17 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+
 /**
  * 인증 관련 API 컨트롤러
  */
-
 @Slf4j
 @RestController
 @RequestMapping("/api/v1/auth")
 @RequiredArgsConstructor
 public class AuthController {
-
     private final AuthService authService;
+    private final EmailVerificationService emailVerificationService;
 
     // Refresh Token 쿠키 이름
     private static final String REFRESH_TOKEN_COOKIE_NAME = "refreshToken";
@@ -43,12 +46,13 @@ public class AuthController {
             @Valid @RequestBody LoginRequest request,
             HttpServletResponse response) {
         LoginResponse loginResponse = authService.login(request);
-
         // Refresh Token을 HttpOnly Cookie로 설정
         setRefreshTokenCookie(response, loginResponse.getRefreshToken());
-
         return ResponseEntity.ok(ApiResult.success("로그인 성공", loginResponse));
+
     }
+
+
 
     /**
      * 현재 로그인 사용자 정보 조회
@@ -70,15 +74,14 @@ public class AuthController {
     public ResponseEntity<ApiResult<Void>> logout(
             @CookieValue(name = REFRESH_TOKEN_COOKIE_NAME, required = false) String refreshToken,
             HttpServletResponse response) {
-
         // 1. 서비스 로그아웃 처리 (Redis 토큰 삭제)
         authService.logout(refreshToken);
-
         // 2. 쿠키 만료 처리 (MaxAge = 0)
         expireRefreshTokenCookie(response);
-
         return ResponseEntity.ok(ApiResult.success("로그아웃 성공", null));
     }
+
+
 
     /**
      * 토큰 재발급 API
@@ -86,18 +89,37 @@ public class AuthController {
      * - Refresh Token Rotation 적용
      * - 새로운 Access Token (Body) + 새로운 Refresh Token (Cookie) 반환
      */
-        @PostMapping("/refresh")
-        public ResponseEntity<ApiResult<LoginResponse>> refresh(
-                @CookieValue(name = REFRESH_TOKEN_COOKIE_NAME) String refreshToken,
-                HttpServletResponse response) {
+    @PostMapping("/refresh")
+    public ResponseEntity<ApiResult<LoginResponse>> refresh(
+            @CookieValue(name = REFRESH_TOKEN_COOKIE_NAME) String refreshToken,
+            HttpServletResponse response) {
+        LoginResponse loginResponse = authService.refresh(refreshToken);
+        // 새로운 Refresh Token을 HttpOnly Cookie로 설정 (Rotation)
+        setRefreshTokenCookie(response, loginResponse.getRefreshToken());
+        return ResponseEntity.ok(ApiResult.success("토큰 재발급 성공", loginResponse));
 
-            LoginResponse loginResponse = authService.refresh(refreshToken);
+    }
 
-            // 새로운 Refresh Token을 HttpOnly Cookie로 설정 (Rotation)
-            setRefreshTokenCookie(response, loginResponse.getRefreshToken());
+    /**
+     * 이메일 인증 코드 발송
+     * [POST] /api/v1/auth/email/send
+     */
+    @PostMapping("/email/send")
+    public ResponseEntity<ApiResult<Void>> sendEmailVerification(@Valid @RequestBody EmailSendRequest request) {
+        emailVerificationService.sendVerificationCode(request.getEmail());
+        return ResponseEntity.ok(ApiResult.success("인증 코드가 전송되었습니다.", null));
+    }
 
-            return ResponseEntity.ok(ApiResult.success("토큰 재발급 성공", loginResponse));
-        }
+    /**
+     * 이메일 인증 코드 검증
+     * [POST] /api/v1/auth/email/verify
+     */
+    @PostMapping("/email/verify")
+    public ResponseEntity<ApiResult<Void>> verifyEmailCode(@Valid @RequestBody EmailVerifyRequest request) {
+        emailVerificationService.verifyCode(request.getEmail(), request.getCode());
+        return ResponseEntity.ok(ApiResult.success("이메일 인증이 완료되었습니다.", null));
+    }
+
     /**
      * Refresh Token 쿠키 설정 유틸 메서드
      */
