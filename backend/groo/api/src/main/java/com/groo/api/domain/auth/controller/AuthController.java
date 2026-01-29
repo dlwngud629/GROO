@@ -1,67 +1,141 @@
 package com.groo.api.domain.auth.controller;
 
+import com.groo.api.domain.auth.dto.AuthMeResponse;
+
 import com.groo.api.domain.auth.dto.LoginRequest;
+
 import com.groo.api.domain.auth.dto.LoginResponse;
+
 import com.groo.api.domain.auth.service.AuthService;
+
+import com.groo.api.global.security.context.AuthUser;
+
 import com.groo.common.response.ApiResult;
+
 import jakarta.servlet.http.Cookie;
+
 import jakarta.servlet.http.HttpServletResponse;
+
 import jakarta.validation.Valid;
+
 import lombok.RequiredArgsConstructor;
+
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+
+import org.springframework.web.bind.annotation.*;
+
+
 
 /**
+
  * 인증 관련 API 컨트롤러
+
  */
+
 @Slf4j
+
 @RestController
+
 @RequestMapping("/api/v1/auth")
+
 @RequiredArgsConstructor
+
 public class AuthController {
+
+
 
     private final AuthService authService;
 
+
+
     // Refresh Token 쿠키 이름
+
     private static final String REFRESH_TOKEN_COOKIE_NAME = "refreshToken";
+
     // Refresh Token 쿠키 만료 시간 (14일) - 초 단위
+
     private static final int REFRESH_TOKEN_COOKIE_MAX_AGE = 14 * 24 * 60 * 60;
 
+
+
     /**
+
      * 일반 로그인 API
+
      * [POST] /api/v1/auth/login
+
      * - AccessToken은 Body로 반환
+
      * - RefreshToken은 HttpOnly Cookie로 반환
+
      */
+
     @PostMapping("/login")
+
     public ResponseEntity<ApiResult<LoginResponse>> login(
+
             @Valid @RequestBody LoginRequest request,
+
             HttpServletResponse response) {
+
         
+
         LoginResponse loginResponse = authService.login(request);
 
+
+
         // Refresh Token을 HttpOnly Cookie로 설정
+
         setRefreshTokenCookie(response, loginResponse.getRefreshToken());
 
+
+
         return ResponseEntity.ok(ApiResult.success("로그인 성공", loginResponse));
+
     }
 
+
+
     /**
-     * Refresh Token 쿠키 설정 유틸 메서드
+
+     * 현재 로그인 사용자 정보 조회
+
+     * [GET] /api/v1/auth/me
+
      */
+
+    @GetMapping("/me")
+
+    public ResponseEntity<ApiResult<AuthMeResponse>> getMe(@AuthenticationPrincipal AuthUser authUser) {
+
+        AuthMeResponse response = authService.getAuthMe(authUser.getMemberId());
+
+        return ResponseEntity.ok(ApiResult.success("사용자 정보 조회 성공", response));
+
+    }
+
+
+
+    /**
+
+     * Refresh Token 쿠키 설정 유틸 메서드
+
+     */
+
+
     private void setRefreshTokenCookie(HttpServletResponse response, String refreshToken) {
         Cookie cookie = new Cookie(REFRESH_TOKEN_COOKIE_NAME, refreshToken);
         cookie.setHttpOnly(true);  // XSS 공격 방지
-        cookie.setSecure(true);    // HTTPS에서만 전송 (개발 환경이 http라면 false로 변경 필요할 수 있음)
+        cookie.setSecure(false);    // HTTPS에서만 전송 (개발 환경이 http라면 false로 변경 필요할 수 있음)
         cookie.setPath("/");       // 모든 경로에서 쿠키 전송
         cookie.setMaxAge(REFRESH_TOKEN_COOKIE_MAX_AGE);
         // SameSite 설정은 Spring Boot 버전에 따라 Cookie 클래스 지원 여부가 다를 수 있음.
         // 필요 시 ResponseHeader에 직접 추가해야 함. 여기서는 기본 설정 사용.
-        
+
         response.addCookie(cookie);
     }
 }

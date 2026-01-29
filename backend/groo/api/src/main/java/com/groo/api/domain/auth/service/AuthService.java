@@ -2,6 +2,7 @@ package com.groo.api.domain.auth.service;
 
 import com.groo.api.domain.auth.dto.LoginRequest;
 import com.groo.api.domain.auth.dto.LoginResponse;
+import com.groo.api.domain.auth.dto.AuthMeResponse;
 import com.groo.api.global.security.jwt.JwtTokenProvider;
 import com.groo.common.error.ErrorCode;
 import com.groo.common.exception.BasicException;
@@ -71,5 +72,17 @@ public class AuthService {
         log.info("로그인 성공: memberId={}, email={}", member.getMemberId(), request.getEmail());
 
         return LoginResponse.of(accessToken, refreshToken);
+    }
+
+    /**
+     * 현재 로그인된 사용자 정보 조회 (요약)
+     * @param memberId 회원 ID
+     * @return 요약된 회원 정보
+     */
+    public AuthMeResponse getAuthMe(Long memberId) {
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new BasicException(ErrorCode.MEMBER_NOT_FOUND));
+
+        return AuthMeResponse.from(member);
     }
 }

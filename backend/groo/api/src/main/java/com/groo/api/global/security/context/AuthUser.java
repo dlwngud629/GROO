@@ -16,7 +16,7 @@ import java.io.Serializable;
  * [확장성]
  * - UserDetails를 직접 구현하지 않고 별도 DTO로 만든 이유는,
  *   Entity(Member)와 인증 객체를 분리하여 결합도를 낮추고,
- *   필요한 정보만 가볍게 담기 위해서입니다(Serialization 효율).
+ *   필요한 정보만 가볍게 담기 위해서(Serialization 효율).
  */
 @Getter
 @Builder
