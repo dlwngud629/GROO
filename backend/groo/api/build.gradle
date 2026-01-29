@@ -5,6 +5,7 @@ dependencies {
     implementation project(':domain')
 
     implementation libs.spring.boot.starter.web
+    implementation libs.spring.boot.starter.webflux  // Open API 호출용 WebClient
     implementation libs.spring.boot.starter.security
     implementation libs.spring.boot.starter.oauth2.client
     implementation libs.spring.boot.starter.mail
@@ -15,4 +16,15 @@ dependencies {
 
     testImplementation 'org.springframework.security:spring-security-test'
     testRuntimeOnly libs.h2
+
+    // Open API XML 응답 파싱용
+    implementation libs.jackson.dataformat.xml
+}
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events "passed", "skipped", "failed"
+        showStandardStreams = true
+    }
 }

@@ -2,6 +2,7 @@ package com.groo.domain.policy.entity;
 
 import jakarta.persistence.*;
 import lombok.AccessLevel;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.CreatedDate;
@@ -10,6 +11,10 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * 정책(Policy) 엔티티
+ * Open API를 통해 수집된 정책 정보를 저장합니다.
+ */
 @Entity
 @Table(name = "policy")
 @Getter
@@ -21,6 +26,11 @@ public class Policy {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "policy_id")
     private Long policyId;
+
+    // [Open API] 외부 서비스 ID (사회보장정보원 서비스ID, 예: WLF0000...)
+    // 중복 체크 및 Upsert 시 사용
+    @Column(name = "external_id", nullable = false, unique = true, length = 50)
+    private String externalId;
 
     @Column(name = "title", nullable = false, length = 200)
     private String title;
@@ -35,6 +45,7 @@ public class Policy {
     @Column(name = "region", length = 50)
     private String region;
 
+    // 나이 필터링용: n세까지면 maxAge=n, 제약 없으면 0, 미기재시 확인 요망 표시
     @Column(name = "min_age")
     private Integer minAge;
 
@@ -47,14 +58,19 @@ public class Policy {
     @Column(name = "end_date")
     private LocalDate endDate;
 
+    // [Open API] 정책 상세 URL
+    @Column(name = "detail_url", nullable = false, length = 2000)
+    private String detailUrl;
+
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    // 비즈니스 로직 메서드 (예시)
-    public void update(String title, String content, String category, String region,
-            Integer minAge, Integer maxAge, LocalDate startDate, LocalDate endDate,
-            String crawledUrl) {
+    @Builder
+    private Policy(String externalId, String title, String content, String category,
+            String region, Integer minAge, Integer maxAge,
+            LocalDate startDate, LocalDate endDate, String detailUrl) {
+        this.externalId = externalId;
         this.title = title;
         this.content = content;
         this.category = category;
@@ -63,5 +79,24 @@ public class Policy {
         this.maxAge = maxAge;
         this.startDate = startDate;
         this.endDate = endDate;
+        this.detailUrl = detailUrl;
+    }
+
+    /**
+     * Open API 동기화 시 기존 정책 데이터 업데이트
+     * external_id는 불변이므로 업데이트하지 않음
+     */
+    public void updateFromApi(String title, String content, String category,
+            String region, Integer minAge, Integer maxAge,
+            LocalDate startDate, LocalDate endDate, String detailUrl) {
+        this.title = title;
+        this.content = content;
+        this.category = category;
+        this.region = region;
+        this.minAge = minAge;
+        this.maxAge = maxAge;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.detailUrl = detailUrl;
     }
 }

@@ -31,7 +31,7 @@ public class MemberApiService {
                 .city(request.getCity())
                 .adminYn("N") // 기본 가입은 관리자 아님
                 .build();
-        
+
         // 2. MemberIdentity 생성 및 양방향 매핑
         MemberIdentity identity = MemberIdentity.builder()
                 .member(member)

@@ -29,6 +29,7 @@ spring-boot-starter-batch = { group = "org.springframework.boot", name = "spring
 spring-boot-starter-test = { group = "org.springframework.boot", name = "spring-boot-starter-test" }
 spring-boot-starter-validation = { group = "org.springframework.boot", name = "spring-boot-starter-validation" }
 spring-boot-starter-mail = { group = "org.springframework.boot", name = "spring-boot-starter-mail" }
+spring-boot-starter-webflux = { group = "org.springframework.boot", name = "spring-boot-starter-webflux" }
 
 # JWT
 jjwt-api = { group = "io.jsonwebtoken", name = "jjwt-api", version.ref = "jjwt" }
@@ -55,6 +56,9 @@ lombok = { group = "org.projectlombok", name = "lombok", version.ref = "lombok" 
 # QueryDSL
 querydsl-jpa = { group = "com.querydsl", name = "querydsl-jpa", version.ref = "querydsl" }
 querydsl-apt = { group = "com.querydsl", name = "querydsl-apt", version.ref = "querydsl" }
+
+# Jackson XML (Open API XML 응답 파싱용)
+jackson-dataformat-xml = { group = "com.fasterxml.jackson.dataformat", name = "jackson-dataformat-xml" }
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "springBoot" }
