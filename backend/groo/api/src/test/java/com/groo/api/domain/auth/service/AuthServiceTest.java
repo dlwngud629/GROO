@@ -27,6 +27,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
@@ -172,5 +173,44 @@ class AuthServiceTest {
                 .isInstanceOf(BasicException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.MEMBER_NOT_FOUND);
+    }
+
+    @Test
+    @DisplayName("로그아웃 성공: 리프레시 토큰이 있으면 삭제 로직을 호출한다.")
+    void logout_Success() {
+        // given
+        String refreshToken = "valid_refresh_token";
+
+        // when
+        authService.logout(refreshToken);
+
+        // then
+        verify(refreshTokenService).deleteRefreshToken(refreshToken);
+    }
+
+    @Test
+    @DisplayName("로그아웃: 리프레시 토큰이 없으면(null) 삭제 로직을 호출하지 않는다.")
+    void logout_NoToken_Null() {
+        // given
+        String refreshToken = null;
+
+        // when
+        authService.logout(refreshToken);
+
+        // then
+        verifyNoInteractions(refreshTokenService);
+    }
+
+    @Test
+    @DisplayName("로그아웃: 리프레시 토큰이 비어있으면(blank) 삭제 로직을 호출하지 않는다.")
+    void logout_NoToken_Blank() {
+        // given
+        String refreshToken = "   ";
+
+        // when
+        authService.logout(refreshToken);
+
+        // then
+        verifyNoInteractions(refreshTokenService);
     }
 }
