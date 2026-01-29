@@ -75,17 +75,15 @@ const styles = {
   navContainer: {
     position: "fixed" as const,
     bottom: 0,
-    left: "50%",
-    transform: "translateX(-50%)",
+    left: 0,
     width: "100%",
-    maxWidth: "450px",
-    height: "70px", // 85px에서 70px로 줄임
+    height: "70px",
     backgroundColor: "#ffffff",
     display: "flex",
     justifyContent: "space-around",
     alignItems: "center",
     borderTop: "1px solid #F0F0F0",
-    paddingBottom: "5px", // 하단 여백도 조금 줄임
+    paddingBottom: "5px",
     zIndex: 1000,
   },
   navItem: {

@@ -1,29 +1,27 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import BottomNav from "../../../widgets/BottomNav/ui/BottomNav";
 
-// 아이 데이터 타입 정의
+// API 명세서에 맞춘 아이 데이터 타입 정의
 interface ChildData {
-  id: number;
-  name: string;
+  childId: number;
+  nickname: string;
   age: number;
-  reportCount: number;
-  character: string;
+  avatarUrl: string | null;
 }
 
 const ParentMainPage = () => {
   const navigate = useNavigate();
-  // 샘플 데이터
+  // 명세서 예시 데이터 기반 샘플 데이터
   const children: ChildData[] = [
-    { id: 1, name: "서OO", age: 4, reportCount: 5, character: "🐼" },
-    { id: 2, name: "김XX", age: 6, reportCount: 3, character: "🐨" },
-    { id: 3, name: "이△△", age: 5, reportCount: 8, character: "🦁" },
+    { childId: 3, nickname: "첫째", age: 4, avatarUrl: "https://example.com/avatar1.png" },
+    { childId: 4, nickname: "둘째", age: 2, avatarUrl: null },
+    { childId: 5, nickname: "셋째", age: 5, avatarUrl: null },
   ];
 
   // 현재 선택된 아이 상태
   const [selectedChild, setSelectedChild] = useState<ChildData>(children[0]);
-  // 드롭다운 열림 상태 (백엔드 연동 시 사용 예정)
-  // const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  // 드롭다운 열림 상태
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   // 오늘 날짜 정보 가져오기
   const today = new Date();
@@ -46,7 +44,7 @@ const ParentMainPage = () => {
 
   const handleChildSelect = (child: ChildData) => {
     setSelectedChild(child);
-    // setIsDropdownOpen(false);
+    setIsDropdownOpen(false);
   };
 
   return (
@@ -113,11 +111,9 @@ const ParentMainPage = () => {
         <div style={styles.dropdownContainer}>
           <div
             style={styles.childNameWrapper}
-            // onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+            onClick={() => setIsDropdownOpen(!isDropdownOpen)}
           >
-            <span style={styles.childName}>{selectedChild.name}</span>
-            {/* 백엔드 연동 시 드롭다운 아이콘 및 메뉴 활성화 예정 */}
-            {/* 
+            <span style={styles.childName}>{selectedChild.nickname}</span>
             <span style={styles.dropdownIcon}>
               <svg
                 width="16"
@@ -132,24 +128,21 @@ const ParentMainPage = () => {
                 <path d={isDropdownOpen ? "M18 15l-6-6-6 6" : "M6 9l6 6 6-6"} />
               </svg>
             </span>
-            */}
           </div>
 
-          {/* 
           {isDropdownOpen && (
             <div style={styles.dropdownMenu}>
               {children.map((child) => (
                 <div
-                  key={child.id}
+                  key={child.childId}
                   style={styles.dropdownItem}
                   onClick={() => handleChildSelect(child)}
                 >
-                  {child.name}
+                  {child.nickname}
                 </div>
               ))}
             </div>
           )}
-          */}
         </div>
 
         {/* 날짜 배지와 대칭을 맞추기 위한 빈 공간 (중앙 정렬용) */}
@@ -159,7 +152,15 @@ const ParentMainPage = () => {
       {/* 캐릭터 영역 */}
       <div style={styles.characterSection}>
         <div style={styles.characterCard}>
-          <div style={styles.pandaPlaceholder}>{selectedChild.character}</div>
+          {selectedChild.avatarUrl ? (
+            <img
+              src={selectedChild.avatarUrl}
+              alt={selectedChild.nickname}
+              style={{ width: "100%", height: "100%", borderRadius: "100px", objectFit: "cover" }}
+            />
+          ) : (
+            <div style={styles.pandaPlaceholder}>🐼</div>
+          )}
         </div>
       </div>
 
@@ -198,9 +199,6 @@ const ParentMainPage = () => {
           데일리 리포트
         </button>
       </div>
-
-      {/* 하단 네비게이션 */}
-      <BottomNav />
     </div>
   );
 };
@@ -212,10 +210,8 @@ const styles = {
     padding: "20px",
     paddingBottom: "80px", // 내브바 높이 감소에 맞춰 100px에서 80px로 줄임
     fontFamily: "'NanumSquareNeo', sans-serif",
-    maxWidth: "450px",
-    margin: "0 auto",
+    width: "100%",
     position: "relative" as const,
-    boxShadow: "0 0 20px rgba(0,0,0,0.05)",
   },
   header: {
     display: "flex",
