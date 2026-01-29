@@ -1,10 +1,10 @@
-package com.groo.api.domain.policy.service;
+package com.groo.domain.policy.infra;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.dataformat.xml.XmlMapper;
-import com.groo.api.domain.policy.dto.open_api.WelfareItem;
-import com.groo.api.domain.policy.dto.open_api.WelfareResponse;
-import com.groo.api.global.config.OpenApiProperties;
+import com.groo.domain.policy.infra.dto.open_api.WelfareItem;
+import com.groo.domain.policy.infra.dto.open_api.WelfareResponse;
+import com.groo.domain.policy.infra.config.OpenApiProperties;
 import com.groo.domain.policy.entity.Policy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

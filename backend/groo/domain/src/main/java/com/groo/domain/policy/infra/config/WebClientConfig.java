@@ -1,4 +1,4 @@
-package com.groo.api.global.config;
+package com.groo.domain.policy.infra.config;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;

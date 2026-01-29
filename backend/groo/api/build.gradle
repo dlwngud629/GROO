@@ -17,6 +17,9 @@ dependencies {
 
     // Open API XML 응답 파싱용
     implementation libs.jackson.dataformat.xml
+
+    // Swagger (SpringDoc)
+    implementation libs.springdoc.openapi
 }
 
 test {

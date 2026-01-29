@@ -68,8 +68,16 @@ public class SecurityConfig {
                     "/api/v1/auth/login/**",  // 일반 로그인, 카카오 로그인 등
                     "/api/v1/auth/refresh",   // 토큰 재발급
                     "/api/v1/members",        // 회원가입
-                    "/actuator/**"            // 헬스체크 등 서버 모니터링
+                    "/actuator/**",           // 헬스체크 등 서버 모니터링
+                    "/v3/api-docs/**",        // Swagger API Docs
+                    "/swagger-ui/**",         // Swagger UI
+                    "/swagger-ui.html",       // Swagger HTML
+                    "/swagger-resources/**",  // Swagger Resources
+                    "/webjars/**"             // Swagger Static Content
                 ).permitAll()
+                
+                // 정책 조회는 GET만 비인증 허용
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/policies/**").permitAll()
 
                 // 관리자 전용 API
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")

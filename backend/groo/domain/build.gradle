@@ -26,6 +26,12 @@ dependencies {
     // Redis JSON 직렬화(GenericJackson2JsonRedisSerializer)를 위해 필요
     implementation 'com.fasterxml.jackson.core:jackson-databind'
 
+    // [Refactoring] API 호출을 위한 WebFlux (WebClient)
+    api libs.spring.boot.starter.webflux
+    
+    // [Refactoring] XML 파싱을 위한 Jackson XML
+    implementation 'com.fasterxml.jackson.dataformat:jackson-dataformat-xml'
+
     // DB 드라이버 (런타임)
     runtimeOnly libs.oracle.database
     runtimeOnly libs.oracle.pki

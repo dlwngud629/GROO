@@ -1,4 +1,4 @@
-package com.groo.api.global.config;
+package com.groo.domain.policy.infra.config;
 
 import lombok.Getter;
 import lombok.Setter;

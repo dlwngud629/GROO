@@ -1,4 +1,4 @@
-package com.groo.api.domain.policy.dto.open_api;
+package com.groo.domain.policy.infra.dto.open_api;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
