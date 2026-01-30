@@ -61,9 +61,10 @@ public class PolicyApiClient {
                     .build()
                     .toUriString();
 
-            log.info("[정책 API 호출] 페이지: {}, 필터: lifeArray={}", pageNo, LIFE_ARRAY_CODES);
+            log.info("[정책 API 호출] 페이지: {}, 필터: lifeArray={} (영유아/아동/임신출산)", pageNo, LIFE_ARRAY_CODES);
 
-            // [API 호출] XML 문자열로 수신 (WebClient 디코딩 문제 회피)
+            // [API Call] WebClient를 사용하여 XML 응답을 String으로 수신
+            // 이유: API가 표준을 벗어난 XML을 줄 때가 있어, DTO 매핑 전 raw string으로 받아 로깅 및 파싱 제어
             String xmlResponse = bokjiroWebClient.get()
                     .uri(uri)
                     .retrieve()
