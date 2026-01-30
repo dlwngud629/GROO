@@ -128,4 +128,18 @@ public class Member {
         // 마일리지 초기값 0 설정
         this.mileage = 0L;
     }
+
+    public void increaseMileage(long amount) {
+        if (this.mileage == null) {
+            this.mileage = 0L;
+        }
+        this.mileage += amount;
+    }
+
+    public void decreaseMileage(long amount) {
+        if (this.mileage == null) {
+            this.mileage = 0L;
+        }
+        this.mileage -= amount;
+    }
 }
