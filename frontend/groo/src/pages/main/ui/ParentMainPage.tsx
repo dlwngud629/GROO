@@ -11,6 +11,7 @@ const ParentMainPage = () => {
   const [children, setChildren] = useState<ChildData[]>([]);
   const [selectedChild, setSelectedChild] = useState<ChildData | null>(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -71,6 +72,13 @@ const ParentMainPage = () => {
   const handleChildSelect = (child: ChildData) => {
     setSelectedChild(child);
     setIsDropdownOpen(false);
+  };
+
+  const handlePhotoSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const previewUrl = URL.createObjectURL(file);
+    setUploadedImage(previewUrl);
   };
 
   return (
@@ -184,22 +192,49 @@ const ParentMainPage = () => {
         <div style={{ width: "60px" }}></div>
       </div>
 
+      {/* 사진 업로드 입력 (숨김) */}
+      <input
+        id="child-photo-upload"
+        type="file"
+        accept="image/*"
+        style={{ display: "none" }}
+        onChange={handlePhotoSelect}
+      />
+
       {/* 캐릭터 영역 */}
       <div style={styles.characterSection}>
         <div style={styles.characterCard}>
-          {selectedChild?.avatarUrl ? (
-            <img
-              src={selectedChild.avatarUrl}
-              alt={selectedChild.nickname}
-              style={{
-                width: "100%",
-                height: "100%",
-                borderRadius: "100px",
-                objectFit: "cover",
-              }}
-            />
+          {uploadedImage ? (
+            <label htmlFor="child-photo-upload" style={styles.imageClickable}>
+              <img
+                src={uploadedImage}
+                alt={selectedChild?.nickname || "Uploaded"}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  borderRadius: "50%",
+                  objectFit: "cover",
+                }}
+              />
+            </label>
+          ) : selectedChild?.avatarUrl ? (
+            <label htmlFor="child-photo-upload" style={styles.imageClickable}>
+              <img
+                src={selectedChild.avatarUrl}
+                alt={selectedChild.nickname}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  borderRadius: "50%",
+                  objectFit: "cover",
+                }}
+              />
+            </label>
           ) : (
-            <div style={styles.pandaPlaceholder}>🐼</div>
+            <label htmlFor="child-photo-upload" style={styles.uploadButton}>
+              <span style={styles.uploadIcon}>📷</span>
+              사진 추가
+            </label>
           )}
         </div>
       </div>
@@ -248,23 +283,28 @@ const ParentMainPage = () => {
 const styles = {
   container: {
     backgroundColor: "#FFFFFF",
-    minHeight: "100vh",
+    height: "100%",
+    overflow: "hidden",
     padding: "20px",
-    paddingBottom: "80px", // 내브바 높이 감소에 맞춰 100px에서 80px로 줄임
+    paddingBottom: "0",
     fontFamily: "'NanumSquareNeo', sans-serif",
     width: "100%",
     maxWidth: "450px", // 최대 너비 고정
     margin: "0 auto", // 중앙 정렬
     position: "relative" as const,
+    boxSizing: "border-box" as const,
+    display: "flex",
+    flexDirection: "column" as const,
   },
   header: {
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
     marginTop: "10px",
-    marginBottom: "40px",
-    height: "50px", // 헤더 전체 높이 고정
+    marginBottom: "10px", // 여백 줄임 20 -> 10
+    height: "50px",
     position: "relative" as const,
+    flexShrink: 0,
   },
   modeSwitchBtn: {
     display: "flex",
@@ -316,15 +356,17 @@ const styles = {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    gap: "15px",
-    marginBottom: "30px",
+    gap: "20px",
+    padding: "10px 0",
+    marginBottom: "20px",
     position: "relative" as const,
+    flexShrink: 0,
   },
   dateBadge: {
     backgroundColor: "#D9D9D9",
-    borderRadius: "20px 20px 4px 20px",
-    width: "60px",
-    height: "60px",
+    borderRadius: "22px 22px 6px 22px",
+    width: "72px",
+    height: "72px",
     display: "flex",
     flexDirection: "column" as const,
     alignItems: "center",
@@ -333,12 +375,12 @@ const styles = {
     boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
   },
   dateMonth: {
-    fontSize: "11px",
+    fontSize: "12px",
     fontWeight: "bold",
     color: "#666",
   },
   dateDay: {
-    fontSize: "22px",
+    fontSize: "24px",
     fontWeight: "bold",
     color: "#333",
   },
@@ -350,13 +392,13 @@ const styles = {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    gap: "10px",
+    gap: "12px",
     borderBottom: "4px solid #4A4A4A",
-    paddingBottom: "5px",
-    width: "180px",
+    paddingBottom: "6px",
+    width: "200px",
   },
   childName: {
-    fontSize: "32px",
+    fontSize: "34px",
     fontWeight: "bold",
     color: "#4A4A4A",
   },
@@ -387,25 +429,36 @@ const styles = {
   characterSection: {
     display: "flex",
     justifyContent: "center",
-    marginBottom: "20px",
+    alignItems: "center",
+    marginBottom: "10px", // 여백 줄임 20 -> 10
+    flex: 1, // 남은 공간 모두 차지
+    minHeight: 0,
+    overflow: "hidden",
+    width: "100%", // 가로 꽉 채움
   },
   characterCard: {
-    width: "320px",
-    height: "320px",
+    // 반응형이되 섹션을 최대한 채우면서 스크롤이 안 생기도록 제한
+    width: "min(320px, 90vw, 50vh)",
+    maxWidth: "100%",
+    maxHeight: "50vh",
+    height: "auto",
+    aspectRatio: "1 / 1",
     backgroundColor: "#F2F2F2",
-    borderRadius: "100px",
+    borderRadius: "50%",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
   },
   pandaPlaceholder: {
-    fontSize: "180px",
+    fontSize: "150px", // 폰트 사이즈도 반응형이면 좋겠지만 일단 줄임
   },
   ageInfoWrapper: {
     display: "flex",
     justifyContent: "flex-end",
-    marginBottom: "30px",
+    marginTop: "-6px",
+    marginBottom: "6px",
     paddingRight: "20px",
+    flexShrink: 0,
   },
   ageBadge: {
     backgroundColor: "#D9D9D9",
@@ -432,23 +485,53 @@ const styles = {
   reportButtonWrapper: {
     display: "flex",
     justifyContent: "center",
+    flexShrink: 0,
+    marginTop: "auto",
+    paddingBottom: "0px",
   },
   reportButton: {
     backgroundColor: "#7A766F",
     color: "#FFFFFF",
     border: "none",
-    borderRadius: "40px", // 더 둥글게 수정
-    padding: "15px 45px", // 패딩 조절
-    fontSize: "24px", // 글자 크기 키움
+    borderRadius: "40px",
+    padding: "15px 45px",
+    fontSize: "24px",
     fontWeight: "600",
     display: "flex",
     alignItems: "center",
-    gap: "20px", // 아이콘과 글자 간격 키움
+    gap: "20px",
     cursor: "pointer",
     boxShadow: "0 4px 6px rgba(0,0,0,0.1)",
   },
   reportIcon: {
-    fontSize: "32px", // 아이콘 크기 키움
+    fontSize: "32px",
+  },
+  uploadButton: {
+    display: "flex",
+    flexDirection: "column" as const,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "6px",
+    width: "100%",
+    height: "100%",
+    color: "#7A766F",
+    border: "2px dashed #C7C7C7",
+    borderRadius: "50%",
+    backgroundColor: "#F9F9F9",
+    cursor: "pointer",
+    fontSize: "16px",
+    fontWeight: "600",
+  },
+  uploadIcon: {
+    fontSize: "28px",
+  },
+  imageClickable: {
+    width: "100%",
+    height: "100%",
+    display: "block",
+    borderRadius: "50%",
+    overflow: "hidden",
+    cursor: "pointer",
   },
 };
 
