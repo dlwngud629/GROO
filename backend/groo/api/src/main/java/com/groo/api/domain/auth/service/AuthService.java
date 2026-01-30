@@ -8,6 +8,7 @@ import com.groo.common.error.ErrorCode;
 import com.groo.common.exception.BasicException;
 import com.groo.domain.member.entity.Member;
 import com.groo.domain.member.repository.MemberRepository;
+import com.groo.domain.token.entity.RefreshToken;
 import com.groo.domain.token.service.RefreshTokenService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -63,11 +64,11 @@ public class AuthService {
         // 3. 토큰 발급
         String accessToken = jwtTokenProvider.createAccessToken(member);
 
-        // RefreshToken은 Redis에 저장 (UUID 값 반환)
+        // RefreshToken은 Redis에 저장 (Entity 반환)
         String refreshToken = refreshTokenService.createRefreshToken(
                 member.getMemberId(),
                 refreshTokenExpiration
-        );
+        ).getTokenValue();
 
         log.info("로그인 성공: memberId={}, email={}", member.getMemberId(), request.getEmail());
 
@@ -100,5 +101,35 @@ public class AuthService {
             refreshTokenService.deleteRefreshToken(refreshToken);
             log.info("로그아웃 성공: Refresh Token 삭제 완료");
         }
+    }
+
+    /**
+     * 토큰 재발급 (Refresh Token Rotation)
+     * 1. 기존 Refresh Token 검증 및 삭제
+     * 2. 새로운 Refresh Token 생성 (Redis 저장)
+     * 3. 새로운 Access Token 생성
+     *
+     * @param oldRefreshToken 클라이언트 쿠키에서 전달받은 기존 리프레시 토큰
+     * @return 새로운 AccessToken과 RefreshToken을 담은 DTO
+     */
+    @Transactional
+    public LoginResponse refresh(String oldRefreshToken) {
+        // 1. Refresh Token 회전 (기존 것 삭제 + 새 것 생성)
+        RefreshToken newRefreshTokenEntity = refreshTokenService.rotateRefreshToken(
+                oldRefreshToken,
+                refreshTokenExpiration
+        );
+
+        // 2. 새로운 Access Token 발급을 위한 회원 정보 조회
+        Long memberId = newRefreshTokenEntity.getMemberId();
+
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new BasicException(ErrorCode.MEMBER_NOT_FOUND));
+
+        String newAccessToken = jwtTokenProvider.createAccessToken(member);
+
+        log.info("토큰 재발급 성공: memberId={}", memberId);
+
+        return LoginResponse.of(newAccessToken, newRefreshTokenEntity.getTokenValue());
     }
 }

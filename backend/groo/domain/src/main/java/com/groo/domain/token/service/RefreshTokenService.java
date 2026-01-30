@@ -36,37 +36,16 @@ public class RefreshTokenService {
      * @return 생성된 UUID 토큰값
      */
     @Transactional
-    public String createRefreshToken(Long memberId, Long expiration) {
-        // 1. 보안성이 높은 Random UUID로 토큰 값 생성
+    public RefreshToken createRefreshToken(Long memberId, Long expiration) {
         String tokenValue = UUID.randomUUID().toString();
-
-        // 2. Redis 엔티티 생성
         RefreshToken refreshToken = RefreshToken.builder()
                 .memberId(memberId)
                 .tokenValue(tokenValue)
                 .expiration(expiration)
                 .build();
-
-        // 3. Redis에 저장
-        refreshTokenRepository.save(refreshToken);
-        log.info("Refresh Token 생성 완료: memberId={}, tokenValue={}", memberId, tokenValue);
-
-        return tokenValue;
+        return refreshTokenRepository.save(refreshToken);
     }
 
-    /**
-     * Refresh Token 검증
-     *
-     * [로직 설명]
-     * 1. Redis에서 토큰 값으로 조회를 시도.
-     * 2. 없으면 -> "토큰이 없습니다(로그인 필요)" 예외 발생
-     * 3. 있는데 만료시간 지났으면 -> "만료되었습니다(로그인 필요)" 예외 발생 + 삭제
-     * 4. 다 통과하면 -> 토큰 엔티티 반환
-     *
-     * @param tokenValue UUID 토큰값
-     * @return 검증된 RefreshToken Entity
-     * @throws UnauthorizedException 토큰이 존재하지 않거나 만료된 경우
-     */
     public RefreshToken validateRefreshToken(String tokenValue) {
         RefreshToken refreshToken = refreshTokenRepository.findById(tokenValue)
                 .orElseThrow(() -> {
@@ -77,42 +56,21 @@ public class RefreshTokenService {
         if (refreshToken.isExpired()) {
             log.warn("만료된 Refresh Token 발견: memberId={}, tokenValue={}",
                     refreshToken.getMemberId(), tokenValue);
-            refreshTokenRepository.deleteById(tokenValue); // 쓰레기 데이터 정리
+            refreshTokenRepository.deleteById(tokenValue); 
             throw new UnauthorizedException(ErrorCode.REFRESH_TOKEN_EXPIRED);
         }
 
         return refreshToken;
     }
 
-    /**
-     * Refresh Token 회전 (Rotation)
-     *
-     * [왜 필요한가요?]
-     * - Refresh Token 유효기간(2주).
-     * - 만약 털리면 2주 동안 해커가 내 행세를 할 수 있음.
-     * - 이를 막기 위해 "토큰을 한 번 쓰면 버리고 새 걸로 교환"해주는 방식.
-     * - 해커가 훔친 토큰을 쓰려고 해도, 진짜 주인이 이미 새 걸로 바꿨다면
-     *   해커의 토큰은 '없는 토큰'이 되어 막히게 됨.
-     *
-     * @param oldTokenValue 기존 토큰값
-     * @param expiration 새로운 만료 시간
-     * @return 새로운 UUID 토큰값
-     */
     @Transactional
-    public String rotateRefreshToken(String oldTokenValue, Long expiration) {
-        // 1. 기존 토큰 검증 (유효한지 확인)
+    public RefreshToken rotateRefreshToken(String oldTokenValue, Long expiration) {
         RefreshToken oldToken = validateRefreshToken(oldTokenValue);
-
-        // 2. 기존 토큰 삭제 (이제 못 씀)
         refreshTokenRepository.deleteById(oldTokenValue);
-
-        // 3. 새 토큰 발급 (같은 회원 ID로)
-        String newTokenValue = createRefreshToken(oldToken.getMemberId(), expiration);
-
+        RefreshToken newToken = createRefreshToken(oldToken.getMemberId(), expiration);
         log.info("Refresh Token 회전 완료: memberId={}, old={}, new={}",
-                oldToken.getMemberId(), oldTokenValue, newTokenValue);
-
-        return newTokenValue;
+                oldToken.getMemberId(), oldTokenValue, newToken.getTokenValue());
+        return newToken;
     }
 
     /**
