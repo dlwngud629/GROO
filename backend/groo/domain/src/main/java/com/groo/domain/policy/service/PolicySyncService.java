@@ -53,7 +53,8 @@ public class PolicySyncService {
             // [Step 2] 각 정책을 DB에 Upsert
             for (Policy policy : policies) {
                 try {
-                    // external_id로 기존 데이터 확인
+                    // [Check] 기존 데이터 존재 여부 확인 (Upsert 판단)
+                    // external_id 기준 조회 (인덱스 활용 필수)
                     boolean isNew = policyService.findByExternalId(policy.getExternalId()).isEmpty();
 
                     // Upsert 수행 (Domain 서비스의 upsertFromApi 사용)

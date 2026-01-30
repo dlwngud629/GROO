@@ -1,1 +1,306 @@
-<?xml version="1.0" encoding="UTF-8" standalone="yes"?><wantedList><totalCount>878</totalCount><pageNo>1</pageNo><numOfRows>1</numOfRows><resultCode>0</resultCode><resultMessage>SUCCESS</resultMessage><servList><aplyMtdNm>諛⑸Ц</aplyMtdNm><bizChrDeptNm>異⑹껌遺곷룄 ?뚯꽦援?蹂닿굔??嫄닿컯利앹쭊怨?/bizChrDeptNm><ctpvNm>異⑹껌遺곷룄</ctpvNm><inqNum>1318</inqNum><intrsThemaNmArray>?꾩떊쨌異쒖궛, ?쒕?湲덉쑖</intrsThemaNmArray><lastModYmd>20260122</lastModYmd><lifeNmArray>?꾩떊 쨌 異쒖궛, ?곸쑀??/lifeNmArray><servDgst>?異쒖궛 洹밸났怨?異쒖궛?λ젮 遺꾩쐞湲?議곗꽦???꾪븯??異쒖궛?꾩뿉 ????λ젮湲덉쓣 吏?먰븿?쇰줈??寃쎌젣??遺??寃쎄컧 諛??멸뎄利앷???湲곗뿬</servDgst><servDtlLink>https://www.bokjiro.go.kr/ssis-tbu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=WLF00002894&amp;wlfareInfoReldBztpCd=02</servDtlLink><servId>WLF00002894</servId><servNm>異쒖궛?λ젮湲?吏??/servNm><sggNm>?뚯꽦援?/sggNm><sprtCycNm>??/sprtCycNm><srvPvsnNm>?꾧툑吏湲?/srvPvsnNm></servList></wantedList>
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<wantedList>
+    <totalCount>20</totalCount>
+    <pageNo>1</pageNo>
+    <numOfRows>20</numOfRows>
+    <resultCode>0</resultCode>
+    <resultMessage>SUCCESS</resultMessage>
+    <servList>
+        <servId>WLF0000001</servId>
+        <servNm>출산장려금 지원 (0-1세)</servNm>
+        <servDgst>출산 장려를 위한 지원금 (만 0세 ~ 1세)</servDgst>
+        <bizChrDeptNm>충청북도 괴산군</bizChrDeptNm>
+        <ctpvNm>충청북도</ctpvNm>
+        <sggNm>괴산군</sggNm>
+        <lifeNmArray>영유아</lifeNmArray>
+        <intrsThemaNmArray>임신/출산</intrsThemaNmArray>
+        <servSeDate>20260101</servSeDate>
+        <servEdDate>20260715</servEdDate>
+        <servDtlLink>https://example.com/1</servDtlLink>
+    </servList>
+    <servList>
+        <servId>WLF0000002</servId>
+        <servNm>아동수당 (7세 미만)</servNm>
+        <servDgst>아동의 건강한 성장을 위한 수당 지급 (만 7세 미만)</servDgst>
+        <jurMnofNm>보건복지부</jurMnofNm>
+        <ctpvNm>전국</ctpvNm>
+        <sggNm></sggNm>
+        <lifeNmArray>아동</lifeNmArray>
+        <intrsThemaNmArray>보육</intrsThemaNmArray>
+        <servDtlLink>https://example.com/2</servDtlLink>
+        <tgtrMinAge>0</tgtrMinAge>
+        <tgtrMaxAge>6</tgtrMaxAge>
+        <servSeDate>20260101</servSeDate>
+        <servEdDate>20260820</servEdDate>
+    </servList>
+    <servList>
+        <servId>WLF0000003</servId>
+        <servNm>청소년 방과후 아카데미 지원</servNm>
+        <servDgst>방과후 돌봄이 필요한 청소년 지원 (초등 4학년 ~ 중등 3학년)</servDgst>
+        <jurMnofNm>여성가족부</jurMnofNm>
+        <ctpvNm>전국</ctpvNm>
+        <sggNm></sggNm>
+        <lifeNmArray>아동,청소년</lifeNmArray>
+        <intrsThemaNmArray>교육</intrsThemaNmArray>
+        <servDtlLink>https://example.com/3</servDtlLink>
+        <tgtrMinAge>10</tgtrMinAge>
+        <tgtrMaxAge>15</tgtrMaxAge>
+        <servSeDate>20260101</servSeDate>
+        <servEdDate>20261231</servEdDate>
+    </servList>
+    <servList>
+        <servId>WLF0000004</servId>
+        <servNm>청년내일채움공제</servNm>
+        <servDgst>미취업 청년의 자산 형성 지원 (만 15세 ~ 34세)</servDgst>
+        <jurMnofNm>고용노동부</jurMnofNm>
+        <ctpvNm>전국</ctpvNm>
+        <sggNm></sggNm>
+        <lifeNmArray>청년</lifeNmArray>
+        <intrsThemaNmArray>교통</intrsThemaNmArray>
+        <servDtlLink>https://example.com/4</servDtlLink>
+        <tgtrMinAge>15</tgtrMinAge>
+        <tgtrMaxAge>34</tgtrMaxAge>
+        <servSeDate>20260101</servSeDate>
+        <servEdDate>20260930</servEdDate>
+    </servList>
+    <servList>
+        <servId>WLF0000005</servId>
+        <servNm>임산부 건강관리 지원</servNm>
+        <servDgst>임산부 및 태아의 건강증진을 위한 지원</servDgst>
+        <jurMnofNm>보건복지부</jurMnofNm>
+        <ctpvNm>전국</ctpvNm>
+        <sggNm></sggNm>
+        <lifeNmArray>임신 · 출산</lifeNmArray>
+        <intrsThemaNmArray>의료</intrsThemaNmArray>
+        <servDtlLink>https://example.com/5</servDtlLink>
+        <tgtrMinAge>null</tgtrMinAge>
+        <tgtrMaxAge>null</tgtrMaxAge>
+        <servSeDate>20260101</servSeDate>
+        <servEdDate>20261115</servEdDate>
+    </servList>
+    <servList>
+        <servId>WLF0000006</servId>
+        <servNm>산모 신생아 건강관리 지원</servNm>
+        <servDgst>출산 가정에 건강관리사 파견 (출산 후 60일 이내)</servDgst>
+        <jurMnofNm>보건복지부</jurMnofNm>
+        <ctpvNm>전국</ctpvNm>
+        <sggNm></sggNm>
+        <lifeNmArray>임신 · 출산</lifeNmArray>
+        <intrsThemaNmArray>건강</intrsThemaNmArray>
+        <servDtlLink>https://example.com/6</servDtlLink>
+        <tgtrMinAge>null</tgtrMinAge>
+        <tgtrMaxAge>null</tgtrMaxAge>
+        <servSeDate>20260101</servSeDate>
+        <servEdDate>20261005</servEdDate>
+    </servList>
+    <servList>
+        <servId>WLF0000007</servId>
+        <servNm>영유아 건강검진</servNm>
+        <servDgst>성장 단계별 건강검진 지원 (생후 14일 ~ 71개월)</servDgst>
+        <jurMnofNm>보건복지부</jurMnofNm>
+        <ctpvNm>전국</ctpvNm>
+        <sggNm></sggNm>
+        <lifeNmArray>영유아</lifeNmArray>
+        <intrsThemaNmArray>건강</intrsThemaNmArray>
+        <servDtlLink>https://example.com/7</servDtlLink>
+        <tgtrMinAge>null</tgtrMinAge>
+        <tgtrMaxAge>null</tgtrMaxAge>
+        <servSeDate>20260101</servSeDate>
+        <servEdDate>20260725</servEdDate>
+    </servList>
+    <servList>
+        <servId>WLF0000008</servId>
+        <servNm>다자녀 가구 주거비 지원</servNm>
+        <servDgst>미성년 자녀 2인 이상 가구 주거비 지원 (만 19세 미만 자녀)</servDgst>
+        <jurMnofNm>국토교통부</jurMnofNm>
+        <ctpvNm>전국</ctpvNm>
+        <sggNm></sggNm>
+        <lifeNmArray>가족</lifeNmArray>
+        <intrsThemaNmArray>주거</intrsThemaNmArray>
+        <servDtlLink>https://example.com/8</servDtlLink>
+        <tgtrMinAge>null</tgtrMinAge>
+        <tgtrMaxAge>null</tgtrMaxAge>
+        <servSeDate>20260101</servSeDate>
+        <servEdDate>20260810</servEdDate>
+    </servList>
+    <servList>
+        <servId>WLF0000009</servId>
+        <servNm>서울시 임산부 교통비 지원</servNm>
+        <servDgst>서울 거주 임산부에게 교통비 70만원 지원</servDgst>
+        <jurMnofNm>서울특별시</jurMnofNm>
+        <ctpvNm>서울특별시</ctpvNm>
+        <sggNm></sggNm>
+        <lifeNmArray>임신 · 출산</lifeNmArray>
+        <intrsThemaNmArray>교통</intrsThemaNmArray>
+        <servDtlLink>https://example.com/9</servDtlLink>
+        <tgtrMinAge>null</tgtrMinAge>
+        <tgtrMaxAge>null</tgtrMaxAge>
+        <servSeDate>20260101</servSeDate>
+        <servEdDate>20261225</servEdDate>
+    </servList>
+    <servList>
+        <servId>WLF0000010</servId>
+        <servNm>경기도 청년 마이스터 통장</servNm>
+        <servDgst>경기도 내 중소기업 재직 청년 지원 (만 18세 ~ 34세)</servDgst>
+        <jurMnofNm>경기도</jurMnofNm>
+        <ctpvNm>경기도</ctpvNm>
+        <sggNm></sggNm>
+        <lifeNmArray>청년</lifeNmArray>
+        <intrsThemaNmArray>양육</intrsThemaNmArray>
+        <servDtlLink>https://example.com/10</servDtlLink>
+        <tgtrMinAge>18</tgtrMinAge>
+        <tgtrMaxAge>34</tgtrMaxAge>
+        <servSeDate>20260101</servSeDate>
+        <servEdDate>20260915</servEdDate>
+    </servList>
+    <servList>
+        <servId>WLF0000011</servId>
+        <servNm>고령자 고용촉진 장려금</servNm>
+        <servDgst>60세 이상 고령자를 고용한 사업주 지원</servDgst>
+        <jurMnofNm>고용노동부</jurMnofNm>
+        <ctpvNm>전국</ctpvNm>
+        <sggNm></sggNm>
+        <lifeNmArray>어르신</lifeNmArray>
+        <intrsThemaNmArray>교육</intrsThemaNmArray>
+        <servDtlLink>https://example.com/11</servDtlLink>
+        <tgtrMinAge>60</tgtrMinAge>
+        <tgtrMaxAge>null</tgtrMaxAge>
+        <servSeDate>20260101</servSeDate>
+        <servEdDate>20260730</servEdDate>
+    </servList>
+    <servList>
+        <servId>WLF0000012</servId>
+        <servNm>기초연금 지원</servNm>
+        <servDgst>65세 이상 어르신의 노후 소득 지원</servDgst>
+        <jurMnofNm>보건복지부</jurMnofNm>
+        <ctpvNm>전국</ctpvNm>
+        <sggNm></sggNm>
+        <lifeNmArray>어르신</lifeNmArray>
+        <intrsThemaNmArray>생활지원</intrsThemaNmArray>
+        <servDtlLink>https://example.com/12</servDtlLink>
+        <tgtrMinAge>65</tgtrMinAge>
+        <tgtrMaxAge>null</tgtrMaxAge>
+        <servSeDate>20260101</servSeDate>
+        <servEdDate>20261130</servEdDate>
+    </servList>
+    <servList>
+        <servId>WLF0000013</servId>
+        <servNm>장애인 연금</servNm>
+        <servDgst>중증 장애인의 생활 안정을 위한 연금 지급 (만 18세 이상)</servDgst>
+        <jurMnofNm>보건복지부</jurMnofNm>
+        <ctpvNm>전국</ctpvNm>
+        <sggNm></sggNm>
+        <lifeNmArray>중장년,어르신</lifeNmArray>
+        <intrsThemaNmArray>주거</intrsThemaNmArray>
+        <servDtlLink>https://example.com/13</servDtlLink>
+        <tgtrMinAge>18</tgtrMinAge>
+        <tgtrMaxAge>null</tgtrMaxAge>
+        <servSeDate>20260101</servSeDate>
+        <servEdDate>20261220</servEdDate>
+    </servList>
+    <servList>
+        <servId>WLF0000014</servId>
+        <servNm>초·중·고 학생 교육급여</servNm>
+        <servDgst>저소득층 학생의 교육비 지원</servDgst>
+        <jurMnofNm>교육부</jurMnofNm>
+        <ctpvNm>전국</ctpvNm>
+        <sggNm></sggNm>
+        <lifeNmArray>아동,청소년</lifeNmArray>
+        <intrsThemaNmArray>노후</intrsThemaNmArray>
+        <servDtlLink>https://example.com/14</servDtlLink>
+        <tgtrMinAge>7</tgtrMinAge>
+        <tgtrMaxAge>18</tgtrMaxAge>
+        <servSeDate>20260101</servSeDate>
+        <servEdDate>20260815</servEdDate>
+    </servList>
+    <servList>
+        <servId>WLF0000015</servId>
+        <servNm>학교 우유 급식 지원</servNm>
+        <servDgst>기초생활수급자 등 취약계층 학생 우유 급식 지원</servDgst>
+        <jurMnofNm>농림축산식품부</jurMnofNm>
+        <ctpvNm>전국</ctpvNm>
+        <sggNm></sggNm>
+        <lifeNmArray>아동,청소년</lifeNmArray>
+        <intrsThemaNmArray>생활지원</intrsThemaNmArray>
+        <servDtlLink>https://example.com/15</servDtlLink>
+        <tgtrMinAge>7</tgtrMinAge>
+        <tgtrMaxAge>18</tgtrMaxAge>
+        <servSeDate>20260101</servSeDate>
+        <servEdDate>20260710</servEdDate>
+    </servList>
+    <servList>
+        <servId>WLF0000016</servId>
+        <servNm>여성청소년 생리용품 지원</servNm>
+        <servDgst>취약계층 여성청소년 생리용품 바우처 지원 (만 9세 ~ 24세)</servDgst>
+        <jurMnofNm>여성가족부</jurMnofNm>
+        <ctpvNm>전국</ctpvNm>
+        <sggNm></sggNm>
+        <lifeNmArray>아동,청소년,청년</lifeNmArray>
+        <intrsThemaNmArray>양육</intrsThemaNmArray>
+        <servDtlLink>https://example.com/16</servDtlLink>
+        <tgtrMinAge>9</tgtrMinAge>
+        <tgtrMaxAge>24</tgtrMaxAge>
+        <servSeDate>20260101</servSeDate>
+        <servEdDate>20261215</servEdDate>
+    </servList>
+    <servList>
+        <servId>WLF0000017</servId>
+        <servNm>에너지 바우처</servNm>
+        <servDgst>취약계층의 냉·난방 에너지 비용 지원</servDgst>
+        <jurMnofNm>산업통상자원부</jurMnofNm>
+        <ctpvNm>전국</ctpvNm>
+        <sggNm></sggNm>
+        <lifeNmArray>전체</lifeNmArray>
+        <intrsThemaNmArray>안전</intrsThemaNmArray>
+        <servDtlLink>https://example.com/17</servDtlLink>
+        <tgtrMinAge>null</tgtrMinAge>
+        <tgtrMaxAge>null</tgtrMaxAge>
+        <servSeDate>20260101</servSeDate>
+        <servEdDate>20261025</servEdDate>
+    </servList>
+    <servList>
+        <servId>WLF0000018</servId>
+        <servNm>디딤씨앗통장 (아동발달지원계좌)</servNm>
+        <servDgst>취약계층 아동의 자산 형성 지원 (만 18세 미만 아동)</servDgst>
+        <jurMnofNm>보건복지부</jurMnofNm>
+        <ctpvNm>전국</ctpvNm>
+        <sggNm></sggNm>
+        <lifeNmArray>영유아,아동,청소년</lifeNmArray>
+        <intrsThemaNmArray>양육</intrsThemaNmArray>
+        <servDtlLink>https://example.com/18</servDtlLink>
+        <tgtrMinAge>0</tgtrMinAge>
+        <tgtrMaxAge>17</tgtrMaxAge>
+        <servSeDate>20260101</servSeDate>
+        <servEdDate>20260905</servEdDate>
+    </servList>
+    <servList>
+        <servId>WLF0000019</servId>
+        <servNm>스포츠강좌이용권</servNm>
+        <servDgst>저소득층 유청소년에게 스포츠 강좌 수강료 지원 (만 5세 ~ 18세)</servDgst>
+        <jurMnofNm>문화체육관광부</jurMnofNm>
+        <ctpvNm>전국</ctpvNm>
+        <sggNm></sggNm>
+        <lifeNmArray>아동,청소년</lifeNmArray>
+        <intrsThemaNmArray>문화</intrsThemaNmArray>
+        <servDtlLink>https://example.com/19</servDtlLink>
+        <tgtrMinAge>5</tgtrMinAge>
+        <tgtrMaxAge>18</tgtrMaxAge>
+        <servSeDate>20260101</servSeDate>
+        <servEdDate>20260825</servEdDate>
+    </servList>
+    <servList>
+        <servId>WLF0000020</servId>
+        <servNm>통합문화이용권 (문화누리카드)</servNm>
+        <servDgst>기초생활수급자 등의 문화생활 지원 (만 6세 이상)</servDgst>
+        <jurMnofNm>문화체육관광부</jurMnofNm>
+        <ctpvNm>전국</ctpvNm>
+        <sggNm></sggNm>
+        <lifeNmArray>전체</lifeNmArray>
+        <intrsThemaNmArray>보훈</intrsThemaNmArray>
+        <servDtlLink>https://example.com/20</servDtlLink>
+        <tgtrMinAge>6</tgtrMinAge>
+        <tgtrMaxAge>null</tgtrMaxAge>
+        <servSeDate>20260101</servSeDate>
+        <servEdDate>20261231</servEdDate>
+    </servList>
+</wantedList>

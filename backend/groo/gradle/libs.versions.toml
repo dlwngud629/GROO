@@ -19,7 +19,7 @@ jakartaAnnotation = "2.1.1"
 jjwt = "0.13.0"
 
 # Swagger
-springdoc = "2.3.0"
+springdoc = "2.8.4"
 
 [libraries]
 # Spring Boot

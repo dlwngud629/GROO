@@ -27,8 +27,9 @@ public class Policy {
     @Column(name = "policy_id")
     private Long policyId;
 
-    // [Open API] 외부 서비스 ID (사회보장정보원 서비스ID, 예: WLF0000...)
-    // 중복 체크 및 Upsert 시 사용
+    // [Open API Key] 사회보장정보원 서비스ID (예: WLF0000...)
+    // - 데이터 동기화 시 중복 확인을 위한 고유 키로 사용됨
+    // - 불변(Immutable) 값이어야 함
     @Column(name = "external_id", nullable = false, unique = true, length = 50)
     private String externalId;
 
