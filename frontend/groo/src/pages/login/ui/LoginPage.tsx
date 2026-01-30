@@ -2,9 +2,11 @@ import { useNavigate } from "react-router-dom";
 import { ChevronLeft, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { authApi } from "../../../shared/api/auth";
+import { useAuthStore } from "../../../entities/user/model/store";
 
 const LoginPage = () => {
   const navigate = useNavigate();
+  const setAccessToken = useAuthStore((state) => state.setAccessToken);
 
   // --- [상태 관리] 입력값 및 UI 제어 ---
   const [showPassword, setShowPassword] = useState(false); // 비밀번호 숨김/표시 토글
@@ -32,13 +34,14 @@ const LoginPage = () => {
 
       // 3. 응답 코드 SUCCESS 시 처리
       if (response.code === "SUCCESS") {
-        // [명세서 반영] 응답으로 받은 두 종류의 토큰을 로컬 스토리지에 저장
-        // [참고] keepLoggedIn 값에 따라 세션 혹은 로컬 스토리지 만료 정책을 다르게 설정할 수 있습니다.
-        localStorage.setItem("accessToken", response.data.accessToken);
+        // [명세서 반영] 응답으로 받은 토큰 처리
+        // accessToken: 상태 관리 (Zustand)
+        // refreshToken: 로컬 스토리지 권장
+        setAccessToken(response.data.accessToken);
         localStorage.setItem("refreshToken", response.data.refreshToken);
 
         alert("로그인에 성공하였습니다.");
-        navigate("/home"); // 메인 홈 화면으로 이동
+        navigate("/main/parent"); // 부모 메인 홈 화면으로 이동
       }
     } catch (error: any) {
       /**
