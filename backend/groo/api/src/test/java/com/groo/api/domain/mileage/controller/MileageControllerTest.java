@@ -3,6 +3,7 @@ package com.groo.api.domain.mileage.controller;
 import com.groo.api.domain.mileage.dto.MileageResponse;
 import com.groo.api.domain.mileage.service.MileageApiService;
 import com.groo.api.global.security.context.AuthUser;
+import com.groo.api.global.security.jwt.JwtTokenProvider;
 import com.groo.common.error.ErrorCode;
 import com.groo.common.exception.BasicException;
 import org.junit.jupiter.api.AfterEach;
@@ -35,6 +36,9 @@ class MileageControllerTest {
 
     @MockitoBean
     private MileageApiService mileageApiService;
+
+    @MockitoBean
+    private JwtTokenProvider jwtTokenProvider;
 
     @AfterEach
     void clearSecurityContext() {
