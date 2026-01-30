@@ -60,13 +60,13 @@ public class Member {
     private String nickname;
 
     @NotNull
-    @Size(max = 50)
-    @Column(name = "user_name", nullable = false, length = 50)
-    private String userName;
-
-    @NotNull
     @Column(name = "birth_date", nullable = false)
     private LocalDate birthDate;
+
+    @NotNull
+    @Size(min = 1, max = 1)
+    @Column(name = "gender", nullable = false, columnDefinition = "VARCHAR2(1)")
+    private String gender; // 'M' (Male) 또는 'F' (Female)
 
     @NotNull
     @Size(max = 50)
@@ -116,10 +116,10 @@ public class Member {
     private MemberIdentity memberIdentity;
 
     @Builder
-    public Member(String nickname, String userName, LocalDate birthDate, String region, String city, String adminYn, Member parentMember) {
+    public Member(String nickname, LocalDate birthDate, String gender, String region, String city, String adminYn, Member parentMember) {
         this.nickname = nickname;
-        this.userName = userName;
         this.birthDate = birthDate;
+        this.gender = gender;
         this.region = region;
         this.city = city;
         // adminYn이 들어오지 않으면 기본값 "N" 설정 (null safe)

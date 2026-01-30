@@ -1,27 +1,40 @@
 package com.groo.api.domain.member.dto;
 
 import com.groo.domain.member.entity.Member;
-import lombok.AllArgsConstructor;
+import com.groo.domain.member.entity.MemberIdentity;
+import lombok.Builder;
 import lombok.Getter;
 
+import java.time.LocalDate;
+
 @Getter
-@AllArgsConstructor
+@Builder
 public class MemberResponse {
 
     private Long memberId;
+    private String email;
     private String nickname;
-    private String userName;
+    private LocalDate birthDate;
+    private String gender;
     private String region;
-    // 비밀번호 같은 민감한 정보는 절대 Response에 담지 않습니다!
+    private String city;
+    private String profileImageUrl;
+    private Boolean socialLoginYn;
 
-    // Entity -> DTO 변환을 위한 정적 팩토리 메서드
-    // API 서비스 계층 코드를 깔끔하게 만들어줍니다.
     public static MemberResponse from(Member member) {
-        return new MemberResponse(
-                member.getMemberId(),
-                member.getNickname(),
-                member.getUserName(),
-                member.getRegion()
-        );
+        MemberIdentity identity = member.getMemberIdentity();
+        
+        return MemberResponse.builder()
+                .memberId(member.getMemberId())
+                // identity가 null일 경우를 대비 (방어 코드)
+                .email(identity != null ? identity.getEmail() : null)
+                .nickname(member.getNickname())
+                .birthDate(member.getBirthDate())
+                .gender(member.getGender())
+                .region(member.getRegion())
+                .city(member.getCity())
+                .profileImageUrl(member.getProfileImageUrl())
+                .socialLoginYn(identity != null && "Y".equals(identity.getSocialLoginYn()))
+                .build();
     }
 }
