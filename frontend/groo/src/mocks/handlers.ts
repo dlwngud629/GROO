@@ -207,4 +207,57 @@ export const handlers = [
       { status: 201 }
     );
   }),
+
+  // 데일리 리포트 조회
+  http.get('/api/v1/reports/daily', ({ request }) => {
+    const url = new URL(request.url);
+    const date = url.searchParams.get('date');
+
+    return HttpResponse.json({
+      code: "SUCCESS",
+      message: "요청이 성공했습니다.",
+      data: {
+        date: date || "2026년 01월 30일",
+        childName: "OO",
+        status: "좋아요",
+        keywords: ["#미술시간", "#자부심", "#친구들"],
+        insight: "오늘 OO는 친구들과 사이좋게 놀며 매우 즐거운 하루를 보냈어요. 특히 미술 시간에 그린 그림에 대해 큰 자부심을 느끼고 있는 것 같습니다.",
+        tip: "오늘 아이가 그린 그림에 대해 구체적으로 칭찬해주시면 아이의 자존감이 더 높아질 거예요!",
+      }
+    });
+  }),
+
+  // 먼슬리 리포트 조회
+  http.get('/api/v1/reports/monthly', ({ request }) => {
+    const url = new URL(request.url);
+    const year = url.searchParams.get('year');
+    const month = url.searchParams.get('month');
+
+    // 1일부터 31일까지의 가짜 데이터 생성
+    const reports: { [key: number]: any } = {};
+    const statuses = ["좋아요", "보통이에요", "신나요", "피곤해요"];
+    
+    for (let i = 1; i <= 31; i++) {
+      const status = statuses[i % statuses.length];
+      reports[i] = {
+        date: `${parseInt(month || "1")}월 ${i}일`,
+        childName: "OO",
+        status: status,
+        keywords: ["#수영장", "#즐거움", "#친구들"],
+        description: `오늘 OO는 ${year}년 ${month}월 ${i}일에 수영장에서 친구들과 함께 물놀이를 하며 정말 행복한 시간을 보냈어요. 처음에는 물을 조금 무서워하는 듯했지만, 금세 적응해서 잠수도 해보고 발차기도 씩씩하게 했답니다. 아이가 스스로 "나 이제 물이랑 친해졌어!"라고 말하며 뿌듯해하는 모습이 인상적이었어요.`,
+        insight: `오늘 OO는 수영장에서의 경험을 이야기하며 매우 성취감을 느낀 것 같아요. 평소보다 대화에 활기가 넘쳤고, 자신의 즐거움을 부모님과 나누고 싶어 하는 마음이 엿보입니다.`,
+        tip: `오늘 밤 잠들기 전, 수영장에서 가장 재미있었던 순간을 다시 한번 물어봐주세요!`,
+      };
+    }
+
+    return HttpResponse.json({
+      code: "SUCCESS",
+      message: "요청이 성공했습니다.",
+      data: {
+        year: year,
+        month: month,
+        reports: reports
+      }
+    });
+  }),
 ];

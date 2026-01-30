@@ -10,6 +10,7 @@ import SignupPage_1 from "../../pages/signup/ui/SignupPage_1";
 import SignupPage_2 from "../../pages/signup/ui/SignupPage_2";
 import ProfileEditPage from "../../pages/profile/ui/ProfileEditPage";
 import DailyReportPage from "../../pages/report/ui/DailyReportPage";
+import MonthlyReportPage from "../../pages/report/ui/MonthlyReportPage";
 import CalendarPage from "../../pages/calendar/ui/CalendarPage";
 import PolicyPage from "../../pages/policy/ui/PolicyPage";
 import ParentChatPage from "../../pages/chat/ui/ParentChatPage";
@@ -41,6 +42,10 @@ export const router = createBrowserRouter([
       {
         path: "/reports",
         element: <DailyReportPage />,
+      },
+      {
+        path: "/report/monthly",
+        element: <MonthlyReportPage />,
       },
       {
         path: "/calendar",
