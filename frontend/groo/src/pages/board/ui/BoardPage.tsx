@@ -138,7 +138,7 @@ const BoardPage = () => {
               style={{
                 ...styles.boardTabItem,
                 backgroundColor:
-                  currentBoardId === board.boardId ? "#000000" : "#F5F5F5",
+                  currentBoardId === board.boardId ? "#50483D" : "#F5F5F5",
                 color: currentBoardId === board.boardId ? "#FFFFFF" : "#666666",
               }}
               onClick={() => setCurrentBoardId(board.boardId)}
@@ -154,7 +154,7 @@ const BoardPage = () => {
             <span
               style={{
                 ...styles.tabItem,
-                color: activeTab === "all" ? "#000000" : "#999999",
+                color: activeTab === "all" ? "#50483D" : "#999999",
                 fontWeight: activeTab === "all" ? "bold" : "normal",
               }}
               onClick={() => setActiveTab("all")}
@@ -164,7 +164,7 @@ const BoardPage = () => {
             <span
               style={{
                 ...styles.tabItem,
-                color: activeTab === "popular" ? "#000000" : "#999999",
+                color: activeTab === "popular" ? "#50483D" : "#999999",
                 fontWeight: activeTab === "popular" ? "bold" : "normal",
               }}
               onClick={() => setActiveTab("popular")}
@@ -220,7 +220,7 @@ const BoardPage = () => {
                   height="24"
                   viewBox="0 0 24 24"
                   fill="none"
-                  stroke="#000000"
+                  stroke="#50483D"
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -321,7 +321,7 @@ const styles = {
     width: "35px",
     height: "35px",
     borderRadius: "50%",
-    backgroundColor: "#000000",
+    backgroundColor: "#50483D",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -346,7 +346,7 @@ const styles = {
   },
   divider: {
     height: "1px",
-    backgroundColor: "#000000",
+    backgroundColor: "#50483D",
     margin: "0 20px",
   },
   postList: {
@@ -396,7 +396,7 @@ const styles = {
     width: "56px",
     height: "56px",
     borderRadius: "28px",
-    backgroundColor: "#000000",
+    backgroundColor: "#50483D",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
