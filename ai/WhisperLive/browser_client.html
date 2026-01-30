@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WhisperLive Browser Client</title>
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      body {
+        font-family: "Segoe UI", Tahoma, sans-serif;
+        margin: 20px;
+        max-width: 900px;
+      }
+      .row {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 14px;
+      }
+      input,
+      select,
+      button {
+        font-size: 14px;
+        padding: 6px 10px;
+      }
+      button {
+        cursor: pointer;
+      }
+      #status {
+        padding: 8px 10px;
+        background: #f2f2f2;
+        border: 1px solid #ddd;
+      }
+      #log {
+        white-space: pre-wrap;
+        background: #fafafa;
+        border: 1px solid #ddd;
+        padding: 12px;
+        min-height: 160px;
+      }
+      #assistantLog {
+        white-space: pre-wrap;
+        background: #f7fbff;
+        border: 1px solid #d7e7ff;
+        padding: 12px;
+        min-height: 120px;
+      }
+      .muted {
+        color: #666;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>WhisperLive Browser Client</h2>
+
+    <div class="row">
+      <label style="flex: 1 1 360px;">
+        WebSocket URL
+        <input id="wsUrl" placeholder="ws(s)://host/ws (blank = same host)" />
+      </label>
+      <label>
+        Source
+        <select id="source">
+          <option value="mic" selected>Microphone</option>
+          <option value="file">Audio file</option>
+        </select>
+      </label>
+      <label>
+        Model
+        <input id="model" value="small" />
+      </label>
+      <label>
+        Language
+        <input id="language" value="ko" />
+      </label>
+      <label>
+        Use VAD
+        <select id="useVad">
+          <option value="true" selected>true</option>
+          <option value="false">false</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="row">
+      <button id="startBtn">Start</button>
+      <button id="stopBtn" disabled>Stop</button>
+      <input id="audioFile" type="file" accept="audio/*" />
+      <button id="streamFileBtn" disabled>Stream File</button>
+      <span class="muted">Requires HTTPS or http://localhost for microphone access.</span>
+    </div>
+
+    <div class="row">
+      <label style="flex: 1 1 300px;">
+        Mic Level
+        <progress id="rmsBar" value="0" max="100" style="width: 100%; height: 18px;"></progress>
+      </label>
+      <div id="rmsText" class="muted" style="align-self: end;">RMS: 0.000</div>
+    </div>
+    <div class="row">
+      <label>
+        Echo Cancellation
+        <select id="echoCancel">
+          <option value="true" selected>on</option>
+          <option value="false">off</option>
+        </select>
+      </label>
+      <label>
+        Noise Suppression
+        <select id="noiseSuppression">
+          <option value="true" selected>on</option>
+          <option value="false">off</option>
+        </select>
+      </label>
+      <label>
+        Auto Gain
+        <select id="autoGain">
+          <option value="true" selected>on</option>
+          <option value="false">off</option>
+        </select>
+      </label>
+      <label>
+        RMS Gate (mic)
+        <input id="rmsGate" type="number" min="0" step="0.001" value="0.015" />
+      </label>
+      <label>
+        Mute Mic During TTS
+        <select id="muteDuringTts">
+          <option value="true" selected>true</option>
+          <option value="false">false</option>
+        </select>
+      </label>
+      <label>
+        Short Utterance Filter
+        <select id="shortFilter">
+          <option value="true" selected>true</option>
+          <option value="false">false</option>
+        </select>
+      </label>
+    </div>
+
+    <div id="status">Status: idle</div>
+    <h3>Transcript</h3>
+    <div id="live" class="muted"></div>
+    <div id="log"></div>
+    <h3>Assistant</h3>
+    <div class="row">
+      <label>
+        Enable LLM
+        <select id="enableLlm">
+          <option value="true" selected>true</option>
+          <option value="false">false</option>
+        </select>
+      </label>
+      <label style="flex: 1 1 360px;">
+        LLM Model (optional)
+        <input id="llmModel" placeholder="e.g. Qwen/Qwen2.5-1.5B-Instruct" />
+      </label>
+    </div>
+    <div class="row">
+      <label>
+        Enable TTS
+        <select id="enableTts">
+          <option value="true" selected>true</option>
+          <option value="false">false</option>
+        </select>
+      </label>
+      <label>
+        TTS Voice
+        <input id="ttsVoice" placeholder="e.g. alloy" />
+      </label>
+      <label>
+        TTS Format
+        <select id="ttsFormat">
+          <option value="mp3" selected>mp3</option>
+          <option value="wav">wav</option>
+        </select>
+      </label>
+      <label style="flex: 1 1 360px;">
+        TTS Model (optional)
+        <input id="ttsModel" placeholder="e.g. gpt-4o-mini-tts" />
+      </label>
+    </div>
+    <div id="assistantLog"></div>
+
+    <script>
+      const statusEl = document.getElementById("status");
+      const logEl = document.getElementById("log");
+      const startBtn = document.getElementById("startBtn");
+      const stopBtn = document.getElementById("stopBtn");
+      const liveEl = document.getElementById("live");
+      const rmsBar = document.getElementById("rmsBar");
+      const rmsText = document.getElementById("rmsText");
+      const sourceSelect = document.getElementById("source");
+      const audioFileInput = document.getElementById("audioFile");
+      const streamFileBtn = document.getElementById("streamFileBtn");
+      const enableLlm = document.getElementById("enableLlm");
+      const llmModel = document.getElementById("llmModel");
+      const assistantLog = document.getElementById("assistantLog");
+      const enableTts = document.getElementById("enableTts");
+      const ttsVoice = document.getElementById("ttsVoice");
+      const ttsFormat = document.getElementById("ttsFormat");
+      const ttsModel = document.getElementById("ttsModel");
+      const echoCancel = document.getElementById("echoCancel");
+      const noiseSuppression = document.getElementById("noiseSuppression");
+      const autoGain = document.getElementById("autoGain");
+      const rmsGate = document.getElementById("rmsGate");
+      const muteDuringTts = document.getElementById("muteDuringTts");
+      const shortFilter = document.getElementById("shortFilter");
+
+      let ws = null;
+      let audioContext = null;
+      let processor = null;
+      let source = null;
+      let zeroGain = null;
+      let mediaStream = null;
+      let serverReady = false;
+      const seenSegments = new Set();
+      let fileTimer = null;
+      let fileStreaming = false;
+      let llmBusy = false;
+      const llmQueue = [];
+      let ttsBusy = false;
+      const ttsQueue = [];
+      let playbackContext = null;
+      let ttsSpeaking = false;
+      let lastFinalText = "";
+
+      function setStatus(text) {
+        statusEl.textContent = "Status: " + text;
+      }
+
+      function appendLog(text) {
+        if (!text) return;
+        logEl.textContent += text + "\n";
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      function appendAssistant(text) {
+        if (!text) return;
+        assistantLog.textContent += text + "\n";
+        assistantLog.scrollTop = assistantLog.scrollHeight;
+      }
+
+      const SHORT_UTTERANCES = new Set([
+        "어", "응", "음", "아", "네", "예", "그", "저기", "글쎄", "뭐", "뭐지", "흠", "오", "와", "헉"
+      ]);
+
+      function normalizeText(text) {
+        return text.trim().replace(/[\s\.,!?~…]+/g, "");
+      }
+
+      function isShortUtterance(text) {
+        const cleaned = normalizeText(text);
+        if (!cleaned) return true;
+        if (cleaned.length <= 1) return true;
+        if (cleaned.length <= 2 && /^[ㄱ-ㅎㅏ-ㅣ]+$/.test(cleaned)) return true;
+        if (SHORT_UTTERANCES.has(cleaned)) return true;
+        return false;
+      }
+
+      const LLM_TEMPERATURE = 0.5;
+      const LLM_MAX_TOKENS = 120;
+
+      async function playTts(text) {
+        if (!text) return;
+        if (enableTts.value !== "true") return;
+        ttsQueue.push(text);
+        if (ttsBusy) return;
+        ttsBusy = true;
+        ttsSpeaking = true;
+        try {
+          while (ttsQueue.length) {
+            const nextText = ttsQueue.shift();
+            if (enableTts.value !== "true") break;
+            try {
+              const resp = await fetch("/tts", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  text: nextText,
+                  model: ttsModel.value || undefined,
+                  voice: ttsVoice.value || undefined,
+                  format: ttsFormat.value || undefined
+                })
+              });
+              const contentType = resp.headers.get("content-type") || "";
+              if (!resp.ok || contentType.includes("application/json")) {
+                const err = await resp.text();
+                appendAssistant(`[TTS error] ${err}`);
+                continue;
+              }
+              const audioData = await resp.arrayBuffer();
+              if (!playbackContext) {
+                playbackContext = new (window.AudioContext || window.webkitAudioContext)();
+              }
+              await playbackContext.resume();
+              const audioBuffer = await playbackContext.decodeAudioData(audioData.slice(0));
+              const sourceNode = playbackContext.createBufferSource();
+              sourceNode.buffer = audioBuffer;
+              sourceNode.connect(playbackContext.destination);
+              await new Promise((resolve) => {
+                sourceNode.onended = resolve;
+                sourceNode.start();
+              });
+            } catch (err) {
+              appendAssistant("[TTS error]");
+            }
+          }
+        } finally {
+          ttsBusy = false;
+          ttsSpeaking = false;
+        }
+      }
+
+      async function processLlmQueue() {
+        if (llmBusy || !llmQueue.length) return;
+        if (enableLlm.value !== "true") {
+          llmQueue.length = 0;
+          return;
+        }
+        llmBusy = true;
+        while (llmQueue.length) {
+          const text = llmQueue.shift();
+          try {
+            const resp = await fetch("/chat", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                messages: [
+                  { role: "user", content: text }
+                ],
+                model: llmModel.value || undefined,
+                temperature: LLM_TEMPERATURE,
+                max_tokens: LLM_MAX_TOKENS
+              })
+            });
+            const data = await resp.json();
+            const reply = data && data.choices && data.choices[0] && data.choices[0].message
+              ? data.choices[0].message.content
+              : "";
+            if (reply) {
+              appendAssistant(reply);
+              playTts(reply);
+            }
+          } catch (err) {
+            appendAssistant("[LLM error]");
+          }
+        }
+        llmBusy = false;
+      }
+
+      function enqueueLlm(text) {
+        if (!text) return;
+        if (enableLlm.value !== "true") return;
+        const cleaned = normalizeText(text);
+        if (shortFilter.value === "true" && isShortUtterance(cleaned)) {
+          const shortReply = "응, 듣고 있어요. 조금만 더 말해줄래요?";
+          appendAssistant(shortReply);
+          playTts(shortReply);
+          return;
+        }
+        if (cleaned && cleaned === lastFinalText) return;
+        lastFinalText = cleaned;
+        llmQueue.push(text);
+        processLlmQueue();
+      }
+
+      function updateRmsMeter(inputBuffer) {
+        let sum = 0;
+        for (let i = 0; i < inputBuffer.length; i += 1) {
+          const v = inputBuffer[i];
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / inputBuffer.length);
+        rmsText.textContent = `RMS: ${rms.toFixed(3)}`;
+        const scaled = Math.min(100, Math.max(0, Math.round(rms * 200)));
+        rmsBar.value = scaled;
+        return rms;
+      }
+
+      function downsampleBuffer(buffer, inputSampleRate, outputSampleRate) {
+        if (outputSampleRate === inputSampleRate) return buffer;
+        const sampleRateRatio = inputSampleRate / outputSampleRate;
+        const newLength = Math.round(buffer.length / sampleRateRatio);
+        const result = new Float32Array(newLength);
+        let offsetResult = 0;
+        let offsetBuffer = 0;
+        while (offsetResult < result.length) {
+          const nextOffsetBuffer = Math.round((offsetResult + 1) * sampleRateRatio);
+          let sum = 0;
+          let count = 0;
+          for (let i = offsetBuffer; i < nextOffsetBuffer && i < buffer.length; i++) {
+            sum += buffer[i];
+            count += 1;
+          }
+          result[offsetResult] = count ? sum / count : 0;
+          offsetResult += 1;
+          offsetBuffer = nextOffsetBuffer;
+        }
+        return result;
+      }
+
+      async function startMicStream() {
+        const audioConstraints = {
+          echoCancellation: echoCancel.value === "true",
+          noiseSuppression: noiseSuppression.value === "true",
+          autoGainControl: autoGain.value === "true"
+        };
+        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        source = audioContext.createMediaStreamSource(mediaStream);
+        processor = audioContext.createScriptProcessor(4096, 1, 1);
+        source.connect(processor);
+        zeroGain = audioContext.createGain();
+        zeroGain.gain.value = 0;
+        processor.connect(zeroGain);
+        zeroGain.connect(audioContext.destination);
+
+        const inputSampleRate = audioContext.sampleRate;
+        processor.onaudioprocess = (event) => {
+          if (!ws || ws.readyState !== WebSocket.OPEN || !serverReady) return;
+          if (sourceSelect.value !== "mic") return;
+          const input = event.inputBuffer.getChannelData(0);
+          const rms = updateRmsMeter(input);
+          const gate = parseFloat(rmsGate.value);
+          const gateValue = Number.isFinite(gate) ? gate : 0;
+          if (gateValue > 0 && rms < gateValue) return;
+          if (ttsSpeaking && muteDuringTts.value === "true") return;
+          const downsampled = downsampleBuffer(input, inputSampleRate, 16000);
+          ws.send(downsampled.buffer);
+        };
+      }
+
+      function stopMicStream() {
+        if (processor) {
+          processor.disconnect();
+          processor.onaudioprocess = null;
+          processor = null;
+        }
+        if (zeroGain) {
+          zeroGain.disconnect();
+          zeroGain = null;
+        }
+        if (source) {
+          source.disconnect();
+          source = null;
+        }
+        if (audioContext) {
+          audioContext.close();
+          audioContext = null;
+        }
+        if (mediaStream) {
+          mediaStream.getTracks().forEach((t) => t.stop());
+          mediaStream = null;
+        }
+      }
+
+      function stopFileStream() {
+        if (fileTimer) {
+          clearInterval(fileTimer);
+          fileTimer = null;
+        }
+        fileStreaming = false;
+      }
+
+      async function streamAudioFile(file) {
+        if (!file) {
+          setStatus("select an audio file first");
+          return;
+        }
+        if (!ws || ws.readyState !== WebSocket.OPEN || !serverReady) {
+          setStatus("ws not ready");
+          return;
+        }
+        setStatus("decoding audio file...");
+        if (!audioContext) {
+          audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        const arrayBuffer = await file.arrayBuffer();
+        const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+        const input = audioBuffer.getChannelData(0);
+        const resampled = downsampleBuffer(input, audioBuffer.sampleRate, 16000);
+
+        const chunkSize = 3200; // 0.2s @ 16kHz
+        let offset = 0;
+        fileStreaming = true;
+        setStatus("streaming file...");
+
+        fileTimer = setInterval(() => {
+          if (!fileStreaming || !ws || ws.readyState !== WebSocket.OPEN) {
+            stopFileStream();
+            return;
+          }
+          const end = Math.min(offset + chunkSize, resampled.length);
+          const chunk = resampled.subarray(offset, end);
+          updateRmsMeter(chunk);
+          const payload = chunk.buffer.slice(chunk.byteOffset, chunk.byteOffset + chunk.byteLength);
+          ws.send(payload);
+          offset = end;
+          if (offset >= resampled.length) {
+            stopFileStream();
+            setStatus("file stream done");
+          }
+        }, 200);
+      }
+
+      function buildOptions() {
+        return {
+          uid: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+          language: document.getElementById("language").value || "en",
+          task: "transcribe",
+          model: document.getElementById("model").value || "small",
+          use_vad: document.getElementById("useVad").value === "true",
+          send_last_n_segments: 1,
+          no_speech_thresh: 0.9,
+          clip_audio: false,
+          same_output_threshold: 7,
+          enable_translation: false,
+          target_language: "fr"
+        };
+      }
+
+      function handleMessage(event) {
+        let data = event.data;
+        try {
+          if (typeof data === "string") {
+            data = JSON.parse(data);
+          } else if (data instanceof ArrayBuffer) {
+            data = JSON.parse(new TextDecoder().decode(data));
+          } else {
+            return;
+          }
+        } catch (err) {
+          return;
+        }
+
+        if (data.status) {
+          setStatus(data.status + (data.message ? ` (${data.message})` : ""));
+        }
+
+        if (data.message === "SERVER_READY") {
+          serverReady = true;
+          setStatus("server ready");
+        }
+
+        if (Array.isArray(data.segments)) {
+          for (const segment of data.segments) {
+            if (!segment || !segment.text) continue;
+            if (ttsSpeaking && muteDuringTts.value === "true") {
+              liveEl.textContent = "";
+              continue;
+            }
+            const key = `${segment.start}-${segment.end}-${segment.text}-${segment.completed}`;
+            if (segment.completed) {
+              liveEl.textContent = "";
+              if (!seenSegments.has(key)) {
+                seenSegments.add(key);
+                appendLog(segment.text);
+                enqueueLlm(segment.text);
+              }
+            } else {
+              liveEl.textContent = segment.text;
+            }
+          }
+        }
+      }
+
+      async function start() {
+        const rawUrl = document.getElementById("wsUrl").value.trim();
+        const wsUrl = rawUrl || (location.origin.replace(/^http/, "ws") + "/ws");
+
+        setStatus("connecting...");
+        logEl.textContent = "";
+        liveEl.textContent = "";
+        seenSegments.clear();
+        lastFinalText = "";
+        serverReady = false;
+
+        ws = new WebSocket(wsUrl);
+        ws.binaryType = "arraybuffer";
+
+        ws.onopen = async () => {
+          const options = buildOptions();
+          ws.send(JSON.stringify(options));
+          setStatus("ws open, waiting for server ready...");
+          if (sourceSelect.value === "mic") {
+            await startMicStream();
+          }
+        };
+
+        ws.onmessage = handleMessage;
+        ws.onerror = () => setStatus("ws error");
+        ws.onclose = () => setStatus("ws closed");
+
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+        streamFileBtn.disabled = false;
+      }
+
+      function stop() {
+        stopFileStream();
+        stopMicStream();
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          const endMsg = new TextEncoder().encode("END_OF_AUDIO");
+          ws.send(endMsg);
+          ws.close();
+        }
+        ws = null;
+        serverReady = false;
+        rmsBar.value = 0;
+        rmsText.textContent = "RMS: 0.000";
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+        streamFileBtn.disabled = true;
+        setStatus("stopped");
+      }
+
+      startBtn.addEventListener("click", start);
+      stopBtn.addEventListener("click", stop);
+      streamFileBtn.addEventListener("click", () => {
+        stopMicStream();
+        streamAudioFile(audioFileInput.files && audioFileInput.files[0]);
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,104 @@
+package com.groo.api.domain.auth.service;
+
+import com.groo.api.domain.auth.dto.LoginRequest;
+import com.groo.api.domain.auth.dto.LoginResponse;
+import com.groo.api.domain.auth.dto.AuthMeResponse;
+import com.groo.api.global.security.jwt.JwtTokenProvider;
+import com.groo.common.error.ErrorCode;
+import com.groo.common.exception.BasicException;
+import com.groo.domain.member.entity.Member;
+import com.groo.domain.member.repository.MemberRepository;
+import com.groo.domain.token.service.RefreshTokenService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * 인증 관련 비즈니스 로직을 처리하는 서비스
+ * - 로그인, 로그아웃, 토큰 재발급 등을 담당.
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class AuthService {
+
+    private final MemberRepository memberRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtTokenProvider jwtTokenProvider;
+    private final RefreshTokenService refreshTokenService;
+
+    @Value("${jwt.refresh-token-expiration}")
+    private Long refreshTokenExpiration;
+
+    /**
+     * 일반 로그인 처리
+     * 1. 이메일로 회원 조회
+     * 2. 비밀번호 검증
+     * 3. AccessToken 및 RefreshToken 발급
+     * 4. RefreshToken Redis 저장
+     */
+    @Transactional
+    public LoginResponse login(LoginRequest request) {
+        // 1. 이메일로 회원 조회 (Aggregate Root인 Member를 통해 조회)
+        Member member = memberRepository.findByMemberIdentity_Email(request.getEmail())
+                .orElseThrow(() -> {
+                    log.warn("로그인 실패 - 존재하지 않는 이메일: {}", request.getEmail());
+                    return new BasicException(ErrorCode.MEMBER_NOT_FOUND);
+                });
+
+        // 2. 비밀번호 검증
+        // MemberIdentity가 없는 경우(데이터 무결성 문제)도 방어 로직이 필요할 수 있으나,
+        // 회원가입 시 반드시 생성되므로 여기서는 null 체크 생략하고 바로 접근
+        String savedPasswordHash = member.getMemberIdentity().getPasswordHash();
+
+        if (!passwordEncoder.matches(request.getPassword(), savedPasswordHash)) {
+            log.warn("로그인 실패 - 비밀번호 불일치: memberId={}", member.getMemberId());
+            throw new BasicException(ErrorCode.MEMBER_PASSWORD_MISMATCH);
+        }
+
+        // 3. 토큰 발급
+        String accessToken = jwtTokenProvider.createAccessToken(member);
+
+        // RefreshToken은 Redis에 저장 (UUID 값 반환)
+        String refreshToken = refreshTokenService.createRefreshToken(
+                member.getMemberId(),
+                refreshTokenExpiration
+        );
+
+        log.info("로그인 성공: memberId={}, email={}", member.getMemberId(), request.getEmail());
+
+        return LoginResponse.of(accessToken, refreshToken);
+    }
+
+    /**
+     * 현재 로그인된 사용자 정보 조회 (요약)
+     * @param memberId 회원 ID
+     * @return 요약된 회원 정보
+     */
+    public AuthMeResponse getAuthMe(Long memberId) {
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new BasicException(ErrorCode.MEMBER_NOT_FOUND));
+
+        return AuthMeResponse.from(member);
+    }
+
+    /**
+     * 로그아웃 처리
+     * 1. Redis에 저장된 Refresh Token 삭제
+     * 2. (추후 고도화) Access Token 블랙리스트 처리
+     *
+     * @param refreshToken 클라이언트 쿠키에서 전달받은 리프레시 토큰 값
+     */
+    @Transactional
+    public void logout(String refreshToken) {
+        // 토큰이 null이거나 비어있으면 굳이 Redis 탈 필요 없음
+        if (refreshToken != null && !refreshToken.isBlank()) {
+            refreshTokenService.deleteRefreshToken(refreshToken);
+            log.info("로그아웃 성공: Refresh Token 삭제 완료");
+        }
+    }
+}

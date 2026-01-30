@@ -10,8 +10,16 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * 회원 도메인 서비스
+ * 
+ * [역할]
+ * - 회원과 관련된 순수 비즈니스 규칙을 처리합니다. (중복 검사, 저장 등)
+ * - 트랜잭션의 단위가 됩니다.
+ */
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true) // 기본적으로 읽기 전용
 public class MemberService {
 
     private final MemberRepository memberRepository;
@@ -21,33 +29,44 @@ public class MemberService {
      * 회원 가입 (등록)
      * Member(기본정보)와 MemberIdentity(인증정보)를 함께 저장하는 트랜잭션.
      */
-    @Transactional // 하나라도 실패하면 전체 롤백(Rollback) 되어야 하므로 트랜잭션 필수
+    @Transactional // 쓰기 트랜잭션
     public Long join(Member member, MemberIdentity identity) {
-        // 1. 중복 검증 (도메인의 무결성 보호)
-        if (memberRepository.existsByNickname(member.getNickname())) {
-            throw new BasicException(ErrorCode.MEMBER_ID_DUPLICATE); // 닉네임 중복 에러
-        }
-        if (memberIdentityRepository.existsByEmail(identity.getEmail())) {
-            throw new BasicException(ErrorCode.MEMBER_ID_DUPLICATE); // 이메일 중복 에러
-        }
+        // 1. 중복 검증 (API 레벨에서도 하겠지만, 도메인 무결성을 위해 한 번 더 수행)
+        validateDuplicateNickname(member.getNickname());
+        validateDuplicateEmail(identity.getEmail());
 
         // 2. Member 저장
-        // 이때 DB에서 Auto Increment로 member_id가 생성.
+        // 이때 DB에서 Auto Increment로 member_id가 생성됨.
         Member savedMember = memberRepository.save(member);
 
-        // 3. MemberIdentity 저장
-        // @MapsId 덕분에 identity는 savedMember의 ID를 자신의 ID(PK)로 사용.
-        // identity 객체는 이미 controller/service 단계에서 member와 연결되어 들어왔다고 가정하거나,
-        // 여기서 명시적으로 연결해줄 수도 있음. (API Service에서 연결 예정)
+        // 3. MemberIdentity 저장 (Cascade가 걸려있다면 생략 가능하지만 명시적으로 저장)
+        // identity는 API Service에서 이미 member와 연관관계(setMember)가 맺어져 있어야 함.
         memberIdentityRepository.save(identity);
 
         return savedMember.getMemberId();
     }
 
     /**
+     * 이메일 중복 검사 (Public - 외부 호출용)
+     */
+    public void validateDuplicateEmail(String email) {
+        if (memberIdentityRepository.existsByEmail(email)) {
+            throw new BasicException(ErrorCode.MEMBER_EMAIL_DUPLICATE);
+        }
+    }
+
+    /**
+     * 닉네임 중복 검사 (Public - 외부 호출용)
+     */
+    public void validateDuplicateNickname(String nickname) {
+        if (memberRepository.existsByNickname(nickname)) {
+            throw new BasicException(ErrorCode.MEMBER_NICKNAME_DUPLICATE);
+        }
+    }
+
+    /**
      * 회원 단건 조회 (읽기)
      */
-    @Transactional(readOnly = true) // 읽기 전용 트랜잭션 (성능 최적화)
     public Member findMember(Long memberId) {
         return memberRepository.findById(memberId)
                 .orElseThrow(() -> new BasicException(ErrorCode.MEMBER_NOT_FOUND));

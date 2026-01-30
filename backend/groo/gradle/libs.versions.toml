@@ -2,12 +2,24 @@
 springBoot = "3.5.10"
 springDependencyManagement = "1.1.7"
 lombok = "1.18.42"
-oracle = "23.26.0.0.0"
-oraclePki = "21.18.0.0"
-oracleOsdt = "21.18.0.0"
-querydsl = "5.0.0"
+
+# --- [1] Database & Security (서버 설정 + 형님 설정 통합) ---
+oracle = "23.26.0.0.0"      # 서버 쪽 버전이 오타 확률이 적어 채택
+oraclePki = "21.18.0.0"     # 서버에서 추가된 필수 보안 모듈
+oracleOsdt = "21.18.0.0"    # 서버에서 추가된 필수 보안 모듈
+
+# --- [2] QueryDSL (형님 버전 채택) ---
+querydsl = "5.1.0"          # 최신 버전 (5.0.0보다 Spring Boot 3 호환성 좋음)
+
+# --- [3] Jakarta (서버 설정 필수) ---
 jakartaPersistence = "3.1.0"
 jakartaAnnotation = "2.1.1"
+
+# JWT
+jjwt = "0.13.0"
+
+# Swagger
+springdoc = "2.3.0"
 
 [libraries]
 # Spring Boot
@@ -19,20 +31,38 @@ spring-boot-starter-oauth2-client = { group = "org.springframework.boot", name =
 spring-boot-starter-batch = { group = "org.springframework.boot", name = "spring-boot-starter-batch" }
 spring-boot-starter-test = { group = "org.springframework.boot", name = "spring-boot-starter-test" }
 spring-boot-starter-validation = { group = "org.springframework.boot", name = "spring-boot-starter-validation" }
+spring-boot-starter-webflux = { group = "org.springframework.boot", name = "spring-boot-starter-webflux" }
+
+# JWT
+jjwt-api = { group = "io.jsonwebtoken", name = "jjwt-api", version.ref = "jjwt" }
+jjwt-impl = { group = "io.jsonwebtoken", name = "jjwt-impl", version.ref = "jjwt" }
+jjwt-jackson = { group = "io.jsonwebtoken", name = "jjwt-jackson", version.ref = "jjwt" }
+
+# Redis
+spring-boot-starter-data-redis = { group = "org.springframework.boot", name = "spring-boot-starter-data-redis" }
+
 # Database
 oracle-database = { group = "com.oracle.database.jdbc", name = "ojdbc11", version.ref = "oracle" }
-
 oracle-pki = { group = "com.oracle.database.security", name = "oraclepki", version.ref = "oraclePki" }
 osdt-core = { group = "com.oracle.database.security", name = "osdt_core", version.ref = "oracleOsdt" }
 osdt-cert = { group = "com.oracle.database.security", name = "osdt_cert", version.ref = "oracleOsdt" }
+
 # Jakarta APIs for annotation processing
 jakarta-persistence = { group = "jakarta.persistence", name = "jakarta.persistence-api", version.ref = "jakartaPersistence" }
 jakarta-annotation = { group = "jakarta.annotation", name = "jakarta.annotation-api", version.ref = "jakartaAnnotation" }
-# h2-database = { group = "com.h2database", name = "h2" }
-
 
 # Utils
 lombok = { group = "org.projectlombok", name = "lombok", version.ref = "lombok" }
+
+# QueryDSL
+querydsl-jpa = { group = "com.querydsl", name = "querydsl-jpa", version.ref = "querydsl" }
+querydsl-apt = { group = "com.querydsl", name = "querydsl-apt", version.ref = "querydsl" }
+
+# Jackson XML (Open API XML 응답 파싱용)
+jackson-dataformat-xml = { group = "com.fasterxml.jackson.dataformat", name = "jackson-dataformat-xml" }
+
+# Swagger
+springdoc-openapi = { group = "org.springdoc", name = "springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "springBoot" }

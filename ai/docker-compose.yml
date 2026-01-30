@@ -1,0 +1,76 @@
+version: "3.9"
+
+services:
+  ai-stt:
+    container_name: ai-stt
+    build:
+      context: ./WhisperLive
+      dockerfile: docker/Dockerfile.gpu
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./.cache/whisper-live:/root/.cache/whisper-live
+    environment:
+      - OMP_NUM_THREADS=4
+    command: ["python", "run_server.py", "--backend", "faster_whisper", "--port", "9090", "--max_clients", "4", "--max_connection_time", "600"]
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  ai-llm:
+    container_name: ai-llm
+    image: vllm/vllm-openai:latest
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./.models:/root/.cache/huggingface
+    environment:
+      - HF_HOME=/root/.cache/huggingface
+      - HUGGINGFACE_HUB_CACHE=/root/.cache/huggingface
+    command:
+      - "--model"
+      - "${LLM_MODEL:-Qwen/Qwen2.5-1.5B-Instruct}"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8000"
+      - "--max-model-len"
+      - "1024"
+      - "--gpu-memory-utilization"
+      - "0.6"
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  ai-app:
+    container_name: ai-app
+    build:
+      context: ./WhisperLive
+      dockerfile: docker/Dockerfile.app
+    ports:
+      - "8081:8081"
+    environment:
+      PORT: "8081"
+      WHISPERLIVE_WS: "ws://ai-stt:9090"
+      LLM_URL: "http://ai-llm:8000/v1/chat/completions"
+      LLM_MODEL: "${LLM_MODEL:-Qwen/Qwen2.5-1.5B-Instruct}"
+      GMS_API_KEY: "${GMS_API_KEY}"
+      GMS_TTS_URL: "${GMS_TTS_URL:-https://gms.ssafy.io/gmsapi/api.openai.com/v1/audio/speech}"
+      GMS_BASE_URL: "${GMS_BASE_URL:-https://gms.ssafy.io/gmsapi/}"
+      TTS_MODEL: "${TTS_MODEL:-gpt-4o-mini-tts}"
+      TTS_VOICE: "${TTS_VOICE:-alloy}"
+      TTS_FORMAT: "${TTS_FORMAT:-mp3}"
+    depends_on:
+      - ai-stt
+      - ai-llm
+    restart: unless-stopped

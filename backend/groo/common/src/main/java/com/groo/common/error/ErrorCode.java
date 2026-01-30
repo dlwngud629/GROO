@@ -20,11 +20,16 @@ public enum ErrorCode {
 
     // 2. 인증 및 회원 (MEMBER / AUTH)
     MEMBER_NOT_FOUND(404, "존재하지 않는 회원입니다."),
-    MEMBER_ID_DUPLICATE(400, "이미 사용 중인 이메일/아이디입니다."),
+    MEMBER_EMAIL_DUPLICATE(409, "이미 사용 중인 이메일입니다."),
+    MEMBER_NICKNAME_DUPLICATE(409, "이미 사용 중인 닉네임입니다."),
     MEMBER_PASSWORD_MISMATCH(400, "비밀번호가 일치하지 않습니다."),
     PARENT_PIN_INVALID(400, "부모 핀번호 검증에 실패했습니다."),
+
+    // JWT 토큰 관련
     TOKEN_EXPIRED(401, "토큰이 만료되었습니다. 다시 로그인해주세요."),
     TOKEN_INVALID(401, "유효하지 않은 토큰입니다."),
+    REFRESH_TOKEN_NOT_FOUND(401, "Refresh Token을 찾을 수 없습니다."),
+    REFRESH_TOKEN_EXPIRED(401, "Refresh Token이 만료되었습니다."),
 
     // 3. 정책 (POLICY)
     POLICY_NOT_FOUND(404, "해당 정책을 찾을 수 없습니다."),

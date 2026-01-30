@@ -9,12 +9,30 @@ Content-Type: application/json
 
 {
   "nickname": "그루대장",
-  "userName": "김철수",
   "birthDate": "1990-05-05",
+  "gender": "F",
   "region": "서울",
   "city": "강남구",
   "email": "chulsu@groo.com",
   "password": "password123!"
+}
+
+### 1-1. 회원가입 (관리자 계정용)
+# 기대 결과: 200 OK, "code": "SUCCESS"
+# 주의: 현재 회원가입 API는 관리자 권한을 직접 설정하지 못하므로,
+#       가입 후 DB에서 member.admin_yn을 'Y'로 업데이트해야 함.
+POST {{host}}{{api}}
+Content-Type: application/json
+
+{
+  "nickname": "그루어드민2",
+  "birthDate": "1988-03-03",
+  "gender": "M",
+  "region": "서울",
+  "city": "강남구",
+  "email": "admin2@groo.com",
+  "password": "password123!",
+  "adminYn": "Y"
 }
 
 ### 2. 회원가입 (실패 - 닉네임 중복)
@@ -25,8 +43,8 @@ Content-Type: application/json
 
 {
   "nickname": "그루대장",
-  "userName": "이영희",
   "birthDate": "1992-01-01",
+  "gender": "F",
   "region": "부산",
   "city": "해운대구",
   "email": "younghee@groo.com",
@@ -40,8 +58,8 @@ Content-Type: application/json
 
 {
   "nickname": "뉴페이스",
-  "userName": "박민수",
   "birthDate": "1995-12-25",
+  "gender": "F",
   "region": "대구",
   "city": "수성구",
   "email": "chulsu@groo.com",
@@ -56,8 +74,8 @@ Content-Type: application/json
 
 {
   "nickname": "",
-  "userName": "홍길동",
   "birthDate": null,
+  "gender": "F",
   "region": "서울",
   "city": "강남구",
   "email": "not-email-format",

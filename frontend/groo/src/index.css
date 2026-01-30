@@ -52,3 +52,27 @@ body,
   /* 앱 전체에 기본 폰트 적용 */
   font-family: var(--font-nanum);
 }
+
+/* 스크롤바 디자인 변경 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #50483d #f0f0f0;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f0f0f0;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #5d5a54;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #50483d;
+}
