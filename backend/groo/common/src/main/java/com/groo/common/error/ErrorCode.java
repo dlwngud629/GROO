@@ -24,6 +24,9 @@ public enum ErrorCode {
     MEMBER_NICKNAME_DUPLICATE(409, "이미 사용 중인 닉네임입니다."),
     MEMBER_PASSWORD_MISMATCH(400, "비밀번호가 일치하지 않습니다."),
     PARENT_PIN_INVALID(400, "부모 핀번호 검증에 실패했습니다."),
+    EMAIL_CODE_INVALID(400, "인증 코드가 올바르지 않습니다."),
+    EMAIL_CODE_EXPIRED(400, "인증 코드가 만료되었습니다."),
+    EMAIL_NOT_VERIFIED(400, "이메일 인증이 완료되지 않았습니다."),
 
     // JWT 토큰 관련
     TOKEN_EXPIRED(401, "토큰이 만료되었습니다. 다시 로그인해주세요."),

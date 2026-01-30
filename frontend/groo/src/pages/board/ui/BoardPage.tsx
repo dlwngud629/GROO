@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useBoardStore } from "../../../entities/board/model/store";
 import { boardApi } from "../../../shared/api/board";
+import type { Post } from "../../../entities/board/model/store";
 
 const BoardPage = () => {
   const navigate = useNavigate();
@@ -19,6 +20,7 @@ const BoardPage = () => {
     setCurrentBoardId,
     nextCursor,
     setNextCursor,
+    updatePostInList,
   } = useBoardStore();
 
   // 마지막 요소 감시를 위한 ref 콜백
@@ -98,6 +100,36 @@ const BoardPage = () => {
       console.error("Failed to fetch more posts:", error);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // 좋아요 토글 핸들러
+  const handleLikeToggle = async (e: React.MouseEvent, post: Post) => {
+    e.stopPropagation(); // 게시글 클릭 이벤트 방지
+
+    const isCurrentlyLiked = post.liked || false;
+
+    try {
+      if (isCurrentlyLiked) {
+        // 좋아요 취소
+        await boardApi.cancelRecommendPost(post.postId);
+        updatePostInList({
+          ...post,
+          liked: false,
+          recommendationCount: post.recommendationCount - 1,
+        });
+      } else {
+        // 좋아요 등록
+        await boardApi.recommendPost(post.postId);
+        updatePostInList({
+          ...post,
+          liked: true,
+          recommendationCount: post.recommendationCount + 1,
+        });
+      }
+    } catch (error) {
+      console.error("Failed to toggle like:", error);
+      alert("좋아요 처리 중 오류가 발생했습니다.");
     }
   };
 
@@ -214,16 +246,20 @@ const BoardPage = () => {
                 <div style={styles.postMeta}>사용자 ID: {post.memberId}</div>
                 <div style={styles.postSubMeta}>{post.createdAt}</div>
               </div>
-              <div style={styles.likeSection}>
+              <div
+                style={styles.likeSection}
+                onClick={(e) => handleLikeToggle(e, post)}
+              >
                 <svg
                   width="24"
                   height="24"
                   viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#000000"
+                  fill={post.liked ? "#50483D" : "none"}
+                  stroke="#50483D"
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
+                  style={{ cursor: "pointer" }}
                 >
                   <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
                 </svg>
@@ -294,11 +330,15 @@ const styles = {
     marginBottom: "40px",
     height: "50px",
     padding: "0 20px",
+    position: "relative" as const,
   },
   logoImg: {
     height: "35px",
     objectFit: "contain" as const,
     display: "block",
+    position: "absolute" as const,
+    left: "50%",
+    transform: "translateX(-50%)",
   },
   boardTabSection: {
     display: "flex",
@@ -346,7 +386,7 @@ const styles = {
   },
   divider: {
     height: "1px",
-    backgroundColor: "#000000",
+    backgroundColor: "#50483D",
     margin: "0 20px",
   },
   postList: {
@@ -384,6 +424,7 @@ const styles = {
     alignItems: "center",
     gap: "4px",
     marginLeft: "15px",
+    cursor: "pointer",
   },
   likeCount: {
     fontSize: "12px",

@@ -67,7 +67,8 @@ public class SecurityConfig {
                 .requestMatchers(
                     "/api/v1/auth/login/**",  // 일반 로그인, 카카오 로그인 등
                     "/api/v1/auth/refresh",   // 토큰 재발급
-                    "/api/v1/members",        // 회원가입
+                    "/api/v1/auth/email/**",  // 이메일 인증 (추가됨)
+                    "/api/v1/members/**",     // 회원가입 등
                     "/actuator/**",           // 헬스체크 등 서버 모니터링
                     "/v3/api-docs/**",        // Swagger API Docs
                     "/swagger-ui/**",         // Swagger UI

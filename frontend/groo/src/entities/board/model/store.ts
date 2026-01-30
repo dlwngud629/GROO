@@ -1,4 +1,4 @@
-import { create } from 'zustand';
+import { create } from "zustand";
 
 export interface Board {
   boardId: number;
@@ -14,6 +14,7 @@ export interface Post {
   recommendationCount: number;
   content?: string;
   lastEditedAt?: string;
+  liked?: boolean;
 }
 
 interface BoardState {
@@ -46,7 +47,7 @@ export const useBoardStore = create<BoardState>((set) => ({
   updatePostInList: (updatedPost) =>
     set((state) => ({
       posts: state.posts.map((p) =>
-        p.postId === updatedPost.postId ? updatedPost : p
+        p.postId === updatedPost.postId ? updatedPost : p,
       ),
     })),
 }));
