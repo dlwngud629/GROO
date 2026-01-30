@@ -17,6 +17,24 @@ Content-Type: application/json
   "password": "password123!"
 }
 
+### 1-1. 회원가입 (관리자 계정용)
+# 기대 결과: 200 OK, "code": "SUCCESS"
+# 주의: 현재 회원가입 API는 관리자 권한을 직접 설정하지 못하므로,
+#       가입 후 DB에서 member.admin_yn을 'Y'로 업데이트해야 함.
+POST {{host}}{{api}}
+Content-Type: application/json
+
+{
+  "nickname": "그루어드민2",
+  "birthDate": "1988-03-03",
+  "gender": "M",
+  "region": "서울",
+  "city": "강남구",
+  "email": "admin2@groo.com",
+  "password": "password123!",
+  "adminYn": "Y"
+}
+
 ### 2. 회원가입 (실패 - 닉네임 중복)
 # 기대 결과: 400 Bad Request, "code": "MEMBER_ID_DUPLICATE"
 # (위 1번 요청을 한번 더 실행했을 때 발생해야 함)

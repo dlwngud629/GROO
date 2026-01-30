@@ -18,6 +18,9 @@ jakartaAnnotation = "2.1.1"
 # JWT
 jjwt = "0.13.0"
 
+# Swagger
+springdoc = "2.3.0"
+
 [libraries]
 # Spring Boot
 spring-boot-starter = { group = "org.springframework.boot", name = "spring-boot-starter" }
@@ -59,6 +62,9 @@ querydsl-apt = { group = "com.querydsl", name = "querydsl-apt", version.ref = "q
 
 # Jackson XML (Open API XML 응답 파싱용)
 jackson-dataformat-xml = { group = "com.fasterxml.jackson.dataformat", name = "jackson-dataformat-xml" }
+
+# Swagger
+springdoc-openapi = { group = "org.springdoc", name = "springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "springBoot" }

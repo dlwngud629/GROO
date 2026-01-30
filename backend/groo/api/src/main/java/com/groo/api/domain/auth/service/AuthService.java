@@ -8,6 +8,7 @@ import com.groo.common.error.ErrorCode;
 import com.groo.common.exception.BasicException;
 import com.groo.domain.member.entity.Member;
 import com.groo.domain.member.repository.MemberRepository;
+import com.groo.domain.token.entity.RefreshToken;
 import com.groo.domain.token.service.RefreshTokenService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -63,11 +64,11 @@ public class AuthService {
         // 3. 토큰 발급
         String accessToken = jwtTokenProvider.createAccessToken(member);
 
-        // RefreshToken은 Redis에 저장 (UUID 값 반환)
+        // RefreshToken은 Redis에 저장 (Entity 반환)
         String refreshToken = refreshTokenService.createRefreshToken(
                 member.getMemberId(),
                 refreshTokenExpiration
-        );
+        ).getTokenValue();
 
         log.info("로그인 성공: memberId={}, email={}", member.getMemberId(), request.getEmail());
 
@@ -114,21 +115,14 @@ public class AuthService {
     @Transactional
     public LoginResponse refresh(String oldRefreshToken) {
         // 1. Refresh Token 회전 (기존 것 삭제 + 새 것 생성)
-        // RefreshTokenService.rotateRefreshToken 내에서 검증 및 삭제가 수행됨
-        String newRefreshToken = refreshTokenService.rotateRefreshToken(
-                oldRefreshToken, 
+        RefreshToken newRefreshTokenEntity = refreshTokenService.rotateRefreshToken(
+                oldRefreshToken,
                 refreshTokenExpiration
         );
 
         // 2. 새로운 Access Token 발급을 위한 회원 정보 조회
-        // rotateRefreshToken이 성공했다는 것은 Redis에 유효한 정보가 있었다는 뜻
-        // validate 과정에서 memberId를 가져와야 함. 
-        // 현재 RefreshTokenService.rotateRefreshToken은 newTokenValue만 반환하므로 로직 수정이 필요할 수 있음.
-        
-        // [수정된 흐름]
-        // RefreshTokenService에서 memberId를 반환받도록 하거나, 여기서 직접 수행
-        Long memberId = refreshTokenService.validateRefreshToken(oldRefreshToken).getMemberId();
-        
+        Long memberId = newRefreshTokenEntity.getMemberId();
+
         Member member = memberRepository.findById(memberId)
                 .orElseThrow(() -> new BasicException(ErrorCode.MEMBER_NOT_FOUND));
 
@@ -136,6 +130,6 @@ public class AuthService {
 
         log.info("토큰 재발급 성공: memberId={}", memberId);
 
-        return LoginResponse.of(newAccessToken, newRefreshToken);
+        return LoginResponse.of(newAccessToken, newRefreshTokenEntity.getTokenValue());
     }
 }

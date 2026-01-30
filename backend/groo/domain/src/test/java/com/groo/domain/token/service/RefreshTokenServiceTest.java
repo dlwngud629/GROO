@@ -32,12 +32,20 @@ class RefreshTokenServiceTest {
         // given
         Long memberId = 1L;
         Long expiration = 1000L;
+        RefreshToken mockToken = RefreshToken.builder()
+                .memberId(memberId)
+                .tokenValue("mock-uuid")
+                .expiration(expiration)
+                .build();
+        
+        when(refreshTokenRepository.save(any(RefreshToken.class))).thenReturn(mockToken);
 
         // when
-        String tokenValue = refreshTokenService.createRefreshToken(memberId, expiration);
+        RefreshToken result = refreshTokenService.createRefreshToken(memberId, expiration);
 
         // then
-        assertThat(tokenValue).isNotNull();
+        assertThat(result).isNotNull();
+        assertThat(result.getTokenValue()).isEqualTo("mock-uuid");
         // repository.save가 호출되었는지 검증
         verify(refreshTokenRepository, times(1)).save(any(RefreshToken.class));
     }
@@ -98,5 +106,40 @@ class RefreshTokenServiceTest {
         
         // 만료된 토큰은 삭제되어야 함
         verify(refreshTokenRepository, times(1)).deleteById(tokenValue);
+    }
+
+    @Test
+    @DisplayName("Refresh Token 회전(Rotation) 성공")
+    void rotateRefreshToken_Success() {
+        // given
+        String oldTokenValue = "old-token";
+        Long memberId = 1L;
+        Long expiration = 10000L;
+
+        RefreshToken oldToken = RefreshToken.builder()
+                .memberId(memberId)
+                .tokenValue(oldTokenValue)
+                .expiration(expiration)
+                .build();
+
+        RefreshToken newToken = RefreshToken.builder()
+                .memberId(memberId)
+                .tokenValue("new-token")
+                .expiration(expiration)
+                .build();
+
+        when(refreshTokenRepository.findById(oldTokenValue)).thenReturn(Optional.of(oldToken));
+        when(refreshTokenRepository.save(any(RefreshToken.class))).thenReturn(newToken);
+
+        // when
+        RefreshToken result = refreshTokenService.rotateRefreshToken(oldTokenValue, expiration);
+
+        // then
+        assertThat(result.getTokenValue()).isEqualTo("new-token");
+        assertThat(result.getMemberId()).isEqualTo(memberId);
+        
+        // 기존 토큰 삭제 및 새 토큰 저장이 호출되었는지 검증
+        verify(refreshTokenRepository, times(1)).deleteById(oldTokenValue);
+        verify(refreshTokenRepository, times(1)).save(any(RefreshToken.class));
     }
 }

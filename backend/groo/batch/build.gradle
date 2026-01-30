@@ -7,4 +7,5 @@ dependencies {
 
     implementation libs.spring.boot.starter.batch
 
+    testRuntimeOnly libs.h2
 }
