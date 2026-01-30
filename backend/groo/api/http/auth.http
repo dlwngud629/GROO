@@ -3,11 +3,14 @@
 @api = /api/v1/auth
 
 # 로그인 응답의 accessToken을 여기에 복사해서 사용하세요.
-@accessToken = eyJhbGciOiJIUzUxMiJ9.eyJpc3MiOiJncm9vLWFwcCIsImlhdCI6MTc2OTY2NTQ5NSwiZXhwIjoxNzY5NjY2Mzk1LCJtZW1iZXJJZCI6MSwiYWRtaW5ZbiI6ZmFsc2UsInNvY2lhbExvZ2luWW4iOmZhbHNlfQ.h_-1WR1Nyj_LxvKPrt_QaD8tMzzPQr-2h4gmT1OpxOzIyk_qPP40qjirxTW_uIRMD_f_pym3BE0hrA8goLVHAA
+@accessToken = eyJhbGciOiJIUzUxMiJ9.eyJpc3MiOiJncm9vLWFwcCIsImlhdCI6MTc2OTY3NTU5NiwiZXhwIjoxNzY5Njc2NDk2LCJtZW1iZXJJZCI6MSwiYWRtaW5ZbiI6ZmFsc2UsInNvY2lhbExvZ2luWW4iOmZhbHNlfQ.MhXgPSqY-6bRHy7g_urk2-8qoPmH_ySihDKnbsRsAYGpPwXa_jJ6iS0fPivp24sEv9kv-qbANgIKEMJfpduNzw
+
+# 관리자 로그인 응답의 accessToken을 여기에 복사해서 사용하세요.
+@adminAccessToken =
 
 # 로그인 응답의 Set-Cookie(Refresh Token)를 여기에 복사해서 사용하세요.
 # 예: refreshToken=xxxx; Path=/; HttpOnly
-@refreshToken = eyJhbGciOiJIUzUxMiJ9.eyJpc3MiOiJncm9vLWFwcCIsImlhdCI6MTc2OTY2NTQ5NSwiZXhwIjoxNzY5NjY2Mzk1LCJtZW1iZXJJZCI6MSwiYWRtaW5ZbiI6ZmFsc2UsInNvY2lhbExvZ2luWW4iOmZhbHNlfQ.h_-1WR1Nyj_LxvKPrt_QaD8tMzzPQr-2h4gmT1OpxOzIyk_qPP40qjirxTW_uIRMD_f_pym3BE0hrA8goLVHAA
+@refreshToken = 2771c3bf-ccff-4050-b68d-59e9bb149410
 
 ### 1. 로그인 (성공)
 # 가입된 회원으로 로그인 (member.http 1번 회원가입 성공 기준)
@@ -17,6 +20,17 @@ Content-Type: application/json
 
 {
   "email": "chulsu@groo.com",
+  "password": "password123!"
+}
+
+### 1-1. 관리자 로그인 (성공)
+# 기대 결과: 200 OK, "code": "SUCCESS", data.accessToken 반환
+# 주의: admin@groo.com 계정은 회원가입 후 DB에서 member.admin_yn을 'Y'로 설정해야 함
+POST {{host}}{{api}}/login
+Content-Type: application/json
+
+{
+  "email": "admin2@groo.com",
   "password": "password123!"
 }
 
@@ -31,4 +45,5 @@ Authorization: Bearer {{accessToken}}
 # 로그인 후 받은 refreshToken 쿠키를 전송해야 함
 POST {{host}}{{api}}/logout
 Content-Type: application/json
+Authorization: Bearer {{accessToken}}
 Cookie: {{refreshToken}}
