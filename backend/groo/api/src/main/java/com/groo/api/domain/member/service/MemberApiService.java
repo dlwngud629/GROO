@@ -5,7 +5,10 @@ import com.groo.api.domain.member.dto.MemberResponse;
 import com.groo.domain.member.entity.Member;
 import com.groo.domain.member.entity.MemberIdentity;
 import com.groo.domain.member.service.MemberService;
+import com.groo.common.error.ErrorCode;
+import com.groo.common.exception.BasicException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,12 +19,23 @@ public class MemberApiService {
 
     private final MemberService memberService;
     private final PasswordEncoder passwordEncoder;
+    private final StringRedisTemplate redisTemplate;
+
+    private static final String VERIFIED_PREFIX = "EMAIL_VERIFIED:";
 
     /**
      * 회원 가입 API 로직
      */
     @Transactional
     public Long register(MemberCreateRequest request) {
+        // 0. 이메일 인증 여부 확인
+        String verifiedKey = VERIFIED_PREFIX + request.getEmail();
+        String isVerified = redisTemplate.opsForValue().get(verifiedKey);
+
+        if (isVerified == null || !isVerified.equals("VERIFIED")) {
+            throw new BasicException(ErrorCode.EMAIL_NOT_VERIFIED);
+        }
+
         // 1. DTO -> Member Entity 변환
         Member member = Member.builder()
                 .nickname(request.getNickname())
@@ -41,7 +55,12 @@ public class MemberApiService {
                 .build();
 
         // 3. 도메인 서비스 호출
-        return memberService.join(member, identity);
+        Long memberId = memberService.join(member, identity);
+
+        // 4. 가입 성공 시 인증 상태 데이터 삭제 (Cleanup)
+        redisTemplate.delete(verifiedKey);
+
+        return memberId;
     }
 
     /**
