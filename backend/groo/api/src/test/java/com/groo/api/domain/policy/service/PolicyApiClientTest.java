@@ -2,7 +2,8 @@ package com.groo.api.domain.policy.service;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.dataformat.xml.XmlMapper;
-import com.groo.api.domain.policy.dto.open_api.WelfareResponse;
+import com.groo.domain.policy.infra.dto.open_api.WelfareResponse;
+import com.groo.domain.policy.infra.PolicyApiClient;
 import com.groo.domain.policy.entity.Policy;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

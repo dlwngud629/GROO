@@ -1,0 +1,137 @@
+package com.groo.domain.policy.infra;
+
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.dataformat.xml.XmlMapper;
+import com.groo.domain.policy.infra.dto.open_api.WelfareItem;
+import com.groo.domain.policy.infra.dto.open_api.WelfareResponse;
+import com.groo.domain.policy.infra.config.OpenApiProperties;
+import com.groo.domain.policy.entity.Policy;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.util.UriComponentsBuilder;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
+/**
+ * [Open API 클라이언트] 사회보장정보원 복지서비스정보 API 호출
+ *
+ * 타겟 API: 사회보장정보원_복지서비스정보 (JSON 요청이나 실제 응답은 XML)
+ * 엔드포인트: /LcgvWelfarelist (지자체 복지서비스 목록 조회)
+ *
+ * 필터링 파라미터:
+ * - lifeArray: 001(영유아), 002(아동), 007(임신·출산)
+ */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class PolicyApiClient {
+
+    @Qualifier("bokjiroWebClient")
+    private final WebClient bokjiroWebClient;
+
+    private final OpenApiProperties openApiProperties;
+
+    // [생애주기 코드] 영유아, 아동, 임신·출산
+    private static final String LIFE_ARRAY_CODES = "001,002,007";
+
+    // 페이지당 조회 건수
+    private static final int PAGE_SIZE = 100;
+
+    /**
+     * [API 호출] 복지서비스 목록 조회
+     * lifeArray 파라미터로 영유아/아동/임신출산 관련 정책만 필터링
+     *
+     * @param pageNo 페이지 번호 (1부터 시작)
+     * @return 정책 목록 (Policy 엔티티 리스트)
+     */
+    public List<Policy> fetchPolicies(int pageNo) {
+        try {
+            // [API 호출] URL 구성
+            String uri = UriComponentsBuilder.fromPath("/LcgvWelfarelist")
+                    .queryParam("serviceKey", openApiProperties.getBokjiro().getServiceKey())
+                    .queryParam("pageNo", String.valueOf(pageNo))
+                    .queryParam("numOfRows", String.valueOf(PAGE_SIZE))
+                    .queryParam("lifeArray", LIFE_ARRAY_CODES)
+                    .queryParam("type", "json") // API가 무시하고 XML을 주지만 명시적으로 유지
+                    .build()
+                    .toUriString();
+
+            log.info("[정책 API 호출] 페이지: {}, 필터: lifeArray={}", pageNo, LIFE_ARRAY_CODES);
+
+            // [API 호출] XML 문자열로 수신 (WebClient 디코딩 문제 회피)
+            String xmlResponse = bokjiroWebClient.get()
+                    .uri(uri)
+                    .retrieve()
+                    .bodyToMono(String.class)
+                    .block();
+
+            if (xmlResponse == null || xmlResponse.isBlank()) {
+                log.warn("[정책 API] 응답 본문이 비어있습니다.");
+                return new ArrayList<>();
+            }
+
+            // 디버깅용: 응답 앞부분 출력
+            log.debug("[정책 API 응답] {}", xmlResponse.substring(0, Math.min(xmlResponse.length(), 200)));
+
+            // [수동 파싱] String -> WelfareResponse
+            XmlMapper xmlMapper = new XmlMapper();
+            xmlMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+
+            WelfareResponse response = xmlMapper.readValue(xmlResponse, WelfareResponse.class);
+
+            if (response == null) {
+                log.warn("[정책 API] 응답 파싱 실패 (Response is null)");
+                return new ArrayList<>();
+            }
+
+            // [변환] DTO -> Entity
+            List<Policy> results = response.getItems().stream()
+                    .map(WelfareItem::toEntity)
+                    .filter(policy -> policy != null)
+                    .collect(Collectors.toList());
+
+            log.info("[정책 API 완료] 페이지: {}, 수집된 건수: {}", pageNo, results.size());
+            return results;
+
+        } catch (Exception e) {
+            log.error("[정책 API 오류] 페이지 {} 조회 실패: {}", pageNo, e.getMessage(), e);
+            return new ArrayList<>();
+        }
+    }
+
+    /**
+     * [전체 조회] 모든 페이지의 정책 데이터 수집
+     * 더 이상 데이터가 없을 때까지 반복 호출
+     */
+    public List<Policy> fetchAllPolicies() {
+        List<Policy> allPolicies = new ArrayList<>();
+        int pageNo = 1;
+        int maxPages = 50; // 안전장치: 최대 50페이지 (5000건)
+
+        while (pageNo <= maxPages) {
+            List<Policy> policies = fetchPolicies(pageNo);
+
+            if (policies.isEmpty()) {
+                log.info("[정책 API 완료] 총 {}건 수집 ({}페이지까지)", allPolicies.size(), pageNo - 1);
+                break;
+            }
+
+            allPolicies.addAll(policies);
+            log.debug("[정책 API 진행] 페이지 {}: {}건 추가", pageNo, policies.size());
+
+            if (policies.size() < PAGE_SIZE) {
+                log.info("[정책 API 완료] 총 {}건 수집 (마지막 페이지: {})", allPolicies.size(), pageNo);
+                break;
+            }
+
+            pageNo++;
+        }
+
+        return allPolicies;
+    }
+}
