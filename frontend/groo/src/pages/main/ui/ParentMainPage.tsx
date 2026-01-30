@@ -340,7 +340,7 @@ const styles = {
     backgroundColor: "#FFFFFF",
     height: "100%",
     overflow: "hidden",
-    padding: "20px",
+    padding: "0 20px",
     paddingBottom: "0",
     fontFamily: "'NanumSquareNeo', sans-serif",
     width: "100%",
@@ -356,7 +356,7 @@ const styles = {
     alignItems: "center",
     justifyContent: "space-between",
     marginTop: "10px",
-    marginBottom: "10px", // 여백 줄임 20 -> 10
+    marginBottom: "40px",
     height: "50px",
     position: "relative" as const,
     flexShrink: 0,
