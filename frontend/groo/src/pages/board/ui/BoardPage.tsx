@@ -407,7 +407,7 @@ const styles = {
     fontSize: "18px",
     fontWeight: "bold" as const,
     marginBottom: "8px",
-    color: "#50483D",
+    color: "#000000",
   },
   postMeta: {
     fontSize: "14px",

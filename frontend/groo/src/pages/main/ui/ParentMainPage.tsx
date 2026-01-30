@@ -250,61 +250,6 @@ const ParentMainPage = () => {
         </div>
       </div>
 
-      {/* 캐릭터 영역 (자연 테마 적용) */}
-      <div style={styles.characterSection}>
-        {/* 날씨 요소 */}
-        <Sun size={32} color="#FFD700" fill="#FFD700" style={styles.sunIcon} />
-        <Cloud
-          size={48}
-          color="#FFFFFF"
-          fill="#FFFFFF"
-          style={styles.cloudIcon}
-        />
-
-        {/* 뒤에 돌아가는 반원 (지구) */}
-        <motion.div
-          style={styles.rotatingEarth}
-          animate={{ rotate: 360 }}
-          transition={{ duration: 60, repeat: Infinity, ease: "linear" }}
-        >
-          {/* 지구 표면 장식 (회전 효과를 확인하기 위함) */}
-          <div style={styles.earthPattern1} />
-          <div style={styles.earthPattern2} />
-          <div style={styles.earthPattern3} />
-        </motion.div>
-
-        {/* 캐릭터 (지구 위에 배치 + 걷는 애니메이션) */}
-        <div style={styles.characterOverlay}>
-          <div style={styles.characterWrapper}>
-            {/* 말풍선 */}
-            <div style={styles.speechBubble}>
-              <p style={styles.speechText}>
-                우리 아이와 함께 따뜻한 하루 보내세요!
-              </p>
-              <div style={styles.speechTail}></div>
-            </div>
-
-            <motion.div
-              animate={{
-                y: [0, -5, 0],
-                rotate: [-1, 1, -1],
-              }}
-              transition={{
-                duration: 1.5,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-            >
-              <img
-                src={selectedChild.avatarUrl || defaultBabyImg}
-                alt={selectedChild.nickname}
-                style={styles.characterImage}
-              />
-            </motion.div>
-          </div>
-        </div>
-      </div>
-
       {/* 데일리 리포트 버튼 */}
       <div style={styles.reportButtonWrapper}>
         <button
@@ -344,8 +289,8 @@ const styles = {
     paddingBottom: "0",
     fontFamily: "'NanumSquareNeo', sans-serif",
     width: "100%",
-    maxWidth: "450px",
-    margin: "0 auto",
+    maxWidth: "450px", // 최대 너비 고정
+    margin: "0 auto", // 중앙 정렬
     position: "relative" as const,
     boxSizing: "border-box" as const,
     display: "flex",
@@ -365,17 +310,16 @@ const styles = {
     display: "flex",
     flexDirection: "column" as const,
     alignItems: "center",
-    justifyContent: "center",
+    justifyContent: "center", // 중앙 정렬 추가
     cursor: "pointer",
     gap: "2px",
-    height: "100%",
-    zIndex: 10,
+    height: "100%", // 부모 높이에 맞춤
   },
   modeSwitchText: {
     fontSize: "10px",
     fontWeight: "bold",
     color: "#5D5A54",
-    lineHeight: "1",
+    lineHeight: "1", // 텍스트 높이 정밀 조정
   },
   logoImg: {
     height: "35px",
@@ -389,7 +333,7 @@ const styles = {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    height: "100%",
+    height: "100%", // 부모 높이에 맞춤
     cursor: "pointer",
   },
   profileCircle: {
@@ -438,7 +382,7 @@ const styles = {
   dateDay: {
     fontSize: "24px",
     fontWeight: "bold",
-    color: "#50483D",
+    color: "#333",
   },
   dropdownContainer: {
     position: "relative" as const,
@@ -460,7 +404,7 @@ const styles = {
   },
   dropdownIcon: {
     fontSize: "14px",
-    color: "#50483D",
+    color: "#4A4A4A",
   },
   dropdownMenu: {
     position: "absolute" as const,
@@ -469,7 +413,7 @@ const styles = {
     width: "100%",
     backgroundColor: "#FFFFFF",
     borderRadius: "10px",
-    boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+    boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
     zIndex: 100,
     marginTop: "5px",
     overflow: "hidden",
@@ -483,10 +427,6 @@ const styles = {
     transition: "background-color 0.2s",
   },
   characterSection: {
-    position: "relative" as const,
-    width: "100%",
-    height: "320px", // 영역 높이 확보
-    marginBottom: "0px",
     display: "flex",
     justifyContent: "center",
     alignItems: "center",
@@ -507,83 +447,12 @@ const styles = {
     borderRadius: "50%",
     display: "flex",
     alignItems: "center",
-    justifyContent: "flex-end", // 하단 정렬
+    justifyContent: "center",
   },
   pandaPlaceholder: {
     fontSize: "150px", // 폰트 사이즈도 반응형이면 좋겠지만 일단 줄임
   },
-  earthPattern1: {
-    position: "absolute" as const,
-    top: "10%",
-    left: "20%",
-    width: "40px",
-    height: "40px",
-    borderRadius: "50%",
-    backgroundColor: "rgba(81, 168, 107, 0.1)",
-  },
-  earthPattern2: {
-    position: "absolute" as const,
-    top: "15%",
-    right: "30%",
-    width: "60px",
-    height: "60px",
-    borderRadius: "50%",
-    backgroundColor: "rgba(38, 76, 36, 0.06)",
-  },
-  earthPattern3: {
-    position: "absolute" as const,
-    bottom: "20%",
-    left: "40%",
-    width: "30px",
-    height: "30px",
-    borderRadius: "50%",
-    backgroundColor: "rgba(71, 109, 51, 0.1)",
-  },
-  speechBubble: {
-    backgroundColor: "#FFFFFF",
-    padding: "8px 16px",
-    borderRadius: "16px",
-    boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
-    zIndex: 10,
-    maxWidth: "200px",
-    marginBottom: "30px", // 이미지 위쪽 여백 늘림
-    position: "relative" as const, // Flex Flow 내 배치
-  },
-  speechText: {
-    fontSize: "13px",
-    fontWeight: "bold",
-    color: "#6D9886",
-    margin: 0,
-    textAlign: "center" as const,
-  },
-  speechTail: {
-    position: "absolute" as const,
-    bottom: "-6px",
-    left: "50%",
-    transform: "translateX(-50%)",
-    width: "0",
-    height: "0",
-    borderLeft: "6px solid transparent",
-    borderRight: "6px solid transparent",
-    borderTop: "6px solid #FFFFFF",
-  },
-  sunIcon: {
-    position: "absolute" as const,
-    top: "10px",
-    left: "30px",
-    opacity: 0.9,
-  },
-  cloudIcon: {
-    position: "absolute" as const,
-    top: "20px",
-    right: "40px",
-    opacity: 0.8,
-  },
-  characterOverlay: {
-    position: "absolute" as const,
-    bottom: "20px", // 지구 바로 위로 배치되도록 조정
-    width: "100%",
-    height: "150px",
+  ageInfoWrapper: {
     display: "flex",
     justifyContent: "flex-end",
     marginTop: "-6px",
@@ -592,27 +461,26 @@ const styles = {
     flexShrink: 0,
   },
   ageBadge: {
-    backgroundColor: "#50483D30",
-    borderRadius: "15px", // Rounded clearer
-    padding: "6px 12px",
+    backgroundColor: "#D9D9D9",
+    borderRadius: "4px 20px 20px 20px",
+    padding: "10px 20px",
     display: "flex",
     alignItems: "baseline",
     gap: "4px",
-    // boxShadow removed for cleaner look next to name
-    // boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+    boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
   },
   ageLabel: {
-    fontSize: "12px",
-    color: "#666",
-  },
-  ageValue: {
     fontSize: "16px",
-    fontWeight: "bold",
     color: "#4A4A4A",
   },
+  ageValue: {
+    fontSize: "24px",
+    fontWeight: "bold",
+    color: "#000",
+  },
   ageUnit: {
-    fontSize: "12px",
-    color: "#666",
+    fontSize: "16px",
+    color: "#4A4A4A",
   },
   reportButtonWrapper: {
     display: "flex",
@@ -622,7 +490,7 @@ const styles = {
     paddingBottom: "0px",
   },
   reportButton: {
-    backgroundColor: "#50483D99",
+    backgroundColor: "#7A766F",
     color: "#FFFFFF",
     border: "none",
     borderRadius: "40px",
