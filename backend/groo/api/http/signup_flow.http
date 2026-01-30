@@ -1,0 +1,48 @@
+### 1. 이메일 중복 확인
+GET http://localhost:8080/api/v1/members/check-email?email=testuser@example.com
+
+### 2. 이메일 인증 코드 발송
+# 이메일 전송은 비동기로 처리됩니다. 서버 로그를 확인하여 발송된 코드를 찾으세요.
+POST http://localhost:8080/api/v1/auth/email/send
+Content-Type: application/json
+
+{
+  "email": "testuser@example.com"
+}
+
+### 3. 이메일 인증 코드 검증
+# 서버 로그에서 확인한 6자리 코드를 입력하세요.
+POST http://localhost:8080/api/v1/auth/email/verify
+Content-Type: application/json
+
+{
+  "email": "testuser@example.com",
+  "code": "123456"
+}
+
+### 4. 닉네임 중복 확인
+GET http://localhost:8080/api/v1/members/check-nickname?nickname=테스트유저
+
+### 5. 회원가입
+# 이메일 인증이 완료되어야(VERIFIED 상태) 성공합니다.
+POST http://localhost:8080/api/v1/members
+Content-Type: application/json
+
+{
+  "email": "testuser@example.com",
+  "password": "password123!",
+  "nickname": "테스트유저",
+  "birthDate": "1995-01-01",
+  "gender": "M",
+  "region": "서울",
+  "city": "강남구"
+}
+
+### 6. 로그인 (가입 확인)
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "testuser@example.com",
+  "password": "password123!"
+}
