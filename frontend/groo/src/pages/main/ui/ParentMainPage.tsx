@@ -79,6 +79,7 @@ const ParentMainPage = () => {
         </div>
         <img src="/Logo_groo.png" alt="Groo" style={styles.logoImg} />
         <div style={styles.profileWrapper} onClick={() => navigate("/profile")}>
+          <span style={styles.mileageText}>2000 M</span>
           <div style={styles.profileCircle}>
             <svg
               width="24"
@@ -95,12 +96,6 @@ const ParentMainPage = () => {
             </svg>
           </div>
         </div>
-      </div>
-
-      {/* 마일리지 카드 */}
-      <div style={styles.mileageCard}>
-        <span style={styles.mileageLabel}>마일리지</span>
-        <span style={styles.mileageValue}>2000 M</span>
       </div>
 
       {/* 아이 선택 및 날짜 영역 */}
@@ -229,6 +224,7 @@ const styles = {
     marginTop: "10px",
     marginBottom: "40px",
     height: "50px", // 헤더 전체 높이 고정
+    position: "relative" as const,
   },
   modeSwitchBtn: {
     display: "flex",
@@ -249,6 +245,9 @@ const styles = {
     height: "35px",
     objectFit: "contain" as const,
     display: "block",
+    position: "absolute" as const,
+    left: "50%",
+    transform: "translateX(-50%)",
   },
   profileWrapper: {
     display: "flex",
@@ -267,24 +266,11 @@ const styles = {
     justifyContent: "center",
     fontSize: "20px",
   },
-  mileageCard: {
-    backgroundColor: "#EFEFEF",
-    borderRadius: "15px",
-    padding: "15px 25px",
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: "40px",
-  },
-  mileageLabel: {
-    fontSize: "18px",
-    color: "#4A4A4A",
-    fontWeight: "500",
-  },
-  mileageValue: {
-    fontSize: "20px",
+  mileageText: {
+    fontSize: "14px",
     fontWeight: "bold",
     color: "#A5B68D",
+    marginRight: "8px",
   },
   childSelectorSection: {
     display: "flex",
