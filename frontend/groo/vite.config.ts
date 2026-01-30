@@ -29,10 +29,22 @@ export default defineConfig({
     }),
   ],
   server: {
+    host: true,
+    allowedHosts: true,
     proxy: {
       "/api": {
         target: "http://localhost:8080",
         changeOrigin: true,
+      },
+      "/ai": {
+        target: "http://localhost:8081",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/ai/, ""),
+      },
+      "/ws": {
+        target: "http://localhost:8081",
+        changeOrigin: true,
+        ws: true,
       },
     },
   },
