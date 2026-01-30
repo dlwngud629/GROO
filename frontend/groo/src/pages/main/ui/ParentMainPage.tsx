@@ -1,32 +1,53 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-
-// API 명세서에 맞춘 아이 데이터 타입 정의
-interface ChildData {
-  childId: number;
-  nickname: string;
-  age: number;
-  avatarUrl: string | null;
-}
+import { childApi, type ChildData } from "../../../shared/api/child";
+import { memberApi } from "../../../shared/api/member";
+import { useAuthStore } from "../../../entities/user/model/store";
 
 const ParentMainPage = () => {
   const navigate = useNavigate();
-  // 명세서 예시 데이터 기반 샘플 데이터
-  const children: ChildData[] = [
-    {
-      childId: 3,
-      nickname: "첫째",
-      age: 4,
-      avatarUrl: "https://example.com/avatar1.png",
-    },
-    { childId: 4, nickname: "둘째", age: 2, avatarUrl: null },
-    { childId: 5, nickname: "셋째", age: 5, avatarUrl: null },
-  ];
+  const { user, setUser } = useAuthStore();
 
-  // 현재 선택된 아이 상태
-  const [selectedChild, setSelectedChild] = useState<ChildData>(children[0]);
-  // 드롭다운 열림 상태 (백엔드 연동 시 사용 예정)
+  const [children, setChildren] = useState<ChildData[]>([]);
+  const [selectedChild, setSelectedChild] = useState<ChildData | null>(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        // 아이 목록 조회
+        const childRes = await childApi.getChildren();
+        if (childRes.code === "SUCCESS") {
+          setChildren(childRes.data);
+          if (childRes.data.length > 0) {
+            setSelectedChild(childRes.data[0]);
+          }
+        }
+
+        // 내 정보 조회
+        const memberRes = await memberApi.getMe();
+        if (memberRes.code === "SUCCESS") {
+          setUser(memberRes.data);
+        }
+      } catch (error) {
+        console.error("Failed to fetch data", error);
+        // 토큰 만료 등의 에러 처리는 api interceptor에서 수행됨
+      }
+    };
+    fetchData();
+  }, [setUser]);
+
+  // 나이 계산 함수
+  const calculateAge = (birthDate: string) => {
+    const birth = new Date(birthDate);
+    const today = new Date();
+    let age = today.getFullYear() - birth.getFullYear();
+    const m = today.getMonth() - birth.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
+      age--;
+    }
+    return age;
+  };
 
   // 오늘 날짜 정보 가져오기
   const today = new Date();
@@ -79,21 +100,36 @@ const ParentMainPage = () => {
         </div>
         <img src="/Logo_groo.png" alt="Groo" style={styles.logoImg} />
         <div style={styles.profileWrapper} onClick={() => navigate("/profile")}>
-          <span style={styles.mileageText}>2000 M</span>
+          <span style={styles.mileageText}>
+            {user?.mileage != null ? user.mileage : 0} M
+          </span>
           <div style={styles.profileCircle}>
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#5D5A54"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-              <circle cx="12" cy="7" r="4"></circle>
-            </svg>
+            {user?.profileImageUrl ? (
+              <img
+                src={user.profileImageUrl}
+                alt="Profile"
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  borderRadius: "50%",
+                  objectFit: "cover",
+                }}
+              />
+            ) : (
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#5D5A54"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            )}
           </div>
         </div>
       </div>
@@ -110,7 +146,9 @@ const ParentMainPage = () => {
             style={styles.childNameWrapper}
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
           >
-            <span style={styles.childName}>{selectedChild.nickname}</span>
+            <span style={styles.childName}>
+              {selectedChild ? selectedChild.nickname : "아이 선택"}
+            </span>
             <span style={styles.dropdownIcon}>
               <svg
                 width="16"
@@ -149,7 +187,7 @@ const ParentMainPage = () => {
       {/* 캐릭터 영역 */}
       <div style={styles.characterSection}>
         <div style={styles.characterCard}>
-          {selectedChild.avatarUrl ? (
+          {selectedChild?.avatarUrl ? (
             <img
               src={selectedChild.avatarUrl}
               alt={selectedChild.nickname}
@@ -170,7 +208,9 @@ const ParentMainPage = () => {
       <div style={styles.ageInfoWrapper}>
         <div style={styles.ageBadge}>
           <span style={styles.ageLabel}>만</span>
-          <span style={styles.ageValue}>{selectedChild.age}</span>
+          <span style={styles.ageValue}>
+            {selectedChild ? calculateAge(selectedChild.birthDate) : "-"}
+          </span>
           <span style={styles.ageUnit}>세</span>
         </div>
       </div>

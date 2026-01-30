@@ -45,4 +45,24 @@ export const memberApi = {
     const response = await api.post("/members/signup/kakao", signupData);
     return response.data;
   },
+
+  /** [내 정보 조회] GET /api/v1/members/me */
+  getMe: async (): Promise<ApiResponse<any>> => {
+    const response = await api.get("/members/me");
+    return response.data;
+  },
+
+  /** [내 정보 수정] PATCH /api/v1/members/me */
+  updateMe: async (
+    data: Partial<SignupRequest>,
+  ): Promise<ApiResponse<null>> => {
+    const response = await api.patch("/members/me", data);
+    return response.data;
+  },
+
+  /** [회원 탈퇴] DELETE /api/v1/members/me */
+  withdraw: async (password?: string): Promise<ApiResponse<null>> => {
+    const response = await api.delete("/members/me", { data: { password } });
+    return response.data;
+  },
 };
