@@ -167,7 +167,7 @@ const styles = {
   container: {
     backgroundColor: "#FFFFFF",
     minHeight: "100vh",
-    padding: "20px",
+    padding: "0 20px",
     fontFamily: "'NanumSquareNeo', sans-serif",
     width: "100%",
     maxWidth: "450px",
@@ -180,6 +180,7 @@ const styles = {
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
+    marginTop: "10px",
     marginBottom: "40px",
     height: "50px",
     position: "relative" as const,
@@ -191,15 +192,16 @@ const styles = {
     justifyContent: "center",
     cursor: "pointer",
     gap: "2px",
-    zIndex: 10,
+    height: "100%",
   },
   modeSwitchText: {
     fontSize: "10px",
     fontWeight: "bold",
     color: "#5D5A54",
+    lineHeight: "1",
   },
   logoImg: {
-    height: "28px", // 디자인에 맞춰 조정
+    height: "35px",
     objectFit: "contain" as const,
     position: "absolute" as const,
     left: "50%",
@@ -208,23 +210,25 @@ const styles = {
   profileWrapper: {
     display: "flex",
     alignItems: "center",
-    gap: "8px",
-    zIndex: 10,
+    justifyContent: "center",
+    height: "100%",
+    cursor: "pointer",
   },
   mileageText: {
     fontSize: "14px",
     fontWeight: "bold",
-    color: "#4A4A4A", // 혹은 #A5B68D
+    color: "#A5B68D",
+    marginRight: "8px",
   },
   profileCircle: {
-    width: "32px",
-    height: "32px",
+    width: "35px",
+    height: "35px",
     borderRadius: "50%",
     backgroundColor: "#E0E0E0",
-    display: "flex", // user image 없을 때 svg 중앙 정렬용
+    display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    overflow: "hidden",
+    fontSize: "20px",
   },
   content: {
     flex: 1,

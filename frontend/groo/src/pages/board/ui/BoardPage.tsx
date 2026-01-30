@@ -330,11 +330,15 @@ const styles = {
     marginBottom: "40px",
     height: "50px",
     padding: "0 20px",
+    position: "relative" as const,
   },
   logoImg: {
     height: "35px",
     objectFit: "contain" as const,
     display: "block",
+    position: "absolute" as const,
+    left: "50%",
+    transform: "translateX(-50%)",
   },
   boardTabSection: {
     display: "flex",
