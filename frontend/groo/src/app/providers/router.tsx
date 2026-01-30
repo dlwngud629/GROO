@@ -8,6 +8,11 @@ import ChildrenMainPage from "../../pages/main/ui/ChildrenMainPage";
 import ParentMainPage from "../../pages/main/ui/ParentMainPage";
 import SignupPage_1 from "../../pages/signup/ui/SignupPage_1";
 import SignupPage_2 from "../../pages/signup/ui/SignupPage_2";
+import SignupPage_3 from "../../pages/signup/ui/SignupPage_3";
+import SignupPage_4 from "../../pages/signup/ui/SignupPage_4";
+import SignupPage_5 from "../../pages/signup/ui/SignupPage_5";
+import SignupPage_6 from "../../pages/signup/ui/SignupPage_6";
+import SignupPage_finish from "../../pages/signup/ui/SignupPage_finish";
 import ProfileEditPage from "../../pages/profile/ui/ProfileEditPage";
 import DailyReportPage from "../../pages/report/ui/DailyReportPage";
 import MonthlyReportPage from "../../pages/report/ui/MonthlyReportPage";
@@ -92,5 +97,25 @@ export const router = createBrowserRouter([
   {
     path: "/signup/2",
     element: <SignupPage_2 />,
+  },
+  {
+    path: "/signup/3",
+    element: <SignupPage_3 />,
+  },
+  {
+    path: "/signup/4",
+    element: <SignupPage_4 />,
+  },
+  {
+    path: "/signup/5",
+    element: <SignupPage_5 />,
+  },
+  {
+    path: "/signup/6",
+    element: <SignupPage_6 />,
+  },
+  {
+    path: "/signup/finish",
+    element: <SignupPage_finish />,
   },
 ]);
