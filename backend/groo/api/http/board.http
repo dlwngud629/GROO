@@ -1,0 +1,164 @@
+### [변수 설정]
+@host = http://localhost:8080
+
+# 일반 사용자 accessToken (로그인 응답에서 복사)
+@accessToken = eyJhbGciOiJIUzUxMiJ9.eyJpc3MiOiJncm9vLWFwcCIsImlhdCI6MTc2OTY3MTM1NSwiZXhwIjoxNzY5NjcyMjU1LCJtZW1iZXJJZCI6MSwiYWRtaW5ZbiI6ZmFsc2UsInNvY2lhbExvZ2luWW4iOmZhbHNlfQ.0kjz36DdZk0o7WFUpDUlVFfPTUZ6NdFlR8foEq0zWEsR3sQYXUeW4Qql8StSb4jdeXdOm3HhqtAOeDKUKK4h4Q
+
+# 관리자 accessToken (ADMIN 권한 계정으로 로그인 후 복사)
+@adminAccessToken = eyJhbGciOiJIUzUxMiJ9.eyJpc3MiOiJncm9vLWFwcCIsImlhdCI6MTc2OTY3MTE2OSwiZXhwIjoxNzY5NjcyMDY5LCJtZW1iZXJJZCI6MSwiYWRtaW5ZbiI6ZmFsc2UsInNvY2lhbExvZ2luWW4iOmZhbHNlfQ.tRYx1j5iGYqKh6wBhj7D1-cOGS7mD0HWEDao01AQxXrzl4Cg843Z3Ti1D-WmMs1VWPLuX9GW9-gEjN17ZIRwug
+
+# 테스트용 식별자 (필요 시 수정)
+@boardId = 1
+@postId = 120
+@postCommentId = 7
+
+### 01. 게시판 등록 (관리자)
+# [POST] /api/v1/admin/boards
+# 기대 결과: 201 Created
+POST {{host}}/api/v1/admin/boards
+Content-Type: application/json
+Authorization: Bearer {{adminAccessToken}}
+
+{
+  "boardName": "테스트",
+  "sortOrder": 1,
+  "useYn": "Y"
+}
+
+### 02. 게시판 수정 (관리자)
+# [PATCH] /api/v1/admin/boards/{boardId}
+# 기대 결과: 200 OK
+PATCH {{host}}/api/v1/admin/boards/{{boardId}}
+Content-Type: application/json
+Authorization: Bearer {{adminAccessToken}}
+
+{
+  "boardName": "자유게시판",
+  "sortOrder": 2,
+  "useYn": "Y"
+}
+
+### 03. 게시판 삭제 (관리자)
+# [DELETE] /api/v1/admin/boards/{boardId}
+# 기대 결과: 204 No Content
+DELETE {{host}}/api/v1/admin/boards/{{boardId}}
+Content-Type: application/json
+Authorization: Bearer {{adminAccessToken}}
+
+### 04. 게시글 이력조회
+# [GET] /api/v1/posts/{postId}/histories
+# 기대 결과: 200 OK
+GET {{host}}/api/v1/posts/{{postId}}/histories
+Content-Type: application/json
+
+### 05. 세션 통계조회 (관리자)
+# [GET] /api/v1/admin/chat-sessions/stats?date=YYYY-MM-DD
+# 기대 결과: 200 OK
+GET {{host}}/api/v1/admin/chat-sessions/stats?date=2026-12-25
+Content-Type: application/json
+Authorization: Bearer {{adminAccessToken}}
+
+### 06. 게시판 목록조회
+# [GET] /api/v1/boards
+# 기대 결과: 200 OK
+GET {{host}}/api/v1/boards
+Content-Type: application/json
+
+### 07. 게시글 목록조회
+# [GET] /api/v1/boards/{boardId}/posts?cursor=&size=
+# 기대 결과: 200 OK
+GET {{host}}/api/v1/boards/{{boardId}}/posts?cursor=&size=20
+Content-Type: application/json
+
+### 08. 게시글 상세조회
+# [GET] /api/v1/posts/{postId}
+# 기대 결과: 200 OK
+GET {{host}}/api/v1/posts/{{postId}}
+Content-Type: application/json
+
+### 09. 게시글 작성 (로그인 필요)
+# [POST] /api/v1/boards/{boardId}/posts
+# 기대 결과: 201 Created
+POST {{host}}/api/v1/boards/{{boardId}}/posts
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "title": "첫 글",
+  "content": "본문 내용"
+}
+
+### 10. 게시글 수정 (로그인 필요)
+# [POST] /api/v1/posts/{postId}/histories
+# 기대 결과: 201 Created
+POST {{host}}/api/v1/posts/{{postId}}/histories
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "title": "수정된 제목",
+  "content": "수정된 본문"
+}
+
+### 11. 게시글 삭제 (로그인 필요)
+# [DELETE] /api/v1/posts/{postId}
+# 기대 결과: 204 No Content
+DELETE {{host}}/api/v1/posts/{{postId}}
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+### 12. 댓글 목록조회
+# [GET] /api/v1/posts/{postId}/comments
+# 기대 결과: 200 OK
+GET {{host}}/api/v1/posts/{{postId}}/comments
+Content-Type: application/json
+
+### 13. 댓글 작성 (로그인 필요)
+# [POST] /api/v1/posts/{postId}/comments
+# 기대 결과: 201 Created
+POST {{host}}/api/v1/posts/{{postId}}/comments
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "commentContent": "댓글 내용"
+}
+
+### 14. 댓글 삭제 (로그인 필요)
+# [DELETE] /api/v1/posts/{postId}/comments/{postCommentId}
+# 기대 결과: 204 No Content
+DELETE {{host}}/api/v1/posts/{{postId}}/comments/{{postCommentId}}
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+### 15. 댓글 수정 (로그인 필요)
+# [PATCH] /api/v1/posts/{postId}/comments/{postCommentId}
+# 기대 결과: 200 OK
+PATCH {{host}}/api/v1/posts/{{postId}}/comments/{{postCommentId}}
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "commentContent": "수정된 댓글"
+}
+
+### 16. 추천 등록 (로그인 필요)
+# [POST] /api/v1/posts/{postId}/recommendations
+# 기대 결과: 201 Created
+POST {{host}}/api/v1/posts/{{postId}}/recommendations
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+### 17. 추천 취소 (로그인 필요)
+# [DELETE] /api/v1/posts/{postId}/recommendations
+# 기대 결과: 204 No Content
+DELETE {{host}}/api/v1/posts/{{postId}}/recommendations
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+### 18. 추천 여부조회 (로그인 필요)
+# [GET] /api/v1/posts/{postId}/recommendations/me
+# 기대 결과: 200 OK
+GET {{host}}/api/v1/posts/{{postId}}/recommendations/me
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
