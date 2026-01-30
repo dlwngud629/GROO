@@ -71,4 +71,36 @@ public class MemberService {
         return memberRepository.findById(memberId)
                 .orElseThrow(() -> new BasicException(ErrorCode.MEMBER_NOT_FOUND));
     }
+
+    /**
+     * 마일리지 추가
+     */
+    @Transactional
+    public Long addMileage(Long memberId, Long amount) {
+        validateMileageAmount(amount);
+        Member member = findMember(memberId);
+        member.increaseMileage(amount);
+        return member.getMileage();
+    }
+
+    /**
+     * 마일리지 차감
+     */
+    @Transactional
+    public Long deductMileage(Long memberId, Long amount) {
+        validateMileageAmount(amount);
+        Member member = findMember(memberId);
+        long currentMileage = member.getMileage() != null ? member.getMileage() : 0L;
+        if (currentMileage < amount) {
+            throw new BasicException(ErrorCode.INVALID_INPUT_VALUE);
+        }
+        member.decreaseMileage(amount);
+        return member.getMileage();
+    }
+
+    private void validateMileageAmount(Long amount) {
+        if (amount == null || amount <= 0) {
+            throw new BasicException(ErrorCode.INVALID_INPUT_VALUE);
+        }
+    }
 }
