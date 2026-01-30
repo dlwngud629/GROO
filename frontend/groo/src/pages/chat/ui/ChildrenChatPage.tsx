@@ -163,7 +163,7 @@ const styles = {
     zIndex: 10, // 다른 요소 위에 표시
   },
   title: {
-    fontSize: "36px", // 크기 축소하여 이미지 공간 확보
+    fontSize: "30px",
     fontWeight: "bold",
     color: "#A5B68D",
     marginTop: "5px",
