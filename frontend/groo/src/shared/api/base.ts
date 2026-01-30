@@ -10,6 +10,7 @@ export const api = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
+  withCredentials: true, // 쿠키 교환 필수 (Refresh Token)
 });
 
 /**
@@ -45,27 +46,20 @@ api.interceptors.response.use(
     // 401 에러이고, 아직 재시도하지 않은 경우
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
-      const refreshToken = localStorage.getItem("refreshToken");
-
-      if (!refreshToken) {
-        // 리프레시 토큰이 없으면 로그아웃 처리
-        useAuthStore.getState().logout();
-        return Promise.reject(error);
-      }
 
       try {
-        // 토큰 재발급 요청 (순수 axios 사용)
-        const { data } = await axios.post("/api/v1/auth/refresh", {
-          refreshToken,
-        });
+        // 토큰 재발급 요청 (쿠키의 refreshToken 자동 전송됨)
+        const { data } = await axios.post(
+          "/api/v1/auth/refresh",
+          {}, // Body 없음
+          { withCredentials: true }, // 쿠키 전송 필수
+        );
 
         if (data.code === "SUCCESS") {
-          const { accessToken: newAccessToken, refreshToken: newRefreshToken } =
-            data.data;
+          const { accessToken: newAccessToken } = data.data;
 
-          // 새 토큰 저장
+          // 새 Access Token 저장 (Refresh Token은 쿠키에 자동 갱신됨)
           useAuthStore.getState().setAccessToken(newAccessToken);
-          localStorage.setItem("refreshToken", newRefreshToken);
 
           // 실패했던 요청에 새 토큰 적용 후 재시도
           originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
@@ -74,7 +68,6 @@ api.interceptors.response.use(
       } catch (refreshError) {
         // 재발급 실패 시 로그아웃
         useAuthStore.getState().logout();
-        localStorage.removeItem("refreshToken");
         return Promise.reject(refreshError);
       }
     }

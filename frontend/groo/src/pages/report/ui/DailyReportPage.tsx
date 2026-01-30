@@ -30,42 +30,85 @@ const DailyReportPage = () => {
   }, []);
 
   if (isLoading || !reportData) {
-    return <div style={styles.container}>로딩 중...</div>;
+    return (
+      <div className="bg-white min-h-screen flex flex-col font-nanum max-w-[450px] mx-auto relative pb-20">
+        로딩 중...
+      </div>
+    );
   }
 
   return (
-    <div style={styles.container}>
+    <div className="bg-white min-h-screen flex flex-col font-nanum max-w-[450px] mx-auto relative pb-20">
       {/* Header */}
-      <div style={styles.header}>
-        <button onClick={() => navigate(-1)} style={styles.backButton}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5D5A54" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <div className="flex items-center justify-between px-5 py-[15px] bg-transparent h-[60px]">
+        <button
+          onClick={() => navigate(-1)}
+          className="bg-[#D9D9D9] border-none rounded-full w-8 h-8 flex items-center justify-center cursor-pointer text-white"
+        >
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#5D5A54"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <polyline points="15 18 9 12 15 6"></polyline>
           </svg>
         </button>
-        <div style={styles.dateText}>{reportData.date}</div>
-        <div style={{ width: "24px" }}></div>
+        <div className="text-base font-bold text-[#A5B68D]">
+          {reportData.date}
+        </div>
+        <div className="w-6"></div>
       </div>
 
-      <div style={styles.scrollContent}>
+      <div className="flex-1 overflow-y-auto px-5 py-[15px] flex flex-col items-center">
         {/* Title Section */}
-        <div style={styles.titleSection}>
-          <div style={styles.titleBadge}>오늘의 리포트</div>
+        <div className="w-full bg-[#F2F2F2] py-2.5 text-center rounded-t-lg -mb-px border border-[#E0E0E0]">
+          <div className="text-[15px] font-bold text-[#4A4A4A]">
+            오늘의 리포트
+          </div>
         </div>
 
         {/* Main Report Card */}
-        <div style={styles.reportCard}>
-          <div style={styles.imageContainer}>
-            <img src={treeBasic} alt="tree" style={styles.treeImage} />
+        <div className="w-full bg-[#F2F2F2] rounded-b-lg py-5 px-[15px] flex flex-col items-center border border-[#E0E0E0] border-t-0 mb-3">
+          <div className="w-[100px] h-[100px] rounded-full bg-white flex items-center justify-center border-4 border-[#A5B68D] mb-[15px]">
+            <img
+              src={treeBasic}
+              alt="tree"
+              className="w-[65px] h-[65px] object-contain"
+            />
           </div>
-          <div style={styles.statusText}>
-            오늘 <span style={styles.highlightName}>{reportData.childName}</span>(이)는
+          <div className="text-base text-[#4A4A4A] mb-[5px]">
+            오늘{" "}
+            <span className="text-[#A5B68D] font-bold">
+              {reportData.childName}
+            </span>
+            (이)는
           </div>
-          <div style={styles.statusValue}>{reportData.status}</div>
-          
+          <div className="text-[22px] font-bold text-[#A5B68D] mb-[15px]">
+            {reportData.status}
+          </div>
+
           {/* Monthly Report Button moved inside reportCard */}
-          <button style={styles.monthlyButton} onClick={() => navigate("/report/monthly")}>
+          <button
+            className="bg-[#7A766F] border-none rounded-[20px] py-2.5 px-5 text-[13px] text-white flex items-center cursor-pointer mt-[15px] shadow-sm"
+            onClick={() => navigate("/report/monthly")}
+          >
             전체 리포트 보러가기
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginLeft: "8px" }}>
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="white"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="ml-2"
+            >
               <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
               <line x1="16" y1="2" x2="16" y2="6"></line>
               <line x1="8" y1="2" x2="8" y2="6"></line>
@@ -74,18 +117,29 @@ const DailyReportPage = () => {
           </button>
         </div>
 
-        <div style={styles.summaryCard}>
-          <div style={styles.summaryContainer}>
-            <div style={styles.keywordContainer}>
+        <div className="w-full bg-[#F2F2F2] rounded-lg p-[15px] flex flex-col items-center border border-[#E0E0E0] mb-[15px]">
+          <div className="w-full text-left">
+            <div className="flex justify-center gap-1.5 flex-wrap mb-[3px]">
               {reportData.keywords.map((kw, idx) => (
-                <span key={idx} style={styles.keywordBadge}>{kw}</span>
+                <span
+                  key={idx}
+                  className="bg-white text-[#A5B68D] py-[3px] px-2.5 rounded-[15px] text-[11px] font-bold border border-[#A5B68D]"
+                >
+                  {kw}
+                </span>
               ))}
             </div>
-            <div style={styles.divider}></div>
-            <div style={styles.insightTitle}>💡 아이의 마음 들여다보기</div>
-            <div style={styles.insightText}>{reportData.insight}</div>
-            <div style={styles.divider}></div>
-            <div style={styles.tipText}>"{reportData.tip}"</div>
+            <div className="my-2.5 border-b border-dashed border-[#DDD]"></div>
+            <div className="text-[13px] font-bold text-[#5D5A54] mb-2 text-center">
+              💡 아이의 마음 들여다보기
+            </div>
+            <div className="text-xs text-[#4A4A4A] leading-relaxed break-keep">
+              {reportData.insight}
+            </div>
+            <div className="my-2.5 border-b border-dashed border-[#DDD]"></div>
+            <div className="text-[11px] text-[#888] italic text-center">
+              "{reportData.tip}"
+            </div>
           </div>
         </div>
       </div>
@@ -93,177 +147,6 @@ const DailyReportPage = () => {
       <BottomNav />
     </div>
   );
-};
-
-const styles = {
-  container: {
-    backgroundColor: "#FFFFFF", // 메인 페이지와 동일하게 흰색으로 변경
-    minHeight: "100vh",
-    display: "flex",
-    flexDirection: "column" as const,
-    fontFamily: "'NanumSquareNeo', sans-serif",
-    maxWidth: "450px",
-    margin: "0 auto",
-    position: "relative" as const,
-    paddingBottom: "80px", // BottomNav 공간
-  },
-  header: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: "15px 20px",
-    backgroundColor: "transparent",
-    height: "60px", // 헤더 높이 고정
-  },
-  backButton: {
-    background: "#D9D9D9",
-    border: "none",
-    borderRadius: "50%",
-    width: "32px", // MonthlyReportPage와 동일하게 32px로 복구
-    height: "32px", // MonthlyReportPage와 동일하게 32px로 복구
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    cursor: "pointer",
-    color: "white",
-  },
-  dateText: {
-    fontSize: "16px", // MonthlyReportPage 스타일과 맞춤
-    fontWeight: "bold",
-    color: "#A5B68D",
-  },
-  scrollContent: {
-    flex: 1,
-    overflowY: "auto" as const,
-    padding: "15px 20px 15px 20px", // 상단 패딩을 15px로 늘려 헤더와 여백 확보
-    display: "flex",
-    flexDirection: "column" as const,
-    alignItems: "center",
-  },
-  titleSection: {
-    width: "100%",
-    backgroundColor: "#F2F2F2",
-    padding: "10px 0", // 패딩 축소
-    textAlign: "center" as const,
-    borderRadius: "8px 8px 0 0",
-    marginBottom: "-1px",
-    border: "1px solid #E0E0E0",
-  },
-  titleBadge: {
-    fontSize: "15px", // 폰트 크기 약간 축소
-    fontWeight: "bold",
-    color: "#4A4A4A",
-  },
-  reportCard: {
-    width: "100%",
-    backgroundColor: "#F2F2F2",
-    borderRadius: "0 0 8px 8px",
-    padding: "20px 15px", // 패딩 축소
-    display: "flex",
-    flexDirection: "column" as const,
-    alignItems: "center",
-    border: "1px solid #E0E0E0",
-    borderTop: "none",
-    marginBottom: "12px", // 간격 축소
-  },
-  summaryCard: {
-    width: "100%",
-    backgroundColor: "#F2F2F2",
-    borderRadius: "8px",
-    padding: "15px", // 패딩 축소
-    display: "flex",
-    flexDirection: "column" as const,
-    alignItems: "center",
-    border: "1px solid #E0E0E0",
-    marginBottom: "15px", // 간격 축소
-  },
-  imageContainer: {
-    width: "100px", // 크기 축소
-    height: "100px", // 크기 축소
-    borderRadius: "50%",
-    backgroundColor: "white",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    border: "4px solid #A5B68D", // 두께 약간 축소
-    marginBottom: "15px", // 간격 축소
-  },
-  treeImage: {
-    width: "65px", // 크기 축소
-    height: "65px", // 크기 축소
-    objectFit: "contain" as const,
-  },
-  statusText: {
-    fontSize: "16px", // 폰트 크기 약간 축소
-    color: "#4A4A4A",
-    marginBottom: "5px", // 간격 축소
-  },
-  highlightName: {
-    color: "#A5B68D",
-    fontWeight: "bold",
-  },
-  statusValue: {
-    fontSize: "22px", // 폰트 크기 약간 축소
-    fontWeight: "bold",
-    color: "#A5B68D",
-    marginBottom: "15px", // 간격 축소
-  },
-  summaryContainer: {
-    width: "100%",
-    textAlign: "left" as const,
-  },
-  keywordContainer: {
-    display: "flex",
-    justifyContent: "center",
-    gap: "6px", // 간격 축소
-    flexWrap: "wrap" as const,
-    marginBottom: "3px", // 간격 축소
-  },
-  keywordBadge: {
-    backgroundColor: "#FFFFFF",
-    color: "#A5B68D",
-    padding: "3px 10px", // 패딩 축소
-    borderRadius: "15px",
-    fontSize: "11px", // 폰트 크기 약간 축소
-    fontWeight: "bold",
-    border: "1px solid #A5B68D",
-  },
-  insightTitle: {
-    fontSize: "13px", // 폰트 크기 약간 축소
-    fontWeight: "bold",
-    color: "#5D5A54",
-    marginBottom: "8px", // 간격 축소
-    textAlign: "center" as const,
-  },
-  insightText: {
-    fontSize: "12px", // 폰트 크기 약간 축소
-    color: "#4A4A4A",
-    lineHeight: "1.5", // 행간 약간 축소
-    wordBreak: "keep-all" as const,
-  },
-  divider: {
-    margin: "10px 0", // 간격 축소
-    borderBottom: "1px dashed #DDD",
-  },
-  tipText: {
-    fontSize: "11px", // 폰트 크기 약간 축소
-    color: "#888",
-    fontStyle: "italic",
-    textAlign: "center" as const,
-  },
-  monthlyButton: {
-    backgroundColor: "#7A766F",
-    border: "none",
-    borderRadius: "20px",
-    padding: "10px 20px", // 패딩 축소
-    fontSize: "13px", // 폰트 크기 약간 축소
-    color: "white",
-    display: "flex",
-    alignItems: "center",
-    cursor: "pointer",
-    marginTop: "15px", // 간격 축소
-    boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
-  },
 };
 
 export default DailyReportPage;

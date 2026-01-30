@@ -5,20 +5,12 @@ const ProfileEditPage = () => {
   const navigate = useNavigate();
 
   return (
-    <div style={{ padding: "20px", textAlign: "center" }}>
+    <div className="p-5 text-center">
       <h1>정보 수정 페이지</h1>
       <p>내용은 곧 업데이트될 예정입니다.</p>
-      <button 
+      <button
         onClick={() => navigate(-1)}
-        style={{
-          marginTop: "20px",
-          padding: "10px 20px",
-          backgroundColor: "#A5B68D",
-          color: "white",
-          border: "none",
-          borderRadius: "8px",
-          cursor: "pointer"
-        }}
+        className="mt-5 px-5 py-2.5 bg-[#A5B68D] text-white border-none rounded-lg cursor-pointer"
       >
         뒤로 가기
       </button>

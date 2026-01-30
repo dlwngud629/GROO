@@ -46,7 +46,11 @@ export const memberApi = {
     return response.data;
   },
 
-  /** [내 정보 조회] GET /api/v1/members/me */
+  /**
+   * [내 정보 조회] GET /api/v1/members/me
+   * 설명: 마이페이지 등에서 보여줌 상세 정보 (마일리지, 지역, 도시 등).
+   * 참고: 단순 로그인 검증은 GET /api/v1/auth/me 사용
+   */
   getMe: async (): Promise<ApiResponse<any>> => {
     const response = await api.get("/members/me");
     return response.data;

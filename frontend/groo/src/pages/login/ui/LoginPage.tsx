@@ -35,10 +35,9 @@ const LoginPage = () => {
       // 3. 응답 코드 SUCCESS 시 처리
       if (response.code === "SUCCESS") {
         // [명세서 반영] 응답으로 받은 토큰 처리
-        // accessToken: 상태 관리 (Zustand)
-        // refreshToken: 로컬 스토리지 권장
+        // accessToken: 메모리 (Zustand Store)
+        // refreshToken: HttpOnly Cookie (서버가 자동 설정)
         setAccessToken(response.data.accessToken);
-        localStorage.setItem("refreshToken", response.data.refreshToken);
 
         alert("로그인에 성공하였습니다.");
         navigate("/main/parent"); // 부모 메인 홈 화면으로 이동
