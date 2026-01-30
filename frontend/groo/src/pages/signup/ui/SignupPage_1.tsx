@@ -97,7 +97,7 @@ const SignupPage_1 = () => {
       {/* 헤더: 뒤로가기 및 단계 표시 */}
       <header className="flex justify-between items-center mb-10">
         <button
-          onClick={() => navigate(-1)}
+          onClick={() => navigate("/login")}
           className="w-10 h-10 flex items-center justify-center bg-groo-green-1/20 rounded-full text-groo-green-1"
         >
           <ChevronLeft size={24} />
