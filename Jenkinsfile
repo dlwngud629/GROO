@@ -142,9 +142,9 @@ pipeline {
 
     stage('Deploy API (test on develop)') {
       when { 
-        anyOf {
-            branch 'master'
-            branch 'develop'
+        expression { 
+            return env.GIT_BRANCH == 'develop' || env.GIT_BRANCH == 'origin/develop' || 
+            env.GIT_BRANCH == 'master' || env.GIT_BRANCH == 'origin/master' 
         } 
       }
       steps {
@@ -174,9 +174,9 @@ pipeline {
 
     stage('Deploy Front (test on develop)') {
       when { 
-          anyOf {
-              branch 'master'
-              branch 'develop'
+          expression { 
+              return env.GIT_BRANCH == 'develop' || env.GIT_BRANCH == 'origin/develop' || 
+              env.GIT_BRANCH == 'master' || env.GIT_BRANCH == 'origin/master' 
           }
       }
       steps {
