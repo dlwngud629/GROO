@@ -1,0 +1,19 @@
+package com.groo.domain.member.repository;
+
+import com.groo.domain.member.entity.Member;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.Optional;
+
+// JpaRepository<Entity, ID Type>:
+// 기본적인 CRUD 메서드(save, findById, delete 등)를 스프링이 자동으로 만들어줌.
+public interface MemberRepository extends JpaRepository<Member, Long> {
+
+    // 닉네임 중복 검사를 위해 필요한 쿼리 메서드.
+    // SQL: SELECT count(*) > 0 FROM member WHERE nickname = ?
+    boolean existsByNickname(String nickname);
+
+    // 이메일로 회원 조회 (로그인용)
+    // Member 엔티티 내부의 memberIdentity 필드를 통해 email 조건으로 검색
+    Optional<Member> findByMemberIdentity_Email(String email);
+}

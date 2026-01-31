@@ -1,0 +1,108 @@
+package com.groo.domain.policy.service;
+
+import com.groo.domain.policy.infra.PolicyApiClient;
+import com.groo.domain.policy.entity.Policy;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+/**
+ * [정책 동기화 서비스] Open API 데이터를 DB에 동기화
+ *
+ * 역할:
+ * - PolicyApiClient로 Open API 호출
+ * - PolicyService.upsertFromApi()로 DB에 Upsert
+ * - 동기화 결과 집계 (신규/업데이트 건수)
+ *
+ * 호출 시점:
+ * - 스케줄러 (매주 월요일 새벽 4시)
+ * - Admin API (수동 트리거)
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class PolicySyncService {
+
+    private final PolicyApiClient policyApiClient;
+    private final PolicyService policyService;
+
+    /**
+     * [동기화 실행] Open API에서 정책 데이터를 수집하여 DB에 Upsert
+     *
+     * @return 동기화 결과 (총 건수, 신규 건수)
+     */
+    @Transactional
+    public SyncResult syncPolicies() {
+        log.info("[정책 동기화] 시작");
+        long startTime = System.currentTimeMillis();
+
+        int totalCount = 0;
+        int newCount = 0;
+        int updateCount = 0;
+        int errorCount = 0;
+
+        try {
+            // [Step 1] Open API에서 모든 정책 데이터 수집
+            List<Policy> policies = policyApiClient.fetchAllPolicies();
+            log.info("[정책 동기화] API에서 {}건 수집 완료", policies.size());
+
+            // [Step 2] 각 정책을 DB에 Upsert
+            for (Policy policy : policies) {
+                try {
+                    // [Check] 기존 데이터 존재 여부 확인 (Upsert 판단)
+                    // external_id 기준 조회 (인덱스 활용 필수)
+                    boolean isNew = policyService.findByExternalId(policy.getExternalId()).isEmpty();
+
+                    // Upsert 수행 (Domain 서비스의 upsertFromApi 사용)
+                    policyService.upsertFromApi(policy);
+
+                    if (isNew) {
+                        newCount++;
+                    } else {
+                        updateCount++;
+                    }
+                    totalCount++;
+
+                } catch (Exception e) {
+                    errorCount++;
+                    log.warn("[정책 동기화] Upsert 실패 - externalId: {}, error: {}",
+                            policy.getExternalId(), e.getMessage());
+                }
+            }
+
+        } catch (Exception e) {
+            log.error("[정책 동기화] 치명적 오류 발생: {}", e.getMessage(), e);
+        }
+
+        long duration = System.currentTimeMillis() - startTime;
+        log.info("[정책 동기화] 완료 - 총: {}건, 신규: {}건, 업데이트: {}건, 오류: {}건, 소요시간: {}ms",
+                totalCount, newCount, updateCount, errorCount, duration);
+
+        return new SyncResult(totalCount, newCount, updateCount, errorCount);
+    }
+
+    /**
+     * [동기화 결과] DTO
+     * Admin API 응답에서 활용
+     */
+    @Getter
+    public static class SyncResult {
+        private final int totalCount;
+        private final int newCount;
+        private final int updateCount;
+        private final int errorCount;
+        private final String status;
+
+        public SyncResult(int totalCount, int newCount, int updateCount, int errorCount) {
+            this.totalCount = totalCount;
+            this.newCount = newCount;
+            this.updateCount = updateCount;
+            this.errorCount = errorCount;
+            this.status = errorCount == 0 ? "success" : "partial_success";
+        }
+    }
+}

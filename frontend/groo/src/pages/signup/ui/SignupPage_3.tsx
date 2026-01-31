@@ -1,0 +1,229 @@
+// 회원가입3_닉네임 입력 페이지
+import React, { useState, useEffect } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
+import { ChevronLeft } from "lucide-react";
+import { memberApi } from "../../../shared/api/member";
+
+const SignupPage_3 = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [nickname, setNickname] = useState("");
+  const [email, setEmail] = useState("");
+  const [isChecking, setIsChecking] = useState(false);
+  const [checkResult, setCheckResult] = useState<
+    "none" | "available" | "duplicated"
+  >("none");
+  const [profileImage, setProfileImage] = useState<string | null>(null);
+
+  useEffect(() => {
+    // SignupPage_2에서 전달한 이메일 정보를 가져옴
+    if (location.state && location.state.email) {
+      setEmail(location.state.email);
+    } else {
+      // 이메일 정보가 없으면 다시 1단계로 이동
+      alert("이메일 정보가 없습니다. 다시 시도해주세요.");
+      navigate("/signup/1");
+    }
+  }, [location, navigate]);
+
+  /** 프로필 사진 선택 핸들러 */
+  const handleImageSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // 이미지 미리보기
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setProfileImage(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  /** 닉네임 중복 확인 핸들러 */
+  const handleCheckNickname = async () => {
+    if (!nickname.trim()) {
+      alert("닉네임을 입력해주세요.");
+      return;
+    }
+
+    setIsChecking(true);
+    try {
+      const res = await memberApi.checkNickname(nickname);
+
+      if (res.code === "SUCCESS") {
+        // API 응답의 isDuplicated 값에 따라 처리
+        const isDuplicated = res.data.isDuplicated;
+        if (isDuplicated) {
+          setCheckResult("duplicated");
+        } else {
+          setCheckResult("available");
+        }
+      } else {
+        alert(res.message || "닉네임 확인에 실패했습니다.");
+        setCheckResult("none");
+      }
+    } catch (error: any) {
+      console.error("닉네임 중복 확인 오류:", error);
+      // 400 에러인 경우 (잘못된 닉네임 형식)
+      if (error.response?.status === 400) {
+        alert(error.response?.data?.message || "잘못된 닉네임 형식입니다.");
+        setCheckResult("none");
+      } else {
+        alert("닉네임 확인 중 오류가 발생했습니다.");
+        setCheckResult("none");
+      }
+    } finally {
+      setIsChecking(false);
+    }
+  };
+
+  /** 확인 버튼 핸들러 */
+  const handleSubmit = () => {
+    // [임시] 닉네임만 입력하면 넘어갈 수 있게 함
+    if (!nickname.trim()) {
+      alert("닉네임을 입력해주세요.");
+      return;
+    }
+
+    // 실제로는 중복 확인 필요: checkResult !== "available" 체크
+    /*
+    if (checkResult !== "available") {
+      return;
+    }
+    */
+
+    // 다음 단계로 이동 (닉네임과 이메일 정보 전달)
+    navigate("/signup/4", {
+      state: {
+        email,
+        nickname,
+        profileImage,
+      },
+    });
+  };
+
+  return (
+    <div className="flex flex-col h-screen p-8 bg-white max-w-[450px] mx-auto font-nanum overflow-y-hidden">
+      {/* 헤더: 뒤로가기 및 단계 표시 */}
+      <header className="flex justify-between items-center mb-10">
+        <button
+          onClick={() => navigate("/signup/2")}
+          className="w-10 h-10 flex items-center justify-center bg-groo-green-1/20 rounded-full text-groo-green-1"
+        >
+          <ChevronLeft size={24} />
+        </button>
+        <span className="text-gray-400 font-medium text-[18px]">3 / 6</span>
+      </header>
+
+      {/* 타이틀 섹션 */}
+      <div className="mb-8">
+        <h2 className="text-[26px] font-bold leading-tight text-gray-800">
+          <span className="text-groo-green-1">닉네임</span>과
+          <br />
+          <span className="text-groo-green-1">프로필 사진</span>을 입력해주세요.
+        </h2>
+      </div>
+
+      {/* 프로필 사진 섹션 */}
+      <div className="flex flex-col items-center mb-8">
+        <input
+          id="profile-image-input"
+          type="file"
+          accept="image/*"
+          onChange={handleImageSelect}
+          className="hidden"
+        />
+        <label
+          htmlFor="profile-image-input"
+          className="w-32 h-32 rounded-full bg-gray-100 border-2 border-gray-200 flex items-center justify-center cursor-pointer overflow-hidden mb-4"
+        >
+          {profileImage ? (
+            <img
+              src={profileImage}
+              alt="Profile"
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <svg
+              width="64"
+              height="64"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#C0C0C0"
+              strokeWidth="1.5"
+            >
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          )}
+        </label>
+        <button
+          onClick={() =>
+            document.getElementById("profile-image-input")?.click()
+          }
+          className="px-6 py-2 bg-groo-green-1/20 text-groo-green-1 rounded-full font-medium text-sm"
+        >
+          프로필 사진 수정하기
+        </button>
+      </div>
+
+      {/* 닉네임 입력 섹션 */}
+      <div className="flex-1">
+        <div className="flex flex-col gap-4">
+          <div className="relative">
+            <input
+              type="text"
+              placeholder="닉네임"
+              value={nickname}
+              onChange={(e) => {
+                setNickname(e.target.value);
+                setCheckResult("none"); // 닉네임이 변경되면 확인 결과 초기화
+              }}
+              className="w-full h-14 px-4 pr-24 border border-gray-300 rounded-xl focus:border-groo-green-1 outline-none transition-all text-left text-lg font-medium"
+            />
+            <button
+              onClick={handleCheckNickname}
+              disabled={isChecking || !nickname.trim()}
+              className={`absolute right-3 top-1/2 -translate-y-1/2 px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                isChecking || !nickname.trim()
+                  ? "bg-gray-100 text-gray-400"
+                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+              }`}
+            >
+              {isChecking ? "확인중..." : "중복확인"}
+            </button>
+          </div>
+
+          {/* 상태 메시지 */}
+          <div className="flex justify-start min-h-[20px]">
+            {checkResult === "available" && (
+              <span className="text-groo-green-1 text-sm">
+                사용 가능한 닉네임입니다.
+              </span>
+            )}
+            {checkResult === "duplicated" && (
+              <span className="text-red-500 text-sm">
+                이미 사용 중인 닉네임입니다.
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* 하단 버튼 */}
+      <button
+        onClick={handleSubmit}
+        disabled={!nickname.trim()} // [임시] 닉네임만 입력하면 활성화
+        className={`w-full h-16 rounded-full font-bold text-[18px] transition-all border shrink-0 ${
+          !nickname.trim() // [임시] 실제로는 checkResult !== "available" 체크
+            ? "bg-gray-50 text-gray-300 border-gray-200"
+            : "border-groo-green-1 text-groo-green-1 active:bg-groo-green-1 active:text-white"
+        }`}
+      >
+        확인
+      </button>
+    </div>
+  );
+};
+
+export default SignupPage_3;
