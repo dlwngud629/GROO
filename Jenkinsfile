@@ -49,6 +49,9 @@ pipeline {
     API_DIR      = "backend/groo/api"
     BATCH_DIR    = "backend/groo/batch"
     FRONT_DIR    = "frontend/groo"
+
+    // Dockerfile에서 정의한 프로젝트 전용 JDK 17 경로 
+    PROJECT_JDK17_HOME = "/opt/jdk17"
   }
 
   stages {
@@ -80,6 +83,10 @@ pipeline {
       steps {
         sh """
           set -e
+          # 💡 프로젝트 빌드용 JDK 17 강제 적용 
+          export JAVA_HOME=${env.PROJECT_JDK17_HOME}
+          export PATH=\$JAVA_HOME/bin:\$PATH
+
           chmod +x ${BACKEND_ROOT}/gradlew
           cd ${BACKEND_ROOT}
 
@@ -94,13 +101,18 @@ pipeline {
       steps {
         sh """
           set -e
+          # 💡 프로젝트 빌드용 JDK 17 강제 적용
+          export JAVA_HOME=${env.PROJECT_JDK17_HOME}
+          export PATH=\$JAVA_HOME/bin:\$PATH
+
           cd ${BACKEND_ROOT}
 
           # 패턴 복사(cp *SNAPSHOT.jar)는 plain.jar/다중 산출물에서 사고가 나기 쉬움
           # 그래서 Gradle 태스크로 항상 app.jar를 정확히 1개 생성하도록 강제
+          # 각 모듈별 app.jar 생성 (Dockerfile에서 COPY하기 위함)
           ./gradlew :api:copyBootJar :batch:copyBootJar
 
-          # 결과 검증(여기서 실패하면 Docker build 전에 원인 파악 가능)
+          # 결과 검증(파일 존재 여부 검증, 여기서 실패하면 Docker build 전에 원인 파악 가능)
           ls -al api/app.jar
           ls -al batch/app.jar
         """
@@ -114,6 +126,7 @@ pipeline {
 
           # 각 모듈 디렉토리(= Dockerfile + app.jar 존재)를 build context로 사용
           # Dockerfile 내부가 'COPY app.jar app.jar' 전제일 때 가장 단순/안전
+          # 각 모듈 디렉토리를 context로 빌드하여 app.jar를 이미지 내부로 복사
           docker build -t groo-api:${BUILD_TAG}   ${API_DIR}
           docker build -t groo-batch:${BUILD_TAG} ${BATCH_DIR}
 
