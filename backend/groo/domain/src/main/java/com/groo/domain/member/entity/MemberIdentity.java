@@ -47,4 +47,8 @@ public class MemberIdentity {
         this.passwordHash = passwordHash;
         this.email = email;
     }
+
+    public void changePassword(String newPasswordHash) {
+        this.passwordHash = newPasswordHash;
+    }
 }

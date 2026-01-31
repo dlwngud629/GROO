@@ -2,6 +2,7 @@ package com.groo.api.domain.member.service;
 
 import com.groo.api.domain.member.dto.MemberCreateRequest;
 import com.groo.api.domain.member.dto.MemberUpdateRequest;
+import com.groo.api.domain.member.dto.PasswordChangeRequest;
 import com.groo.api.domain.member.dto.MemberResponse;
 import com.groo.domain.member.entity.Member;
 import com.groo.domain.member.entity.MemberIdentity;
@@ -101,5 +102,27 @@ public class MemberApiService {
                 request.getCity(),
                 request.getProfileImageUrl()
         );
+    }
+
+    /**
+     * 비밀번호 변경
+     */
+    @Transactional
+    public void changePassword(Long memberId, PasswordChangeRequest request) {
+        Member member = memberService.findMember(memberId);
+        MemberIdentity identity = member.getMemberIdentity();
+
+        // 1. 소셜 로그인 회원 체크
+        if ("Y".equals(identity.getSocialLoginYn())) {
+            throw new BasicException(ErrorCode.SOCIAL_MEMBER_PASSWORD_FORBIDDEN);
+        }
+
+        // 2. 현재 비밀번호 일치 확인
+        if (!passwordEncoder.matches(request.getCurrentPassword(), identity.getPasswordHash())) {
+            throw new BasicException(ErrorCode.MEMBER_PASSWORD_MISMATCH);
+        }
+
+        // 3. 새 비밀번호 암호화 및 변경
+        identity.changePassword(passwordEncoder.encode(request.getNewPassword()));
     }
 }
