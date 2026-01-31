@@ -3,6 +3,7 @@ package com.groo.api.domain.member.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.groo.api.domain.member.dto.MemberResponse;
 import com.groo.api.domain.member.dto.MemberUpdateRequest;
+import com.groo.api.domain.member.dto.PasswordChangeRequest;
 import com.groo.api.domain.member.service.MemberApiService;
 import com.groo.api.global.security.context.AuthUser;
 import com.groo.api.global.security.jwt.JwtTokenProvider;
@@ -111,5 +112,33 @@ class MemberControllerTest {
                 .andExpect(jsonPath("$.code").value("SUCCESS"));
 
         verify(memberApiService).updateMember(eq(memberId), any(MemberUpdateRequest.class));
+    }
+
+    @Test
+    @DisplayName("비밀번호 변경 성공")
+    void changePassword_Success() throws Exception {
+        // given
+        Long memberId = 1L;
+        AuthUser authUser = AuthUser.of(memberId, false, false);
+
+        UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                authUser, null, Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER"))
+        );
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+
+        PasswordChangeRequest request = PasswordChangeRequest.builder()
+                .currentPassword("oldPassword")
+                .newPassword("newPassword")
+                .build();
+
+        // when & then
+        mockMvc.perform(patch("/api/v1/members/me/password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("SUCCESS"));
+
+        verify(memberApiService).changePassword(eq(memberId), any(PasswordChangeRequest.class));
     }
 }

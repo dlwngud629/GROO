@@ -2,6 +2,7 @@ package com.groo.api.domain.member.controller;
 
 import com.groo.api.domain.member.dto.MemberCreateRequest;
 import com.groo.api.domain.member.dto.MemberUpdateRequest;
+import com.groo.api.domain.member.dto.PasswordChangeRequest;
 import com.groo.api.domain.member.dto.MemberResponse;
 import com.groo.api.domain.member.service.MemberApiService;
 import com.groo.api.global.security.context.AuthUser;
@@ -57,6 +58,18 @@ public class MemberController {
             @Valid @RequestBody MemberUpdateRequest request) {
         memberApiService.updateMember(authUser.getMemberId(), request);
         return ResponseEntity.ok(ApiResult.success("회원 정보가 수정되었습니다.", null));
+    }
+
+    /**
+     * 비밀번호 변경
+     * [PATCH] /api/v1/members/me/password
+     */
+    @PatchMapping("/me/password")
+    public ResponseEntity<ApiResult<Void>> changePassword(
+            @AuthenticationPrincipal AuthUser authUser,
+            @Valid @RequestBody PasswordChangeRequest request) {
+        memberApiService.changePassword(authUser.getMemberId(), request);
+        return ResponseEntity.ok(ApiResult.success("비밀번호가 변경되었습니다.", null));
     }
 
     /**

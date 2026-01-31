@@ -23,6 +23,7 @@ public enum ErrorCode {
     MEMBER_EMAIL_DUPLICATE(409, "이미 사용 중인 이메일입니다."),
     MEMBER_NICKNAME_DUPLICATE(409, "이미 사용 중인 닉네임입니다."),
     MEMBER_PASSWORD_MISMATCH(400, "비밀번호가 일치하지 않습니다."),
+    SOCIAL_MEMBER_PASSWORD_FORBIDDEN(400, "소셜 로그인 회원은 비밀번호를 변경할 수 없습니다."),
     PARENT_PIN_INVALID(400, "부모 핀번호 검증에 실패했습니다."),
     EMAIL_CODE_INVALID(400, "인증 코드가 올바르지 않습니다."),
     EMAIL_CODE_EXPIRED(400, "인증 코드가 만료되었습니다."),
