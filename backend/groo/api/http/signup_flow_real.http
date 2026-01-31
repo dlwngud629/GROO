@@ -4,11 +4,11 @@
 @password = Password123!
 
 ### 1. 이메일 중복 확인
-GET http://localhost:8080/api/v1/members/check-email?email={{email}}
+GET https://i14c108.p.ssafy.io/api/v1/members/check-email?email={{email}}
 
 ### 2. 이메일 인증 코드 발송 (실제 이메일 수신 확인용)
 # 이 요청을 보내고 본인의 메일함(스팸함 포함)을 확인.
-POST http://localhost:8080/api/v1/auth/email/send
+POST https://i14c108.p.ssafy.io/api/v1/auth/email/send
 Content-Type: application/json
 
 {
@@ -17,20 +17,20 @@ Content-Type: application/json
 
 ### 3. 이메일 인증 코드 검증 (수신한 코드를 입력하세요)
 # 메일로 받은 6자리 코드를 아래 "code" 값에 직접 입력하고 실행.
-POST http://localhost:8080/api/v1/auth/email/verify
+POST https://i14c108.p.ssafy.io/api/v1/auth/email/verify
 Content-Type: application/json
 
 {
   "email": "{{email}}",
-  "code": "030421"
+  "code": "264746"
 }
 
 ### 4. 닉네임 중복 확인
-GET http://localhost:8080/api/v1/members/check-nickname?nickname={{nickname}}
+GET https://i14c108.p.ssafy.io/api/v1/members/check-nickname?nickname={{nickname}}
 
 ### 5. 회원가입 (인증 성공 후 실행)
 # 3번 과정에서 "이메일 인증이 완료되었습니다." 메시지를 본 후 실행.
-POST http://localhost:8080/api/v1/members
+POST https://i14c108.p.ssafy.io/api/v1/members
 Content-Type: application/json
 
 {
@@ -44,7 +44,7 @@ Content-Type: application/json
 }
 
 ### 6. 로그인 (가입 결과 최종 확인)
-POST http://localhost:8080/api/v1/auth/login
+POST https://i14c108.p.ssafy.io/api/v1/auth/login
 Content-Type: application/json
 
 {
