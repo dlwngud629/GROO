@@ -19,6 +19,7 @@ public class MemberResponse {
     private String region;
     private String city;
     private String profileImageUrl;
+    private Long mileage;
     private Boolean socialLoginYn;
 
     public static MemberResponse from(Member member) {
@@ -34,6 +35,7 @@ public class MemberResponse {
                 .region(member.getRegion())
                 .city(member.getCity())
                 .profileImageUrl(member.getProfileImageUrl())
+                .mileage(member.getMileage())
                 .socialLoginYn(identity != null && "Y".equals(identity.getSocialLoginYn()))
                 .build();
     }
