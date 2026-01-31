@@ -1,6 +1,7 @@
 package com.groo.api.domain.member.controller;
 
 import com.groo.api.domain.member.dto.MemberCreateRequest;
+import com.groo.api.domain.member.dto.MemberUpdateRequest;
 import com.groo.api.domain.member.dto.MemberResponse;
 import com.groo.api.domain.member.service.MemberApiService;
 import com.groo.api.global.security.context.AuthUser;
@@ -44,6 +45,18 @@ public class MemberController {
     public ResponseEntity<ApiResult<MemberResponse>> getMyProfile(@AuthenticationPrincipal AuthUser authUser) {
         MemberResponse response = memberApiService.getMember(authUser.getMemberId());
         return ResponseEntity.ok(ApiResult.success(response));
+    }
+
+    /**
+     * 내 정보 수정
+     * [PATCH] /api/v1/members/me
+     */
+    @PatchMapping("/me")
+    public ResponseEntity<ApiResult<Void>> updateProfile(
+            @AuthenticationPrincipal AuthUser authUser,
+            @Valid @RequestBody MemberUpdateRequest request) {
+        memberApiService.updateMember(authUser.getMemberId(), request);
+        return ResponseEntity.ok(ApiResult.success("회원 정보가 수정되었습니다.", null));
     }
 
     /**

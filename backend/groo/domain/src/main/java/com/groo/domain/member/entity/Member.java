@@ -142,4 +142,11 @@ public class Member {
         }
         this.mileage -= amount;
     }
+
+    public void updateProfile(String nickname, String region, String city, String profileImageUrl) {
+        if (nickname != null) this.nickname = nickname;
+        if (region != null) this.region = region;
+        if (city != null) this.city = city;
+        if (profileImageUrl != null) this.profileImageUrl = profileImageUrl;
+    }
 }

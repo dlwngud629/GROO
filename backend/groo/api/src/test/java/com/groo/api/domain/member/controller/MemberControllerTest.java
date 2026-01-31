@@ -2,6 +2,7 @@ package com.groo.api.domain.member.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.groo.api.domain.member.dto.MemberResponse;
+import com.groo.api.domain.member.dto.MemberUpdateRequest;
 import com.groo.api.domain.member.service.MemberApiService;
 import com.groo.api.global.security.context.AuthUser;
 import com.groo.api.global.security.jwt.JwtTokenProvider;
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -19,8 +21,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.LocalDate;
 import java.util.Collections;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -77,5 +83,33 @@ class MemberControllerTest {
                 .andExpect(jsonPath("$.data.memberId").value(memberId))
                 .andExpect(jsonPath("$.data.mileage").value(100))
                 .andExpect(jsonPath("$.data.email").value("test@groo.com"));
+    }
+
+    @Test
+    @DisplayName("내 정보 수정 성공")
+    void updateProfile_Success() throws Exception {
+        // given
+        Long memberId = 1L;
+        AuthUser authUser = AuthUser.of(memberId, false, false);
+
+        UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                authUser, null, Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER"))
+        );
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+
+        MemberUpdateRequest request = MemberUpdateRequest.builder()
+                .nickname("변경닉네임")
+                .region("부산")
+                .build();
+
+        // when & then
+        mockMvc.perform(patch("/api/v1/members/me")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("SUCCESS"));
+
+        verify(memberApiService).updateMember(eq(memberId), any(MemberUpdateRequest.class));
     }
 }
