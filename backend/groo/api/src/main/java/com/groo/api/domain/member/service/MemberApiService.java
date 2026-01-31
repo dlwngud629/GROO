@@ -1,6 +1,7 @@
 package com.groo.api.domain.member.service;
 
 import com.groo.api.domain.member.dto.MemberCreateRequest;
+import com.groo.api.domain.member.dto.MemberUpdateRequest;
 import com.groo.api.domain.member.dto.MemberResponse;
 import com.groo.domain.member.entity.Member;
 import com.groo.domain.member.entity.MemberIdentity;
@@ -86,5 +87,19 @@ public class MemberApiService {
     @Transactional(readOnly = true)
     public void checkNicknameDuplicate(String nickname) {
         memberService.validateDuplicateNickname(nickname);
+    }
+
+    /**
+     * 회원 정보 수정
+     */
+    @Transactional
+    public void updateMember(Long memberId, MemberUpdateRequest request) {
+        memberService.updateMemberProfile(
+                memberId,
+                request.getNickname(),
+                request.getRegion(),
+                request.getCity(),
+                request.getProfileImageUrl()
+        );
     }
 }

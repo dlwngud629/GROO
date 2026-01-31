@@ -98,6 +98,21 @@ public class MemberService {
         return member.getMileage();
     }
 
+    /**
+     * 회원 정보 수정
+     */
+    @Transactional
+    public void updateMemberProfile(Long memberId, String nickname, String region, String city, String profileImageUrl) {
+        Member member = findMember(memberId);
+
+        // 닉네임 변경 시 중복 검사
+        if (nickname != null && !nickname.equals(member.getNickname())) {
+            validateDuplicateNickname(nickname);
+        }
+
+        member.updateProfile(nickname, region, city, profileImageUrl);
+    }
+
     private void validateMileageAmount(Long amount) {
         if (amount == null || amount <= 0) {
             throw new BasicException(ErrorCode.INVALID_INPUT_VALUE);
