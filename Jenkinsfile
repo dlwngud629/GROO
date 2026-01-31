@@ -1,9 +1,13 @@
+ /* 
+ 이 버전은 테스트 용으로   
+ - master, develop : 빌드 + 이미지 빌드 + 운영 배포(API + Front) 수행
+ */
+
 /*
   Groo CI/CD Jenkinsfile (GitLab: develop / master)
 
   [브랜치 정책]
-  - develop: 빌드 + 이미지 빌드까지만 수행 (운영 배포 X)
-  - master : 빌드 + 이미지 빌드 + 운영 배포(API + Front) 수행
+  - master, develop : 빌드 + 이미지 빌드 + 운영 배포(API + Front) 수행
 
   [운영 배포 방식]
   - API: docker compose up -d backend-api
@@ -78,34 +82,35 @@ pipeline {
         '''
       }
     }
-
-    stage('Backend Build (Gradle multi-module)') {
-      steps {
-        sh """
+    
+	  stage('Backend Build (Gradle multi-module)') {
+	    steps {
+        sh '''
           set -e
-          # 💡 프로젝트 빌드용 JDK 17 강제 적용 
-          export JAVA_HOME=${env.PROJECT_JDK17_HOME}
-          export PATH=\$JAVA_HOME/bin:\$PATH
 
-          chmod +x ${BACKEND_ROOT}/gradlew
-          cd ${BACKEND_ROOT}
+          # 프로젝트 빌드용 JDK 17 강제
+          export JAVA_HOME="$PROJECT_JDK17_HOME"
+          export PATH="$JAVA_HOME/bin:$PATH"
 
-          # 멀티모듈 전체 빌드: common/domain 포함
+          chmod +x "$BACKEND_ROOT/gradlew"
+          cd "$BACKEND_ROOT"
+          
+					# 멀티모듈 전체 빌드: common/domain 포함
           # 초기 안정화 단계에서는 test 제외 권장(나중에 test stage로 분리해서 적용)
           ./gradlew clean build -x test
-        """
+        '''
       }
     }
 
     stage('Prepare app.jar (Gradle copyBootJar)') {
       steps {
-        sh """
+        sh '''
           set -e
-          # 💡 프로젝트 빌드용 JDK 17 강제 적용
-          export JAVA_HOME=${env.PROJECT_JDK17_HOME}
-          export PATH=\$JAVA_HOME/bin:\$PATH
+          # 프로젝트 빌드용 JDK 17 강제 적용
+          export JAVA_HOME="$PROJECT_JDK17_HOME"
+          export PATH="$JAVA_HOME/bin:$PATH"
 
-          cd ${BACKEND_ROOT}
+          cd "$BACKEND_ROOT"
 
           # 패턴 복사(cp *SNAPSHOT.jar)는 plain.jar/다중 산출물에서 사고가 나기 쉬움
           # 그래서 Gradle 태스크로 항상 app.jar를 정확히 1개 생성하도록 강제
@@ -115,64 +120,68 @@ pipeline {
           # 결과 검증(파일 존재 여부 검증, 여기서 실패하면 Docker build 전에 원인 파악 가능)
           ls -al api/app.jar
           ls -al batch/app.jar
-        """
+        '''
       }
     }
 
     stage('Docker Build (API/BATCH images)') {
       steps {
-        sh """
+        sh '''
           set -e
 
           # 각 모듈 디렉토리(= Dockerfile + app.jar 존재)를 build context로 사용
           # Dockerfile 내부가 'COPY app.jar app.jar' 전제일 때 가장 단순/안전
           # 각 모듈 디렉토리를 context로 빌드하여 app.jar를 이미지 내부로 복사
-          docker build -t groo-api:${BUILD_TAG}   ${API_DIR}
-          docker build -t groo-batch:${BUILD_TAG} ${BATCH_DIR}
+          docker build -t "groo-api:$BUILD_TAG"   "$API_DIR"
+          docker build -t "groo-batch:$BUILD_TAG" "$BATCH_DIR"
 
           docker images | head -n 30
-        """
+        '''
       }
     }
 
-    stage('Deploy API (master only)') {
-      when { branch 'master' }
+    stage('Deploy API (test on develop)') {
+      when { 
+        anyOf {
+            branch 'master'
+            branch 'develop'
+        } 
+      }
       steps {
         // API는 DB 계정 + JWT만 필요 (OpenAPI 키는 batch로 이동했으므로 API에서 제거)
         withCredentials([
-          string(credentialsId: 'ORACLE_USERNAME', variable: 'ORACLE_USERNAME'),
-          string(credentialsId: 'ORACLE_PASSWORD', variable: 'ORACLE_PASSWORD'),
-          string(credentialsId: 'JWT_SECRET_KEY',  variable: 'JWT_SECRET_KEY')
+		      string(credentialsId: 'ORACLE_USERNAME', variable: 'INJECTED_ORACLE_USERNAME'),
+		      string(credentialsId: 'ORACLE_PASSWORD', variable: 'INJECTED_ORACLE_PASSWORD'),
+		      string(credentialsId: 'JWT_SECRET_KEY',  variable: 'INJECTED_JWT_SECRET_KEY')
         ]) {
-          sh """
-            set -e
-            cd ${INFRA_DIR}
-
-            # ------------------------------------------------------------------
-            # docker-compose.yml이 \${...} 치환을 하려면
-            # '현재 셸 환경변수'로 export 되어 있어야 함
-            # ------------------------------------------------------------------
-            export BUILD_TAG=${BUILD_TAG}
-            export ORACLE_USERNAME='${ORACLE_USERNAME}'
-            export ORACLE_PASSWORD='${ORACLE_PASSWORD}'
-            export JWT_SECRET_KEY='${JWT_SECRET_KEY}'
-
-            # 운영 API 컨테이너 교체 (새 태그 이미지로 실행)
-            docker compose up -d backend-api
-
-            # 상태 확인
-            docker ps --filter "name=backend-api"
-            docker logs --tail 80 backend-api || true
-          """
+          sh '''
+		        set -e
+		        cd "$INFRA_DIR"
+		
+		        # docker compose의 ${...} 치환은 "현재 프로세스 환경변수"를 읽음
+		        BUILD_TAG="$BUILD_TAG" \
+		        ORACLE_USERNAME="$INJECTED_ORACLE_USERNAME" \
+		        ORACLE_PASSWORD="$INJECTED_ORACLE_PASSWORD" \
+		        JWT_SECRET_KEY="$INJECTED_JWT_SECRET_KEY" \
+		        docker compose up -d backend-api
+		
+		        docker ps --filter "name=backend-api"
+		        docker logs --tail 80 backend-api || true
+		      '''
         }
       }
     }
 
-    stage('Deploy Front (Vite, master only)') {
-      when { branch 'master' }
+    stage('Deploy Front (test on develop)') {
+      when { 
+          anyOf {
+              branch 'master'
+              branch 'develop'
+          }
+      }
       steps {
         dir("${FRONT_DIR}") {
-          sh """
+          sh '''
             set -e
 
             # Vite: build 산출물은 dist/
@@ -180,27 +189,31 @@ pipeline {
             npm ci
             npm run build
             test -d dist
-          """
+	        '''
 
           script {
             def deployDate = sh(script: "date +%Y%m%d_%H%M%S", returnStdout: true).trim()
-            def deployDir = "${env.NGINX_HTML}/build_${deployDate}"
-
-            sh """
-              set -e
-              mkdir -p ${deployDir}
-              cp -r dist/* ${deployDir}/
-
-              # 심링크 원자적 교체: current -> 새 build 폴더
-              # (무중단: 교체 순간에도 current는 항상 유효한 디렉토리를 가리킴)
-              ln -sfn ${deployDir} ${env.NGINX_HTML}/current
-
-              # 오래된 빌드 정리(최근 5개 유지)
-              ls -dt ${env.NGINX_HTML}/build_* | tail -n +6 | xargs -r rm -rf
-
-              echo "== current points to =="
-              readlink -f ${env.NGINX_HTML}/current
-            """
+						withEnv(["DEPLOY_DATE=${deployDate}"]) {
+	            sh '''
+	              set -e
+	              
+	              # Groovy에서 만든 deployDate를 쉘 변수로 주입
+						    DEPLOY_DIR="$NGINX_HTML/build_$DEPLOY_DATE"
+						    
+	              mkdir -p "$DEPLOY_DIR"
+						    cp -r dist/* "$DEPLOY_DIR/"
+	
+	              # 심링크 원자적 교체: current -> 새 build 폴더
+	              # (무중단: 교체 순간에도 current는 항상 유효한 디렉토리를 가리킴)
+	              ln -sfn "$DEPLOY_DIR" "$NGINX_HTML/current"
+	
+	              # 오래된 빌드 정리(최근 5개 유지)
+	              ls -dt "$NGINX_HTML"/build_* | tail -n +6 | xargs -r rm -rf
+	
+	              echo "== current points to =="
+	              readlink -f "$NGINX_HTML/current"
+	            '''
+	          }
           }
         }
       }
@@ -214,22 +227,22 @@ pipeline {
       steps {
         // Batch는 DB 계정 + OpenAPI 키(정책 동기화/수집)가 필요
         withCredentials([
-          string(credentialsId: 'ORACLE_USERNAME', variable: 'ORACLE_USERNAME'),
-          string(credentialsId: 'ORACLE_PASSWORD', variable: 'ORACLE_PASSWORD'),
-          string(credentialsId: 'OPENAPI_BOKJIRO_KEY', variable: 'OPENAPI_BOKJIRO_KEY')
+		      string(credentialsId: 'ORACLE_USERNAME', variable: 'INJECTED_ORACLE_USERNAME'),
+		      string(credentialsId: 'ORACLE_PASSWORD', variable: 'INJECTED_ORACLE_PASSWORD'),
+		      string(credentialsId: 'OPENAPI_BOKJIRO_KEY',  variable: 'INJECTED_OPENAPI_BOKJIRO_KEY')
         ]) {
-          sh """
+          sh '''
             set -e
-            cd ${INFRA_DIR}
+            cd "$INFRA_DIR"
 
-            export BUILD_TAG=${BUILD_TAG}
-            export ORACLE_USERNAME='${ORACLE_USERNAME}'
-            export ORACLE_PASSWORD='${ORACLE_PASSWORD}'
-            export OPENAPI_BOKJIRO_KEY='${OPENAPI_BOKJIRO_KEY}'
+            BUILD_TAG="$BUILD_TAG" \
+            ORACLE_USERNAME="$INJECTED_ORACLE_USERNAME" \
+            ORACLE_PASSWORD="$INJECTED_ORACLE_PASSWORD" \
+            OPENAPI_BOKJIRO_KEY="$INJECTED_OPENAPI_BOKJIRO_KEY"
 
             # 태스크 실행 후 컨테이너 자동 삭제(--rm)
             docker compose run --rm backend-batch
-          """
+          '''
         }
       }
     }
