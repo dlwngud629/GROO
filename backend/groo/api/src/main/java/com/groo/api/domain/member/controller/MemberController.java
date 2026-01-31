@@ -3,10 +3,12 @@ package com.groo.api.domain.member.controller;
 import com.groo.api.domain.member.dto.MemberCreateRequest;
 import com.groo.api.domain.member.dto.MemberResponse;
 import com.groo.api.domain.member.service.MemberApiService;
+import com.groo.api.global.security.context.AuthUser;
 import com.groo.common.response.ApiResult;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -32,6 +34,16 @@ public class MemberController {
                 "회원가입이 완료되었습니다.",
                 Map.of("memberId", memberId)
         ));
+    }
+
+    /**
+     * 내 정보 조회 (마이페이지)
+     * [GET] /api/v1/members/me
+     */
+    @GetMapping("/me")
+    public ResponseEntity<ApiResult<MemberResponse>> getMyProfile(@AuthenticationPrincipal AuthUser authUser) {
+        MemberResponse response = memberApiService.getMember(authUser.getMemberId());
+        return ResponseEntity.ok(ApiResult.success(response));
     }
 
     /**

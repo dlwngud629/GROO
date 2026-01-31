@@ -36,7 +36,6 @@ bin/
 .vscode/
 
 ### Custom Ignore ###
-gemini.md
 AGENTS.md
 .env
 docs/*.md

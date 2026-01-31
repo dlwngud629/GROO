@@ -40,7 +40,8 @@ Content-Type: application/json
   "birthDate": "1995-01-01",
   "gender": "M",
   "region": "서울",
-  "city": "강남구"
+  "city": "강남구",
+  "profileImageUrl": null
 }
 
 ### 6. 로그인 (가입 결과 최종 확인)
