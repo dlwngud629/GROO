@@ -2,6 +2,7 @@ package com.groo.api.domain.child.controller;
 
 import com.groo.api.domain.child.dto.ChildCreateRequest;
 import com.groo.api.domain.child.dto.ChildResponse;
+import com.groo.api.domain.child.dto.ChildDetailResponse;
 import com.groo.api.domain.child.service.ChildApiService;
 import com.groo.api.global.security.context.AuthUser;
 import com.groo.common.response.ApiResult;
@@ -46,5 +47,17 @@ public class ChildController {
     public ResponseEntity<ApiResult<List<ChildResponse>>> getChildren(@AuthenticationPrincipal AuthUser authUser) {
         List<ChildResponse> response = childApiService.getChildren(authUser.getMemberId());
         return ResponseEntity.ok(ApiResult.success("아이 목록 조회 성공", response));
+    }
+
+    /**
+     * 아이 상세 조회
+     * [GET] /api/v1/children/{childId}
+     */
+    @GetMapping("/{childId}")
+    public ResponseEntity<ApiResult<ChildDetailResponse>> getChildDetail(
+            @AuthenticationPrincipal AuthUser authUser,
+            @PathVariable Long childId) {
+        ChildDetailResponse response = childApiService.getChildDetail(authUser.getMemberId(), childId);
+        return ResponseEntity.ok(ApiResult.success("아이 정보 조회 성공", response));
     }
 }

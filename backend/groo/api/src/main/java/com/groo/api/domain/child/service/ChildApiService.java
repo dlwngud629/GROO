@@ -2,9 +2,12 @@ package com.groo.api.domain.child.service;
 
 import com.groo.api.domain.child.dto.ChildCreateRequest;
 import com.groo.api.domain.child.dto.ChildResponse;
+import com.groo.api.domain.child.dto.ChildDetailResponse;
 import com.groo.domain.member.entity.Member;
 import com.groo.domain.member.repository.MemberRepository;
 import com.groo.domain.member.service.MemberService;
+import com.groo.common.error.ErrorCode;
+import com.groo.common.exception.BasicException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,5 +54,20 @@ public class ChildApiService {
         return memberRepository.findByParentMember(parent).stream()
                 .map(ChildResponse::from)
                 .toList();
+    }
+
+    /**
+     * 아이 상세 조회
+     */
+    @Transactional(readOnly = true)
+    public ChildDetailResponse getChildDetail(Long parentMemberId, Long childId) {
+        Member child = memberService.findMember(childId);
+
+        // 자녀인지 검증 (권한 체크)
+        if (child.getParentMember() == null || !child.getParentMember().getMemberId().equals(parentMemberId)) {
+            throw new BasicException(ErrorCode.CHILD_ACCESS_DENIED);
+        }
+
+        return ChildDetailResponse.from(child);
     }
 }

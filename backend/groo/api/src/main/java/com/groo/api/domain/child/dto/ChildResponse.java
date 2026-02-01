@@ -1,14 +1,18 @@
 package com.groo.api.domain.child.dto;
 
 import com.groo.domain.member.entity.Member;
-import lombok.Builder;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDate;
 import java.time.Period;
 
 @Getter
-@Builder
+@SuperBuilder
+@NoArgsConstructor
+@AllArgsConstructor
 public class ChildResponse {
     private Long childId;
     private String nickname;

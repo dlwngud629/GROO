@@ -3,6 +3,7 @@ package com.groo.api.domain.child.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.groo.api.domain.child.dto.ChildCreateRequest;
 import com.groo.api.domain.child.dto.ChildResponse;
+import com.groo.api.domain.child.dto.ChildDetailResponse;
 import com.groo.api.domain.child.service.ChildApiService;
 import com.groo.api.global.security.context.AuthUser;
 import com.groo.api.global.security.jwt.JwtTokenProvider;
@@ -104,5 +105,34 @@ class ChildControllerTest {
                 .andExpect(jsonPath("$.code").value("SUCCESS"))
                 .andExpect(jsonPath("$.data.length()").value(2))
                 .andExpect(jsonPath("$.data[0].nickname").value("아이1"));
+    }
+
+    @Test
+    @DisplayName("아이 상세 조회 성공")
+    void getChildDetail_Success() throws Exception {
+        // given
+        Long parentId = 1L;
+        Long childId = 10L;
+        AuthUser authUser = AuthUser.of(parentId, false, false);
+
+        UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                authUser, null, Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER"))
+        );
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+
+        ChildDetailResponse response = ChildDetailResponse.builder()
+                .childId(childId)
+                .nickname("그루아이")
+                .age(5)
+                .build();
+
+        given(childApiService.getChildDetail(parentId, childId)).willReturn(response);
+
+        // when & then
+        mockMvc.perform(get("/api/v1/children/{childId}", childId))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("SUCCESS"))
+                .andExpect(jsonPath("$.data.nickname").value("그루아이"));
     }
 }
