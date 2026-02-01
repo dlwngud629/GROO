@@ -16,4 +16,7 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     // 이메일로 회원 조회 (로그인용)
     // Member 엔티티 내부의 memberIdentity 필드를 통해 email 조건으로 검색
     Optional<Member> findByMemberIdentity_Email(String email);
+
+    // 특정 부모 하위에 동일한 닉네임의 자녀가 있는지 확인
+    boolean existsByParentMemberAndNickname(Member parentMember, String nickname);
 }
