@@ -14,6 +14,9 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     // SQL: SELECT count(*) > 0 FROM member WHERE nickname = ?
     boolean existsByNickname(String nickname);
 
+    // 부모 회원끼리만 닉네임 중복 검사 (parentMember가 null인 경우만 대상)
+    boolean existsByNicknameAndParentMemberIsNull(String nickname);
+
     // 이메일로 회원 조회 (로그인용)
     // Member 엔티티 내부의 memberIdentity 필드를 통해 email 조건으로 검색
     Optional<Member> findByMemberIdentity_Email(String email);
