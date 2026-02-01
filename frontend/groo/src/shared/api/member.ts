@@ -69,4 +69,50 @@ export const memberApi = {
     const response = await api.delete("/members/me", { data: { password } });
     return response.data;
   },
+
+  /** [프로필 이미지 업로드] POST /api/v1/members/profile-image */
+  uploadProfileImage: async (
+    file: File,
+  ): Promise<ApiResponse<{ profileImageUrl: string }>> => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const response = await api.post("/members/profile-image", formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
+    return response.data;
+  },
+
+  /** [비밀번호 재설정 요청] POST /api/v1/members/password/reset/request */
+  requestPasswordReset: async (email: string): Promise<ApiResponse<null>> => {
+    const response = await api.post("/members/password/reset/request", {
+      email,
+    });
+    return response.data;
+  },
+
+  /** [비밀번호 재설정 코드 검증] POST /api/v1/members/password/reset/verify */
+  verifyPasswordResetCode: async (
+    email: string,
+    code: string,
+  ): Promise<ApiResponse<{ resetToken: string }>> => {
+    const response = await api.post("/members/password/reset/verify", {
+      email,
+      code,
+    });
+    return response.data;
+  },
+
+  /** [비밀번호 변경 (로그인 상태)] PUT /api/v1/members/me/password */
+  changePassword: async (
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<ApiResponse<null>> => {
+    const response = await api.put("/members/me/password", {
+      currentPassword,
+      newPassword,
+    });
+    return response.data;
+  },
 };

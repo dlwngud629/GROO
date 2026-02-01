@@ -5,6 +5,7 @@ import { memberApi } from "../../../shared/api/member";
 import { useAuthStore } from "../../../entities/user/model/store";
 import glassesIcon from "../assets/Glasses.png";
 import treeFillIcon from "../assets/Tree_fill.png";
+import treeBasic from "../../chat/assets/tree_basic.png";
 
 const ChildrenMainPage = () => {
   const navigate = useNavigate();
@@ -42,9 +43,9 @@ const ChildrenMainPage = () => {
   const dateString = `${today.getMonth() + 1}월 ${today.getDate()}일`;
 
   return (
-    <div className="bg-white min-h-screen px-5 font-nanum w-full max-w-[450px] mx-auto relative flex flex-col">
+    <div className="bg-white h-screen px-5 font-nanum w-full max-w-[450px] mx-auto relative flex flex-col overflow-hidden">
       {/* 헤더 */}
-      <div className="flex items-center justify-between mt-[10px] mb-10 h-[50px] relative">
+      <div className="flex items-center justify-between mt-[10px] mb-5 h-[50px] relative">
         {/* 왼쪽 위: 부모모드 전환 버튼 */}
         <div
           className="flex flex-col items-center justify-center cursor-pointer gap-[2px] h-full"
@@ -78,7 +79,14 @@ const ChildrenMainPage = () => {
         />
 
         {/* 오른쪽 위: 마일리지 표시 (ParentMainPage와 동일) */}
-        <div className="flex items-center justify-center h-full cursor-pointer">
+        <div
+          className="flex items-center justify-center h-full cursor-pointer"
+          onClick={() => {
+            if (selectedChild?.childId) {
+              navigate(`/profile/child/${selectedChild.childId}`);
+            }
+          }}
+        >
           <span className="text-sm font-bold text-[#A5B68D] mr-2">
             {user?.mileage != null ? user.mileage : 0} M
           </span>
@@ -109,9 +117,9 @@ const ChildrenMainPage = () => {
       </div>
 
       {/* 메인 컨텐츠 영역 */}
-      <div className="flex-1 flex flex-col items-center pb-10">
+      <div className="flex-1 flex flex-col items-center pb-8">
         {/* 날짜 및 이름 */}
-        <div className="flex flex-col items-center justify-center w-full gap-5 mb-10">
+        <div className="flex flex-col items-center justify-center w-full gap-3 mb-3">
           <span className="bg-[#E4EFE7] text-[#5D8E6C] px-[25px] py-[10px] rounded-[30px] text-[22px] font-bold flex items-center justify-center">
             {dateString}
           </span>
@@ -123,26 +131,19 @@ const ChildrenMainPage = () => {
         </div>
 
         {/* 캐릭터 이미지 */}
-        <div className="flex-1 flex items-center justify-center w-full mb-10">
-          {/* 캐릭터가 있으면 profileImageUrl, 없으면 임시 이미지(나무 등) */}
-          {selectedChild?.profileImageUrl ? (
-            <img
-              src={selectedChild.profileImageUrl}
-              alt="Character"
-              className="w-4/5 max-w-[300px] object-contain"
-            />
-          ) : (
-            // 임시 나무 캐릭터 (첨부 이미지와 유사한 느낌의 placeholder 또는 이미지)
-            // 실제 리소스가 없으므로 텍스트나 기본 도형으로 대체하거나 public 아이콘 사용
-            <div className="text-[150px]">🌳</div>
-          )}
+        <div className="flex-1 flex items-center justify-center w-full mb-3 min-h-0">
+          <img
+            src={treeBasic}
+            alt="Character"
+            className="w-full max-w-[200px] h-auto max-h-full object-contain"
+          />
         </div>
 
         {/* 하단 버튼 영역 */}
         <div className="flex flex-col gap-[15px] w-4/5">
           <button
             className="bg-[#87BD9490] text-white py-[15px] px-0 rounded-[20px] border-none text-lg font-bold cursor-pointer flex items-center justify-center gap-[10px] shadow-[0_4px_6px_rgba(0,0,0,0.1)]"
-            onClick={() => alert("준비 중입니다.")}
+            onClick={() => navigate("/avatar")}
           >
             <img
               src={glassesIcon}

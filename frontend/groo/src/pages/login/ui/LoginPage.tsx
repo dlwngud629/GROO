@@ -3,6 +3,7 @@ import { ChevronLeft, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { authApi } from "../../../shared/api/auth";
 import { useAuthStore } from "../../../entities/user/model/store";
+import { childApi } from "../../../shared/api/child";
 
 const LoginPage = () => {
   const navigate = useNavigate();
@@ -38,6 +39,22 @@ const LoginPage = () => {
         // accessToken: 메모리 (Zustand Store)
         // refreshToken: HttpOnly Cookie (서버가 자동 설정)
         setAccessToken(response.data.accessToken);
+
+        // 자녀 목록 확인
+        try {
+          const childResponse = await childApi.getChildren();
+          if (childResponse.code === "SUCCESS") {
+            // 자녀가 없으면 막내 추가 페이지로 이동
+            if (!childResponse.data || childResponse.data.length === 0) {
+              alert("로그인에 성공하였습니다. \n아기 정보를 등록해주세요.");
+              navigate("/profile/child/new", { state: { from: "login" } });
+              return;
+            }
+          }
+        } catch (error) {
+          console.error("Failed to check children:", error);
+          // 자녀 조회 실패해도 메인으로 이동
+        }
 
         alert("로그인에 성공하였습니다.");
         navigate("/main/parent"); // 부모 메인 홈 화면으로 이동

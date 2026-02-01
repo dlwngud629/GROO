@@ -14,6 +14,10 @@ import SignupPage_5 from "../../pages/signup/ui/SignupPage_5";
 import SignupPage_6 from "../../pages/signup/ui/SignupPage_6";
 import SignupPage_finish from "../../pages/signup/ui/SignupPage_finish";
 import ProfileEditPage from "../../pages/profile/ui/ProfileEditPage";
+import ChildEditPage from "../../pages/profile/ui/ChildEditPage";
+import MyCommunityPage from "../../pages/profile/ui/MyCommunityPage";
+import SettingsPage from "../../pages/profile/ui/SettingsPage";
+import AvatarPage from "../../pages/avatar/ui/avatar";
 import DailyReportPage from "../../pages/report/ui/DailyReportPage";
 import MonthlyReportPage from "../../pages/report/ui/MonthlyReportPage";
 import CalendarPage from "../../pages/calendar/ui/CalendarPage";
@@ -35,6 +39,10 @@ export const router = createBrowserRouter([
     element: <ChildrenMainPage />,
   },
   {
+    path: "/avatar",
+    element: <AvatarPage />,
+  },
+  {
     element: <ParentLayout />,
     children: [
       {
@@ -44,6 +52,18 @@ export const router = createBrowserRouter([
       {
         path: "/profile",
         element: <ProfileEditPage />,
+      },
+      {
+        path: "/profile/child/:childId",
+        element: <ChildEditPage />,
+      },
+      {
+        path: "/profile/community",
+        element: <MyCommunityPage />,
+      },
+      {
+        path: "/profile/settings",
+        element: <SettingsPage />,
       },
       {
         path: "/reports",

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { boardApi } from "../../../shared/api/board";
 import { useBoardStore } from "../../../entities/board/model/store";
+import { mileageApi } from "../../../shared/api/mileage";
 
 const PostCreate = () => {
   const navigate = useNavigate();
@@ -30,6 +31,14 @@ const PostCreate = () => {
 
       // API 명세서: 201 SUCCESS
       if (response.status === 201 && response.data.code === "SUCCESS") {
+        // 마일리지 1 추가
+        try {
+          await mileageApi.add(1);
+        } catch (mileageError) {
+          console.error("마일리지 추가 실패:", mileageError);
+          // 마일리지 실패해도 게시글 작성은 성공 처리
+        }
+
         alert("게시글 작성이 완료되었습니다.");
         navigate(-1);
       }
@@ -47,7 +56,7 @@ const PostCreate = () => {
   };
 
   return (
-    <div className="flex flex-col h-screen bg-white font-['NanumSquareNeo',sans-serif]">
+    <div className="flex flex-col h-screen bg-white font-['NanumSquareNeo',sans-serif] max-w-[450px] mx-auto">
       {/* 헤더 영역 */}
       <div className="flex justify-between items-center py-[15px] px-5 border-b border-[#EEEEEE] h-[60px] box-border">
         <span

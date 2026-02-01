@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { boardApi } from "../../../shared/api/board";
+import { mileageApi } from "../../../shared/api/mileage";
 
 interface PostDetail {
   postId: number;
@@ -28,6 +29,8 @@ const PostDetail = () => {
   const [post, setPost] = useState<PostDetail | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [showCommentInput, setShowCommentInput] = useState(false);
+  const [commentText, setCommentText] = useState("");
 
   useEffect(() => {
     const fetchData = async () => {
@@ -54,6 +57,40 @@ const PostDetail = () => {
 
     fetchData();
   }, [postId]);
+
+  const handleCommentSubmit = async () => {
+    if (!commentText.trim()) {
+      alert("댓글을 입력해주세요.");
+      return;
+    }
+
+    if (!postId) return;
+
+    try {
+      // 댓글 작성 API 호출 (추후 구현 필요)
+      // await boardApi.createComment(Number(postId), commentText);
+
+      // 마일리지 1 추가
+      try {
+        await mileageApi.add(1);
+      } catch (mileageError) {
+        console.error("마일리지 추가 실패:", mileageError);
+      }
+
+      alert("댓글이 등록되었습니다.");
+      setCommentText("");
+      setShowCommentInput(false);
+
+      // 댓글 목록 재조회
+      const commentRes = await boardApi.getComments(Number(postId));
+      if (commentRes.data.code === "SUCCESS") {
+        setComments(commentRes.data.data.items);
+      }
+    } catch (error) {
+      console.error("댓글 작성 실패:", error);
+      alert("댓글 작성에 실패했습니다.");
+    }
+  };
 
   if (isLoading)
     return (
@@ -204,10 +241,49 @@ const PostDetail = () => {
           </svg>
           <span>좋아요</span>
         </div>
-        <div className="py-2 px-5 rounded-[20px] border border-black text-sm cursor-pointer">
+        <div
+          className="py-2 px-5 rounded-[20px] border border-black text-sm cursor-pointer"
+          onClick={() => setShowCommentInput(true)}
+        >
           댓글달기
         </div>
       </div>
+
+      {/* 댓글 입력 모달 */}
+      {showCommentInput && (
+        <div className="fixed inset-0 bg-black/50 flex items-end z-50">
+          <div className="bg-white w-full rounded-t-3xl p-5 max-w-[450px] mx-auto">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-bold">댓글 작성</h3>
+              <button onClick={() => setShowCommentInput(false)}>
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#000"
+                  strokeWidth="2"
+                >
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+            <textarea
+              value={commentText}
+              onChange={(e) => setCommentText(e.target.value)}
+              placeholder="댓글을 입력하세요."
+              className="w-full h-32 p-3 border border-gray-300 rounded-lg resize-none outline-none"
+            />
+            <button
+              onClick={handleCommentSubmit}
+              className="w-full mt-3 py-3 bg-[#A5B68D] text-white rounded-lg font-medium"
+            >
+              등록
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
