@@ -55,7 +55,11 @@ public enum ErrorCode {
     // 6. 파일 (FILE)
     FILE_SIZE_EXCEEDED(400, "파일 용량이 10MB를 초과했습니다."),
     FILE_UPLOAD_FAIL(500, "파일 업로드에 실패했습니다."),
-    INVALID_FILE_TYPE(400, "지원하지 않는 파일 형식입니다.");
+    INVALID_FILE_TYPE(400, "지원하지 않는 파일 형식입니다."),
+
+    // 7. 아이 관리 (CHILD)
+    CHILD_NOT_FOUND(404, "존재하지 않는 아이입니다."),
+    CHILD_ACCESS_DENIED(403, "해당 아이에 대한 접근 권한이 없습니다.");
 
     private final int status; // HttpStatus 객체 대신 int 사용 (common 모듈의 순수성 유지)
     private final String message;
