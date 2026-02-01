@@ -70,9 +70,10 @@ public class MemberService {
 
     /**
      * 닉네임 중복 검사 (Public - 외부 호출용)
+     * 부모 회원(parent_member_id IS NULL)끼리만 중복을 검사합니다.
      */
     public void validateDuplicateNickname(String nickname) {
-        if (memberRepository.existsByNickname(nickname)) {
+        if (memberRepository.existsByNicknameAndParentMemberIsNull(nickname)) {
             throw new BasicException(ErrorCode.MEMBER_NICKNAME_DUPLICATE);
         }
     }

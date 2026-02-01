@@ -1,6 +1,7 @@
 package com.groo.api.domain.child.controller;
 
 import com.groo.api.domain.child.dto.ChildCreateRequest;
+import com.groo.api.domain.child.dto.ChildUpdateRequest;
 import com.groo.api.domain.child.dto.ChildResponse;
 import com.groo.api.domain.child.dto.ChildDetailResponse;
 import com.groo.api.domain.child.service.ChildApiService;
@@ -59,5 +60,30 @@ public class ChildController {
             @PathVariable Long childId) {
         ChildDetailResponse response = childApiService.getChildDetail(authUser.getMemberId(), childId);
         return ResponseEntity.ok(ApiResult.success("아이 정보 조회 성공", response));
+    }
+
+    /**
+     * 아이 정보 수정
+     * [PATCH] /api/v1/children/{childId}
+     */
+    @PatchMapping("/{childId}")
+    public ResponseEntity<ApiResult<Void>> updateChild(
+            @AuthenticationPrincipal AuthUser authUser,
+            @PathVariable Long childId,
+            @RequestBody ChildUpdateRequest request) {
+        childApiService.updateChild(authUser.getMemberId(), childId, request);
+        return ResponseEntity.ok(ApiResult.success("아이 정보가 수정되었습니다.", null));
+    }
+
+    /**
+     * 아이 삭제
+     * [DELETE] /api/v1/children/{childId}
+     */
+    @DeleteMapping("/{childId}")
+    public ResponseEntity<ApiResult<Void>> deleteChild(
+            @AuthenticationPrincipal AuthUser authUser,
+            @PathVariable Long childId) {
+        childApiService.deleteChild(authUser.getMemberId(), childId);
+        return ResponseEntity.ok(ApiResult.success("아이 정보가 삭제되었습니다.", null));
     }
 }

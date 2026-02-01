@@ -12,6 +12,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Period;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -117,10 +118,11 @@ public class Member {
     private List<Member> children = new ArrayList<>();
 
     @Builder
-    public Member(String nickname, LocalDate birthDate, String gender, String region, String city, String adminYn, Member parentMember) {
+    public Member(String nickname, LocalDate birthDate, String gender, String profileImageUrl, String region, String city, String adminYn, Member parentMember) {
         this.nickname = nickname;
         this.birthDate = birthDate;
         this.gender = gender;
+        this.profileImageUrl = profileImageUrl;
         this.region = region;
         this.city = city;
         // adminYn이 들어오지 않으면 기본값 "N" 설정 (null safe)
@@ -148,6 +150,21 @@ public class Member {
         if (nickname != null) this.nickname = nickname;
         if (region != null) this.region = region;
         if (city != null) this.city = city;
+        if (profileImageUrl != null) this.profileImageUrl = profileImageUrl;
+    }
+
+    /**
+     * 만 나이 계산
+     */
+    public Integer getAge() {
+        if (this.birthDate == null) return null;
+        return Period.between(this.birthDate, LocalDate.now()).getYears();
+    }
+
+    public void updateChildInfo(String nickname, LocalDate birthDate, String gender, String profileImageUrl) {
+        if (nickname != null) this.nickname = nickname;
+        if (birthDate != null) this.birthDate = birthDate;
+        if (gender != null) this.gender = gender;
         if (profileImageUrl != null) this.profileImageUrl = profileImageUrl;
     }
 }

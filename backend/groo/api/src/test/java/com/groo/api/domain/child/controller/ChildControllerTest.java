@@ -2,6 +2,7 @@ package com.groo.api.domain.child.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.groo.api.domain.child.dto.ChildCreateRequest;
+import com.groo.api.domain.child.dto.ChildUpdateRequest;
 import com.groo.api.domain.child.dto.ChildResponse;
 import com.groo.api.domain.child.dto.ChildDetailResponse;
 import com.groo.api.domain.child.service.ChildApiService;
@@ -28,6 +29,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -134,5 +137,51 @@ class ChildControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("SUCCESS"))
                 .andExpect(jsonPath("$.data.nickname").value("그루아이"));
+    }
+
+    @Test
+    @DisplayName("아이 정보 수정 성공")
+    void updateChild_Success() throws Exception {
+        // given
+        Long parentId = 1L;
+        Long childId = 10L;
+        AuthUser authUser = AuthUser.of(parentId, false, false);
+
+        UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                authUser, null, Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER"))
+        );
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+
+        ChildUpdateRequest request = ChildUpdateRequest.builder()
+                .nickname("수정된닉네임")
+                .build();
+
+        // when & then
+        mockMvc.perform(patch("/api/v1/children/{childId}", childId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("SUCCESS"));
+    }
+
+    @Test
+    @DisplayName("아이 삭제 성공")
+    void deleteChild_Success() throws Exception {
+        // given
+        Long parentId = 1L;
+        Long childId = 10L;
+        AuthUser authUser = AuthUser.of(parentId, false, false);
+
+        UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                authUser, null, Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER"))
+        );
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+
+        // when & then
+        mockMvc.perform(delete("/api/v1/children/{childId}", childId))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("SUCCESS"));
     }
 }
