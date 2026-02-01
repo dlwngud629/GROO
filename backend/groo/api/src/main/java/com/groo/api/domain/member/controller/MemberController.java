@@ -33,7 +33,14 @@ public class MemberController {
      * 일반 회원가입
      * [POST] /api/v1/members
      */
-    @Operation(summary = "일반 회원가입", description = "이메일 인증 완료 후, 부모 회원 정보를 입력하여 가입합니다.")
+    @Operation(summary = "일반 회원가입", description = """
+            이메일 인증 완료 후, 부모 회원 정보를 입력하여 가입합니다.
+            
+            **[필수 진행 순서]**
+            1. `POST /api/v1/auth/email/send` (인증 코드 발송)
+            2. `POST /api/v1/auth/email/verify` (인증 코드 검증)
+            3. **본 API 호출**
+            """)
     @PostMapping
     public ResponseEntity<ApiResult<Map<String, Long>>> register(
             @Valid @RequestBody MemberCreateRequest request) {
@@ -72,7 +79,14 @@ public class MemberController {
      * 비밀번호 최종 재설정
      * [PATCH] /api/v1/members/password/reset
      */
-    @Operation(summary = "비밀번호 최종 재설정", description = "인증 완료 후, 새로운 비밀번호를 설정합니다.")
+    @Operation(summary = "비밀번호 최종 재설정", description = """
+            인증 완료 후, 새로운 비밀번호를 설정합니다.
+            
+            **[필수 진행 순서]**
+            1. `POST /api/v1/members/password/reset/request` (인증 코드 발송)
+            2. `POST /api/v1/members/password/reset/verify` (인증 코드 검증)
+            3. **본 API 호출**
+            """)
     @PatchMapping("/password/reset")
     public ResponseEntity<ApiResult<Void>> confirmPasswordReset(@Valid @RequestBody PasswordResetConfirmRequest request) {
         memberApiService.confirmPasswordReset(request);
