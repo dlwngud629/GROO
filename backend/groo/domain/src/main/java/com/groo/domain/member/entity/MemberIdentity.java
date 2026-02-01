@@ -37,7 +37,7 @@ public class MemberIdentity {
 
     @Email
     @Size(max = 320)
-    @Column(name = "email", length = 320)
+    @Column(name = "email", length = 320, unique = true)
     private String email;
 
     @Builder
