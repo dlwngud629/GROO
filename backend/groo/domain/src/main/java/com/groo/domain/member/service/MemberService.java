@@ -47,6 +47,19 @@ public class MemberService {
     }
 
     /**
+     * 자녀 등록 (아이 추가)
+     */
+    @Transactional
+    public Long addChild(Member parent, Member child) {
+        // 가족 내 닉네임 중복 검사
+        if (memberRepository.existsByParentMemberAndNickname(parent, child.getNickname())) {
+            throw new BasicException(ErrorCode.MEMBER_NICKNAME_DUPLICATE);
+        }
+
+        return memberRepository.save(child).getMemberId();
+    }
+
+    /**
      * 이메일 중복 검사 (Public - 외부 호출용)
      */
     public void validateDuplicateEmail(String email) {
