@@ -3,6 +3,7 @@ package com.groo.domain.member.repository;
 import com.groo.domain.member.entity.Member;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
 import java.util.Optional;
 
 // JpaRepository<Entity, ID Type>:
@@ -19,4 +20,7 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 
     // 특정 부모 하위에 동일한 닉네임의 자녀가 있는지 확인
     boolean existsByParentMemberAndNickname(Member parentMember, String nickname);
+
+    // 부모 계정으로 자녀 목록 조회
+    List<Member> findByParentMember(Member parentMember);
 }
