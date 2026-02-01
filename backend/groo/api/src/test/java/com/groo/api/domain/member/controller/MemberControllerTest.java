@@ -1,9 +1,9 @@
 package com.groo.api.domain.member.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.groo.api.domain.member.dto.MemberResponse;
-import com.groo.api.domain.member.dto.MemberUpdateRequest;
-import com.groo.api.domain.member.dto.PasswordChangeRequest;
+import com.groo.api.domain.auth.dto.EmailSendRequest;
+import com.groo.api.domain.auth.dto.EmailVerifyRequest;
+import com.groo.api.domain.member.dto.*;
 import com.groo.api.domain.member.service.MemberApiService;
 import com.groo.api.global.security.context.AuthUser;
 import com.groo.api.global.security.jwt.JwtTokenProvider;
@@ -26,8 +26,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -47,6 +46,65 @@ class MemberControllerTest {
 
     @MockitoBean
     private JwtTokenProvider jwtTokenProvider;
+
+    @Test
+    @DisplayName("비밀번호 재설정 요청 성공")
+    void requestPasswordReset_Success() throws Exception {
+        // given
+        EmailSendRequest request = EmailSendRequest.builder()
+                .email("test@groo.com")
+                .build();
+
+        // when & then
+        mockMvc.perform(post("/api/v1/members/password/reset/request")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("SUCCESS"));
+
+        verify(memberApiService).requestPasswordReset("test@groo.com");
+    }
+
+    @Test
+    @DisplayName("비밀번호 재설정 인증 성공")
+    void verifyPasswordReset_Success() throws Exception {
+        // given
+        EmailVerifyRequest request = EmailVerifyRequest.builder()
+                .email("test@groo.com")
+                .code("123456")
+                .build();
+
+        // when & then
+        mockMvc.perform(post("/api/v1/members/password/reset/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("SUCCESS"));
+
+        verify(memberApiService).verifyPasswordReset("test@groo.com", "123456");
+    }
+
+    @Test
+    @DisplayName("비밀번호 최종 재설정 성공")
+    void confirmPasswordReset_Success() throws Exception {
+        // given
+        PasswordResetConfirmRequest request = PasswordResetConfirmRequest.builder()
+                .email("test@groo.com")
+                .newPassword("newPass123!")
+                .build();
+
+        // when & then
+        mockMvc.perform(patch("/api/v1/members/password/reset")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("SUCCESS"));
+
+        verify(memberApiService).confirmPasswordReset(any(PasswordResetConfirmRequest.class));
+    }
 
     @Test
     @DisplayName("내 정보 조회 성공 (마이페이지)")
@@ -140,5 +198,32 @@ class MemberControllerTest {
                 .andExpect(jsonPath("$.code").value("SUCCESS"));
 
         verify(memberApiService).changePassword(eq(memberId), any(PasswordChangeRequest.class));
+    }
+
+    @Test
+    @DisplayName("회원 탈퇴 성공")
+    void deleteMember_Success() throws Exception {
+        // given
+        Long memberId = 1L;
+        AuthUser authUser = AuthUser.of(memberId, false, false);
+
+        UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                authUser, null, Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER"))
+        );
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+
+        MemberDeleteRequest request = MemberDeleteRequest.builder()
+                .password("password123!")
+                .build();
+
+        // when & then
+        mockMvc.perform(delete("/api/v1/members/me")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("SUCCESS"));
+
+        verify(memberApiService).deleteMember(eq(memberId), any(MemberDeleteRequest.class));
     }
 }

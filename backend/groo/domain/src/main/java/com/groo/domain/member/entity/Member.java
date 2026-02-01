@@ -12,17 +12,16 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 // 1. @Entity: 이 클래스가 JPA가 관리하는 '엔티티'임을 선언.
 //    - 이 어노테이션이 붙으면 JPA가 실행 시점에 이 객체를 스캔하여 DB 테이블과 매핑할 준비를 함.
 @Entity
-
 // 2. @Table(name = "MEMBER"): 이 엔티티와 매핑될 DB 테이블의 이름을 명시.
 //    - 생략하면 클래스 이름(Member)을 그대로 사용하지만, DB 테이블명이 대소문자나 관례에 따라 다를 수 있으므로 명시하는 것이 안전.
 @Table(name = "MEMBER")
-
 @Getter
-
 // 4. @NoArgsConstructor(access = AccessLevel.PROTECTED): 파라미터가 없는 기본 생성자를 생성.
 //    - JPA(Hibernate)는 DB에서 데이터를 가져와 객체를 생성할 때, 리플렉션 기술을 쓰는데 이때 '기본 생성자'가 필수.
 //    - 왜 PROTECTED인가?
@@ -30,7 +29,6 @@ import java.time.LocalDateTime;
 //      PRIVATE으로 막으면 JPA가 프록시(가짜 객체)를 만들 때 상속을 받지 못해 에러가 날 수 있음.
 //      따라서 "JPA 너는 써도 되지만, 다른 개발자는 직접 쓰지 마"라는 의미로 PROTECTED를 씀.
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-
 // 5. @EntityListeners(AuditingEntityListener.class): 엔티티의 변화를 감지하는 리스너를 등록.
 //    - 'Auditing'은 감시/기록한다는 뜻. 이 설정이 있어야 @CreatedDate가 붙은 필드에
 //      데이터가 저장될 때(INSERT) 자동으로 현재 시간이 들어감.
@@ -114,6 +112,9 @@ public class Member {
     //    - CascadeType.ALL: Member가 삭제되면 연결된 MemberIdentity도 같이 삭제하겠다는 의미.
     @OneToOne(mappedBy = "member", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private MemberIdentity memberIdentity;
+
+    @OneToMany(mappedBy = "parentMember", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Member> children = new ArrayList<>();
 
     @Builder
     public Member(String nickname, LocalDate birthDate, String gender, String region, String city, String adminYn, Member parentMember) {

@@ -1,8 +1,12 @@
 package com.groo.api.domain.member.controller;
 
+import com.groo.api.domain.auth.dto.EmailSendRequest;
+import com.groo.api.domain.auth.dto.EmailVerifyRequest;
 import com.groo.api.domain.member.dto.MemberCreateRequest;
 import com.groo.api.domain.member.dto.MemberUpdateRequest;
 import com.groo.api.domain.member.dto.PasswordChangeRequest;
+import com.groo.api.domain.member.dto.PasswordResetConfirmRequest;
+import com.groo.api.domain.member.dto.MemberDeleteRequest;
 import com.groo.api.domain.member.dto.MemberResponse;
 import com.groo.api.domain.member.service.MemberApiService;
 import com.groo.api.global.security.context.AuthUser;
@@ -36,6 +40,36 @@ public class MemberController {
                 "회원가입이 완료되었습니다.",
                 Map.of("memberId", memberId)
         ));
+    }
+
+    /**
+     * 비밀번호 재설정 요청
+     * [POST] /api/v1/members/password/reset/request
+     */
+    @PostMapping("/password/reset/request")
+    public ResponseEntity<ApiResult<Void>> requestPasswordReset(@Valid @RequestBody EmailSendRequest request) {
+        memberApiService.requestPasswordReset(request.getEmail());
+        return ResponseEntity.ok(ApiResult.success("비밀번호 재설정 인증 코드가 발송되었습니다.", null));
+    }
+
+    /**
+     * 비밀번호 재설정 인증 코드 검증
+     * [POST] /api/v1/members/password/reset/verify
+     */
+    @PostMapping("/password/reset/verify")
+    public ResponseEntity<ApiResult<Void>> verifyPasswordReset(@Valid @RequestBody EmailVerifyRequest request) {
+        memberApiService.verifyPasswordReset(request.getEmail(), request.getCode());
+        return ResponseEntity.ok(ApiResult.success("비밀번호 재설정 인증이 완료되었습니다.", null));
+    }
+
+    /**
+     * 비밀번호 최종 재설정
+     * [PATCH] /api/v1/members/password/reset
+     */
+    @PatchMapping("/password/reset")
+    public ResponseEntity<ApiResult<Void>> confirmPasswordReset(@Valid @RequestBody PasswordResetConfirmRequest request) {
+        memberApiService.confirmPasswordReset(request);
+        return ResponseEntity.ok(ApiResult.success("비밀번호가 성공적으로 재설정되었습니다.", null));
     }
 
     /**
@@ -73,6 +107,19 @@ public class MemberController {
     }
 
     /**
+     * 회원 탈퇴
+     * [DELETE] /api/v1/members/me
+     */
+    @DeleteMapping("/me")
+    public ResponseEntity<ApiResult<Void>> deleteMember(
+            @AuthenticationPrincipal AuthUser authUser,
+            @RequestBody(required = false) MemberDeleteRequest request) {
+        MemberDeleteRequest safeRequest = request != null ? request : new MemberDeleteRequest();
+        memberApiService.deleteMember(authUser.getMemberId(), safeRequest);
+        return ResponseEntity.ok(ApiResult.success("회원 탈퇴가 완료되었습니다.", null));
+    }
+
+    /**
      * 내 정보 조회 (인증 테스트용 겸용)
      * [GET] /api/v1/members/{memberId}
      * - 추후 @AuthenticationPrincipal을 사용하는 /me 엔드포인트로 대체될 예정
@@ -103,3 +150,4 @@ public class MemberController {
         return ResponseEntity.ok(ApiResult.success("사용 가능한 닉네임입니다."));
     }
 }
+
