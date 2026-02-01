@@ -17,6 +17,7 @@ import ProfileEditPage from "../../pages/profile/ui/ProfileEditPage";
 import DailyReportPage from "../../pages/report/ui/DailyReportPage";
 import MonthlyReportPage from "../../pages/report/ui/MonthlyReportPage";
 import CalendarPage from "../../pages/calendar/ui/CalendarPage";
+import CalendarCRUDPage from "../../pages/calendar/ui/CalendarCRUDPage";
 import PolicyPage from "../../pages/policy/ui/PolicyPage";
 import ParentChatPage from "../../pages/chat/ui/ParentChatPage";
 import ChildrenChatPage from "../../pages/chat/ui/ChildrenChatPage";
@@ -65,6 +66,10 @@ export const router = createBrowserRouter([
         element: <BoardPage />,
       },
     ],
+  },
+  {
+    path: "/calendar/crud",
+    element: <CalendarCRUDPage />,
   },
   {
     path: "/chat/parent",

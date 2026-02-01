@@ -1,12 +1,18 @@
 import axios from "axios";
 import { useAuthStore } from "../../entities/user/model/store";
 
+// 환경 변수로 API 주소 동적 연결
+const BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api/v1";
+
 /**
  * [공통] Axios 인스턴스 설정
- * baseURL: 모든 API 요청의 기본 주소 (/api/v1)
+ * baseURL: 모든 API 요청의 기본 주소
+ * - 로컬: http://localhost:8080/api/v1
+ * - 배포: https://i14c108.p.ssafy.io/api/v1
  */
 export const api = axios.create({
-  baseURL: "/api/v1",
+  baseURL: BASE_URL,
   headers: {
     "Content-Type": "application/json",
   },

@@ -73,7 +73,7 @@ const LoginPage = () => {
       {/* [헤더] 뒤로가기 버튼 */}
       <header className="mb-12">
         <button
-          onClick={() => navigate(-1)}
+          onClick={() => navigate("/loginChoose")}
           className="w-10 h-10 flex items-center justify-center bg-groo-green-1/50 rounded-full text-white transition-transform active:scale-95"
         >
           <ChevronLeft size={24} />

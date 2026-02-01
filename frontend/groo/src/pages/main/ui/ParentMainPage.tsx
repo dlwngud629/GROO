@@ -84,7 +84,7 @@ const ParentMainPage = () => {
   return (
     <div className="bg-white h-full overflow-hidden px-5 pb-0 font-nanum w-full max-w-[450px] mx-auto relative box-border flex flex-col">
       {/* 상단 헤더 */}
-      <div className="flex items-center justify-between mt-2.5 mb-10 h-[50px] relative flex-shrink-0">
+      <div className="flex items-center justify-between mt-5 mb-9 h-[50px] relative flex-shrink-0">
         <div
           className="flex flex-col items-center justify-center cursor-pointer gap-0.5 h-full"
           onClick={() => navigate("/main/children")}
