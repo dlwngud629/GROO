@@ -2,6 +2,7 @@ package com.groo.api.domain.child.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.groo.api.domain.child.dto.ChildCreateRequest;
+import com.groo.api.domain.child.dto.ChildResponse;
 import com.groo.api.domain.child.service.ChildApiService;
 import com.groo.api.global.security.context.AuthUser;
 import com.groo.api.global.security.jwt.JwtTokenProvider;
@@ -19,10 +20,12 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
 import java.util.Collections;
+import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -60,7 +63,7 @@ class ChildControllerTest {
                 .nickname("그루아이")
                 .birthDate(LocalDate.of(2020, 1, 1))
                 .gender("F")
-                .profileImageUrl("http://example.com/profile.jpg")
+                .profileImageUrl("http://example.com/avatar.jpg")
                 .build();
 
         given(childApiService.createChild(eq(parentId), any(ChildCreateRequest.class))).willReturn(10L);
@@ -73,5 +76,33 @@ class ChildControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("SUCCESS"))
                 .andExpect(jsonPath("$.data.childId").value(10L));
+    }
+
+    @Test
+    @DisplayName("아이 목록 조회 성공")
+    void getChildren_Success() throws Exception {
+        // given
+        Long parentId = 1L;
+        AuthUser authUser = AuthUser.of(parentId, false, false);
+
+        UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                authUser, null, Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER"))
+        );
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+
+        List<ChildResponse> response = List.of(
+                ChildResponse.builder().childId(10L).nickname("아이1").age(5).build(),
+                ChildResponse.builder().childId(11L).nickname("아이2").age(3).build()
+        );
+
+        given(childApiService.getChildren(parentId)).willReturn(response);
+
+        // when & then
+        mockMvc.perform(get("/api/v1/children"))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("SUCCESS"))
+                .andExpect(jsonPath("$.data.length()").value(2))
+                .andExpect(jsonPath("$.data[0].nickname").value("아이1"));
     }
 }
