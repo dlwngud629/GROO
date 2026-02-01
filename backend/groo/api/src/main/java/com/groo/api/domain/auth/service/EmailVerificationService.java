@@ -22,37 +22,52 @@ public class EmailVerificationService {
 
     private static final String AUTH_CODE_PREFIX = "EMAIL_AUTH:";
     private static final String VERIFIED_PREFIX = "EMAIL_VERIFIED:";
+    
+    // 용도별 접미사
+    public static final String PURPOSE_SIGNUP = "SIGNUP";
+    public static final String PURPOSE_PASSWORD_RESET = "PWD_RESET";
+
     private static final long AUTH_CODE_TTL = 3 * 60; // 3분
     private static final long VERIFIED_TTL = 30 * 60; // 30분 (회원가입 완료까지 유효시간)
 
     /**
-     * 인증 코드 발송
+     * 인증 코드 발송 (기본값: 회원가입용)
      */
     public void sendVerificationCode(String email) {
-        // 1. 인증 코드 생성
+        sendCode(email, PURPOSE_SIGNUP);
+    }
+
+    /**
+     * 인증 코드 발송 (용도 지정)
+     */
+    public void sendCode(String email, String purpose) {
         String code = createVerificationCode();
+        String key = AUTH_CODE_PREFIX + purpose + ":" + email;
 
-        // 2. Redis 저장 (기존 코드가 있다면 덮어쓰기 & TTL 갱신)
-        redisTemplate.opsForValue().set(
-                AUTH_CODE_PREFIX + email,
-                code,
-                Duration.ofSeconds(AUTH_CODE_TTL)
-        );
+        redisTemplate.opsForValue().set(key, code, Duration.ofSeconds(AUTH_CODE_TTL));
 
-        // 3. 이메일 발송 (비동기)
         String subject = "[Groo] 이메일 인증 코드입니다.";
         String content = createEmailContent(code);
         emailService.sendEmail(email, subject, content);
 
-        log.info("이메일 인증 코드 발송 요청: email={}", email);
+        log.info("이메일 인증 코드 발송: email={}, purpose={}", email, purpose);
     }
 
     /**
-     * 인증 코드 검증
+     * 인증 코드 검증 (기본값: 회원가입용)
      */
     public void verifyCode(String email, String code) {
-        String key = AUTH_CODE_PREFIX + email;
-        String storedCode = redisTemplate.opsForValue().get(key);
+        verify(email, code, PURPOSE_SIGNUP);
+    }
+
+    /**
+     * 인증 코드 검증 (용도 지정)
+     */
+    public void verify(String email, String code, String purpose) {
+        String authKey = AUTH_CODE_PREFIX + purpose + ":" + email;
+        String verifiedKey = VERIFIED_PREFIX + purpose + ":" + email;
+        
+        String storedCode = redisTemplate.opsForValue().get(authKey);
 
         if (storedCode == null) {
             throw new BasicException(ErrorCode.EMAIL_CODE_EXPIRED);
@@ -63,17 +78,24 @@ public class EmailVerificationService {
         }
 
         // 인증 성공 처리
-        // 1. 인증 코드 삭제 (재사용 방지)
+        redisTemplate.delete(authKey);
+        redisTemplate.opsForValue().set(verifiedKey, "VERIFIED", Duration.ofSeconds(VERIFIED_TTL));
+
+        log.info("이메일 인증 성공: email={}, purpose={}", email, purpose);
+    }
+    
+    /**
+     * 인증 완료 여부 확인 및 상태 삭제 (Consume)
+     */
+    public void checkVerifiedAndConsume(String email, String purpose) {
+        String key = VERIFIED_PREFIX + purpose + ":" + email;
+        String status = redisTemplate.opsForValue().get(key);
+        
+        if (status == null || !status.equals("VERIFIED")) {
+            throw new BasicException(ErrorCode.EMAIL_NOT_VERIFIED);
+        }
+        
         redisTemplate.delete(key);
-
-        // 2. 인증 완료 상태 저장 (회원가입 시 확인용)
-        redisTemplate.opsForValue().set(
-                VERIFIED_PREFIX + email,
-                "VERIFIED",
-                Duration.ofSeconds(VERIFIED_TTL)
-        );
-
-        log.info("이메일 인증 성공: email={}", email);
     }
 
     private String createVerificationCode() {

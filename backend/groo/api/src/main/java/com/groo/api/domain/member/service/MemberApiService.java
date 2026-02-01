@@ -3,9 +3,12 @@ package com.groo.api.domain.member.service;
 import com.groo.api.domain.member.dto.MemberCreateRequest;
 import com.groo.api.domain.member.dto.MemberUpdateRequest;
 import com.groo.api.domain.member.dto.PasswordChangeRequest;
+import com.groo.api.domain.member.dto.PasswordResetConfirmRequest;
 import com.groo.api.domain.member.dto.MemberResponse;
+import com.groo.api.domain.auth.service.EmailVerificationService;
 import com.groo.domain.member.entity.Member;
 import com.groo.domain.member.entity.MemberIdentity;
+import com.groo.domain.member.repository.MemberRepository;
 import com.groo.domain.member.service.MemberService;
 import com.groo.common.error.ErrorCode;
 import com.groo.common.exception.BasicException;
@@ -20,23 +23,18 @@ import org.springframework.transaction.annotation.Transactional;
 public class MemberApiService {
 
     private final MemberService memberService;
+    private final MemberRepository memberRepository;
     private final PasswordEncoder passwordEncoder;
     private final StringRedisTemplate redisTemplate;
-
-    private static final String VERIFIED_PREFIX = "EMAIL_VERIFIED:";
+    private final EmailVerificationService emailVerificationService;
 
     /**
      * 회원 가입 API 로직
      */
     @Transactional
     public Long register(MemberCreateRequest request) {
-        // 0. 이메일 인증 여부 확인
-        String verifiedKey = VERIFIED_PREFIX + request.getEmail();
-        String isVerified = redisTemplate.opsForValue().get(verifiedKey);
-
-        if (isVerified == null || !isVerified.equals("VERIFIED")) {
-            throw new BasicException(ErrorCode.EMAIL_NOT_VERIFIED);
-        }
+        // 0. 이메일 인증 여부 확인 및 소비
+        emailVerificationService.checkVerifiedAndConsume(request.getEmail(), EmailVerificationService.PURPOSE_SIGNUP);
 
         // 1. DTO -> Member Entity 변환
         Member member = Member.builder()
@@ -57,12 +55,46 @@ public class MemberApiService {
                 .build();
 
         // 3. 도메인 서비스 호출
-        Long memberId = memberService.join(member, identity);
+        return memberService.join(member, identity);
+    }
 
-        // 4. 가입 성공 시 인증 상태 데이터 삭제 (Cleanup)
-        redisTemplate.delete(verifiedKey);
+    /**
+     * 비밀번호 재설정 인증 코드 발송
+     */
+    public void requestPasswordReset(String email) {
+        // 1. 가입된 회원인지 확인 (소셜 로그인 여부 포함)
+        Member member = memberRepository.findByMemberIdentity_Email(email)
+                .orElseThrow(() -> new BasicException(ErrorCode.MEMBER_NOT_FOUND));
 
-        return memberId;
+        if ("Y".equals(member.getMemberIdentity().getSocialLoginYn())) {
+            throw new BasicException(ErrorCode.SOCIAL_MEMBER_PASSWORD_FORBIDDEN);
+        }
+
+        // 2. 인증 코드 발송
+        emailVerificationService.sendCode(email, EmailVerificationService.PURPOSE_PASSWORD_RESET);
+    }
+
+    /**
+     * 비밀번호 재설정 인증 코드 검증
+     */
+    public void verifyPasswordReset(String email, String code) {
+        emailVerificationService.verify(email, code, EmailVerificationService.PURPOSE_PASSWORD_RESET);
+    }
+
+    /**
+     * 비밀번호 최종 재설정
+     */
+    @Transactional
+    public void confirmPasswordReset(PasswordResetConfirmRequest request) {
+        // 1. 인증 상태 확인 및 소비
+        emailVerificationService.checkVerifiedAndConsume(request.getEmail(), EmailVerificationService.PURPOSE_PASSWORD_RESET);
+
+        // 2. 회원 정보 조회
+        Member member = memberRepository.findByMemberIdentity_Email(request.getEmail())
+                .orElseThrow(() -> new BasicException(ErrorCode.MEMBER_NOT_FOUND));
+
+        // 3. 비밀번호 업데이트
+        member.getMemberIdentity().changePassword(passwordEncoder.encode(request.getNewPassword()));
     }
 
     /**
