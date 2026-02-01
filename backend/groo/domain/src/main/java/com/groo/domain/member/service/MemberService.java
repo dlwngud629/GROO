@@ -113,6 +113,14 @@ public class MemberService {
         member.updateProfile(nickname, region, city, profileImageUrl);
     }
 
+    /**
+     * 회원 탈퇴 (삭제)
+     */
+    @Transactional
+    public void deleteMember(Member member) {
+        memberRepository.delete(member);
+    }
+
     private void validateMileageAmount(Long amount) {
         if (amount == null || amount <= 0) {
             throw new BasicException(ErrorCode.INVALID_INPUT_VALUE);

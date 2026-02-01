@@ -6,6 +6,7 @@ import com.groo.api.domain.member.dto.MemberCreateRequest;
 import com.groo.api.domain.member.dto.MemberUpdateRequest;
 import com.groo.api.domain.member.dto.PasswordChangeRequest;
 import com.groo.api.domain.member.dto.PasswordResetConfirmRequest;
+import com.groo.api.domain.member.dto.MemberDeleteRequest;
 import com.groo.api.domain.member.dto.MemberResponse;
 import com.groo.api.domain.member.service.MemberApiService;
 import com.groo.api.global.security.context.AuthUser;
@@ -103,6 +104,19 @@ public class MemberController {
             @Valid @RequestBody PasswordChangeRequest request) {
         memberApiService.changePassword(authUser.getMemberId(), request);
         return ResponseEntity.ok(ApiResult.success("비밀번호가 변경되었습니다.", null));
+    }
+
+    /**
+     * 회원 탈퇴
+     * [DELETE] /api/v1/members/me
+     */
+    @DeleteMapping("/me")
+    public ResponseEntity<ApiResult<Void>> deleteMember(
+            @AuthenticationPrincipal AuthUser authUser,
+            @RequestBody(required = false) MemberDeleteRequest request) {
+        MemberDeleteRequest safeRequest = request != null ? request : new MemberDeleteRequest();
+        memberApiService.deleteMember(authUser.getMemberId(), safeRequest);
+        return ResponseEntity.ok(ApiResult.success("회원 탈퇴가 완료되었습니다.", null));
     }
 
     /**
