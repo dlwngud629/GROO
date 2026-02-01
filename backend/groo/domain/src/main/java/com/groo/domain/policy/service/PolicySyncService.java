@@ -35,7 +35,12 @@ public class PolicySyncService {
      *
      * @return 동기화 결과 (총 건수, 신규 건수)
      */
-    @Transactional
+    /**
+     * [동기화 실행] Open API에서 정책 데이터를 수집하여 DB에 Upsert
+     *
+     * @return 동기화 결과 (총 건수, 신규 건수)
+     */
+    // @Transactional (제거: 개별 트랜잭션으로 처리하여 DB 적재 과정을 실시간으로 확인 가능하게 함)
     public SyncResult syncPolicies() {
         log.info("[정책 동기화] 시작");
         long startTime = System.currentTimeMillis();
@@ -48,7 +53,7 @@ public class PolicySyncService {
         try {
             // [Step 1] Open API에서 모든 정책 데이터 수집
             List<Policy> policies = policyApiClient.fetchAllPolicies();
-            log.info("[정책 동기화] API에서 {}건 수집 완료", policies.size());
+            log.info("[정책 동기화] API에서 {}건 수집 완료. DB 저장을 시작합니다...", policies.size());
 
             // [Step 2] 각 정책을 DB에 Upsert
             for (Policy policy : policies) {
@@ -66,6 +71,11 @@ public class PolicySyncService {
                         updateCount++;
                     }
                     totalCount++;
+
+                    // [진행상황 로깅] 100건마다 로그 출력
+                    if (totalCount % 100 == 0) {
+                        log.info("[정책 동기화] DB 저장 진행 중... ({}/{} 완료)", totalCount, policies.size());
+                    }
 
                 } catch (Exception e) {
                     errorCount++;

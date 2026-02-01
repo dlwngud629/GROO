@@ -46,8 +46,9 @@ public class PolicyService {
      * 정책 목록 조회 (필터링 포함)
      */
     @Transactional(readOnly = true)
-    public Page<Policy> findAllByFilters(String region, String category, String keyword, Pageable pageable) {
-        return policyRepository.findAllByFilters(region, category, keyword, pageable);
+    public Page<Policy> findAllByFilters(String region, String category, String keyword, String sortBy,
+            Pageable pageable) {
+        return policyRepository.findAllByFilters(region, category, keyword, sortBy, pageable);
     }
 
     /**

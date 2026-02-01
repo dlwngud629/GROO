@@ -14,5 +14,5 @@ public interface PolicyRepositoryCustom {
      * @param pageable 페이징 정보
      * @return 필터링된 정책 페이지
      */
-    Page<Policy> findAllByFilters(String region, String category, String keyword, Pageable pageable);
+    Page<Policy> findAllByFilters(String region, String category, String keyword, String sortBy, Pageable pageable);
 }

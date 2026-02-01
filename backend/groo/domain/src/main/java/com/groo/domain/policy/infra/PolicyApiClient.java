@@ -7,6 +7,7 @@ import com.groo.domain.policy.infra.dto.open_api.WelfareResponse;
 import com.groo.domain.policy.infra.config.OpenApiProperties;
 import com.groo.domain.policy.entity.Policy;
 import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
@@ -28,6 +29,7 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Component
+@Setter
 @RequiredArgsConstructor
 public class PolicyApiClient {
 
@@ -52,21 +54,33 @@ public class PolicyApiClient {
     public List<Policy> fetchPolicies(int pageNo) {
         try {
             // [API 호출] URL 구성
-            String uri = UriComponentsBuilder.fromPath("/LcgvWelfarelist")
-                    .queryParam("serviceKey", openApiProperties.getBokjiro().getServiceKey())
-                    .queryParam("pageNo", String.valueOf(pageNo))
-                    .queryParam("numOfRows", String.valueOf(PAGE_SIZE))
+            // 주의: ServiceKey 인코딩 이슈 방지를 위해 URI 객체를 직접 생성하여 WebClient에 전달
+            String serviceKey = openApiProperties.getBokjiro().getServiceKey();
+            boolean isEncodedKey = serviceKey.contains("%");
+
+            // WebClient의 baseUrl과 합쳐서 전체 URI 생성 (로깅 및 제어용)
+            String baseUrl = openApiProperties.getBokjiro().getBaseUrl(); // e.g., https://apis.data.go.kr/...
+
+            java.net.URI uri;
+            UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(baseUrl)
+                    .path("/LcgvWelfarelist")
+                    .queryParam("serviceKey", serviceKey)
+                    .queryParam("pageNo", pageNo)
+                    .queryParam("numOfRows", PAGE_SIZE)
                     .queryParam("lifeArray", LIFE_ARRAY_CODES)
-                    .queryParam("type", "json") // API가 무시하고 XML을 주지만 명시적으로 유지
-                    .build()
-                    .toUriString();
+                    .queryParam("type", "json");
 
-            log.info("[정책 API 호출] 페이지: {}, 필터: lifeArray={} (영유아/아동/임신출산)", pageNo, LIFE_ARRAY_CODES);
+            if (isEncodedKey) {
+                uri = builder.build(true).toUri();
+            } else {
+                uri = builder.build().encode().toUri();
+            }
 
-            // [API Call] WebClient를 사용하여 XML 응답을 String으로 수신
-            // 이유: API가 표준을 벗어난 XML을 줄 때가 있어, DTO 매핑 전 raw string으로 받아 로깅 및 파싱 제어
+            log.info("[정책 API 호출] URI: {}", uri);
+
+            // [API Call]
             String xmlResponse = bokjiroWebClient.get()
-                    .uri(uri)
+                    .uri(uri) // URI 객체 전달 (WebClient가 재인코딩 하지 않음)
                     .retrieve()
                     .bodyToMono(String.class)
                     .block();

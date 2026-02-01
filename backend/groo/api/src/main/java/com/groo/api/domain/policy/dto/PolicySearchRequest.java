@@ -24,4 +24,7 @@ public class PolicySearchRequest {
 
     @Parameter(description = "검색 키워드 (제목/내용 검색).")
     private String keyword;
+
+    @Parameter(description = "정렬 기준 (deadline: 마감 임박순, null: 최신순)")
+    private String sortBy;
 }
