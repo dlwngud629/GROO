@@ -141,7 +141,9 @@ pipeline {
 		      string(credentialsId: 'ORACLE_PASSWORD', variable: 'INJECTED_ORACLE_PASSWORD'),
 		      string(credentialsId: 'JWT_SECRET_KEY',  variable: 'INJECTED_JWT_SECRET_KEY'),
           string(credentialsId: 'MAIL_USERNAME',  variable: 'INJECTED_MAIL_USERNAME'),
-          string(credentialsId: 'MAIL_PASSWORD',  variable: 'INJECTED_MAIL_PASSWORD')
+          string(credentialsId: 'MAIL_PASSWORD',  variable: 'INJECTED_MAIL_PASSWORD'),
+          string(credentialsId: 'AWS_ACCESS_KEY',  variable: 'INJECTED_AWS_ACCESS_KEY'),
+          string(credentialsId: 'AWS_SECRET_KEY',  variable: 'INJECTED_AWS_SECRET_KEY')
         ]) {
           sh '''
 		        set -e
@@ -154,6 +156,8 @@ pipeline {
 		        JWT_SECRET_KEY="$INJECTED_JWT_SECRET_KEY" \
             MAIL_USERNAME="$INJECTED_MAIL_USERNAME" \
             MAIL_PASSWORD="$INJECTED_MAIL_PASSWORD" \
+            AWS_ACCESS_KEY="$INJECTED_AWS_ACCESS_KEY" \
+            AWS_SECRET_KEY="$INJECTED_AWS_SECRET_KEY" \            
 		        docker compose -f "$APP_COMPOSE" up -d backend-api
 		
 		        docker ps --filter "name=backend-api"
