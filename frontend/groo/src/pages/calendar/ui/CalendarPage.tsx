@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import BottomNav from "../../../widgets/BottomNav/ui/BottomNav";
 import { eventApi, type Event } from "../../../shared/api/event";
 import { useAuthStore } from "../../../entities/user/model/store";
@@ -9,15 +9,9 @@ interface Schedule extends Event {
   id: number;
   date: string;
   title: string;
-  time?: string;
-  description?: string;
-  emoji?: string;
-  imageUrl?: string;
 }
 
 const CalendarPage = () => {
-  const navigate = useNavigate();
-  const location = useLocation();
   const { user } = useAuthStore();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
@@ -25,6 +19,10 @@ const CalendarPage = () => {
     null,
   );
   const [schedules, setSchedules] = useState<Schedule[]>([]);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [editTitle, setEditTitle] = useState("");
+  const [addTitle, setAddTitle] = useState("");
 
   // 일정 목록 조회
   const fetchEvents = useCallback(async () => {
@@ -62,15 +60,6 @@ const CalendarPage = () => {
     fetchEvents();
   }, [fetchEvents]);
 
-  // 스케줄 추가/수정 후 돌아왔을 때 처리 (목록 다시 불러오기)
-  useEffect(() => {
-    if (location.state?.updated) {
-      fetchEvents();
-      // state 초기화 (뒤로가기 시 중복 처리 방지)
-      window.history.replaceState({}, document.title);
-    }
-  }, [location.state, fetchEvents]);
-
   // 선택된 날짜의 스켄줄 필터링
   const filteredSchedules = schedules.filter((schedule) => {
     if (!selectedDate) return false;
@@ -93,7 +82,13 @@ const CalendarPage = () => {
       );
     });
   };
-
+  // 날짜 포맷 함수 (YYYY-MM-DD)
+  const formatDate = (date: Date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
   // 달력 렌더링 함수
   const renderCalendar = () => {
     const year = currentDate.getFullYear();
@@ -148,9 +143,63 @@ const CalendarPage = () => {
 
   // 스케줄 추가 핸들러
   const handleAddSchedule = () => {
-    navigate("/calendar/crud", {
-      state: { selectedDate },
-    });
+    setAddTitle("");
+    setShowAddModal(true);
+  };
+
+  // 일정 추가 저장
+  const handleSaveAdd = async () => {
+    if (!addTitle.trim()) {
+      alert("일정을 입력해주세요.");
+      return;
+    }
+
+    if (!user?.memberId) {
+      alert("로그인이 필요합니다.");
+      return;
+    }
+
+    try {
+      const response = await eventApi.createEvent(user.memberId, {
+        eventDate: formatDate(selectedDate),
+        eventText: addTitle.trim(),
+      });
+
+      if (response.code === "SUCCESS") {
+        setShowAddModal(false);
+        setAddTitle("");
+        fetchEvents();
+      }
+    } catch (error) {
+      console.error("Failed to create event:", error);
+      alert("일정 등록에 실패했습니다.");
+    }
+  };
+
+  // 일정 수정 저장
+  const handleSaveEdit = async () => {
+    if (!editTitle.trim()) {
+      alert("일정을 입력해주세요.");
+      return;
+    }
+
+    if (!selectedSchedule?.eventId) return;
+
+    try {
+      const response = await eventApi.updateEvent(selectedSchedule.eventId, {
+        eventDate: formatDate(new Date(selectedSchedule.date)),
+        eventText: editTitle.trim(),
+      });
+
+      if (response.code === "SUCCESS") {
+        setShowEditModal(false);
+        setSelectedSchedule(null);
+        fetchEvents();
+      }
+    } catch (error) {
+      console.error("Failed to update event:", error);
+      alert("일정 수정에 실패했습니다.");
+    }
   };
   // 이전 달로 이동
   const handlePreviousMonth = () => {
@@ -203,37 +252,19 @@ const CalendarPage = () => {
             className="bg-white rounded-[20px] w-full max-w-[400px] max-h-[80vh] overflow-auto shadow-[0_4px_20px_rgba(0,0,0,0.2)]"
             onClick={(e) => e.stopPropagation()}
           >
-            {selectedSchedule.imageUrl && (
-              <div className="w-full aspect-video bg-[#F5F5F5] flex items-center justify-center">
-                <img
-                  src={selectedSchedule.imageUrl}
-                  alt={selectedSchedule.title}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            )}
-
             <div className="p-6">
-              <h3 className="text-xl font-bold text-[#333] mb-2">
+              <h3 className="text-xl font-bold text-[#333] mb-4">
                 {selectedSchedule.title}
               </h3>
-              <p className="text-sm text-[#999] mb-4">
-                {selectedSchedule.time}
-              </p>
-              {selectedSchedule.description && (
-                <p className="text-base text-[#666] leading-relaxed">
-                  {selectedSchedule.description}
-                </p>
-              )}
+              <p className="text-sm text-[#999]">{selectedSchedule.date}</p>
             </div>
 
             <div className="flex gap-3 p-6 border-t border-[#E0E0E0]">
               <button
                 className="flex-1 py-3.5 bg-white border-2 border-[#333] rounded-xl text-base font-bold text-[#333] cursor-pointer transition-all"
                 onClick={() => {
-                  navigate("/calendar/crud", {
-                    state: { schedule: selectedSchedule },
-                  });
+                  setEditTitle(selectedSchedule.title);
+                  setShowEditModal(true);
                   setSelectedSchedule(null);
                 }}
               >
@@ -284,18 +315,18 @@ const CalendarPage = () => {
         <div className="mb-4 flex items-center justify-between">
           <button
             onClick={handlePreviousMonth}
-            className="bg-transparent border-none text-2xl text-[#333] cursor-pointer px-2 font-bold"
+            className="w-8 h-8 flex items-center justify-center bg-[#E8E8E8] rounded-lg border-none cursor-pointer hover:bg-[#D0D0D0]"
           >
-            ‹
+            <ChevronLeft size={20} color="#333" />
           </button>
           <h3 className="text-base font-bold text-[#333] m-0">
             {currentDate.getFullYear()}년 {monthNames[currentDate.getMonth()]}
           </h3>
           <button
             onClick={handleNextMonth}
-            className="bg-transparent border-none text-2xl text-[#333] cursor-pointer px-2 font-bold"
+            className="w-8 h-8 flex items-center justify-center bg-[#E8E8E8] rounded-lg border-none cursor-pointer hover:bg-[#D0D0D0]"
           >
-            ›
+            <ChevronRight size={20} color="#333" />
           </button>
         </div>
 
@@ -330,30 +361,18 @@ const CalendarPage = () => {
                 )}
 
                 <div
-                  className="cursor-pointer p-3 rounded-xl bg-[#F9F9F9] border border-[#E0E0E0] transition-all"
+                  className="cursor-pointer p-4 rounded-xl bg-[#F9F9F9] border border-[#E0E0E0] transition-all hover:bg-[#F0F0F0]"
                   onClick={() => handleScheduleClick(schedule)}
                 >
-                  <div className="text-sm font-bold text-[#666] mb-2">
-                    {schedule.time}
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="flex-1">
-                      <div className="text-base font-bold text-[#333] mb-1">
-                        {schedule.title}
-                      </div>
-                      {schedule.description && (
-                        <div className="text-sm text-[#999]">
-                          {schedule.description}
-                        </div>
-                      )}
-                    </div>
+                  <div className="text-base font-bold text-[#333]">
+                    {schedule.title}
                   </div>
                 </div>
               </div>
             ))
           ) : (
             <div className="text-center py-10 px-5 text-[#999] text-sm">
-              이 날짜에 등록된 일정이 없습니다.
+              해당 날짜에 등록된 일정이 없습니다.
             </div>
           )}
         </div>
@@ -366,6 +385,86 @@ const CalendarPage = () => {
           현재 타임라인에 스케줄 추가하기
         </button>
       </div>
+
+      {/* 일정 추가 모달 */}
+      {showAddModal && (
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-[1000] p-5"
+          onClick={() => setShowAddModal(false)}
+        >
+          <div
+            className="bg-white rounded-[20px] w-full max-w-[400px] p-6 shadow-[0_4px_20px_rgba(0,0,0,0.2)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-lg font-bold text-[#333] mb-4">일정 추가</h3>
+            <input
+              type="text"
+              value={addTitle}
+              onChange={(e) => setAddTitle(e.target.value)}
+              className="w-full p-3 text-base border border-[#E0E0E0] rounded-lg mb-4 outline-none"
+              placeholder="일정을 입력하세요"
+              autoFocus
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleSaveAdd();
+              }}
+            />
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowAddModal(false)}
+                className="flex-1 py-3 bg-white border-2 border-[#E0E0E0] rounded-xl text-base font-bold text-[#666] cursor-pointer"
+              >
+                취소
+              </button>
+              <button
+                onClick={handleSaveAdd}
+                className="flex-1 py-3 bg-[#333] rounded-xl text-base font-bold text-white cursor-pointer"
+              >
+                저장
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 일정 수정 모달 */}
+      {showEditModal && (
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-[1000] p-5"
+          onClick={() => setShowEditModal(false)}
+        >
+          <div
+            className="bg-white rounded-[20px] w-full max-w-[400px] p-6 shadow-[0_4px_20px_rgba(0,0,0,0.2)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-lg font-bold text-[#333] mb-4">일정 수정</h3>
+            <input
+              type="text"
+              value={editTitle}
+              onChange={(e) => setEditTitle(e.target.value)}
+              className="w-full p-3 text-base border border-[#E0E0E0] rounded-lg mb-4 outline-none"
+              placeholder="일정을 입력하세요"
+              autoFocus
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleSaveEdit();
+              }}
+            />
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowEditModal(false)}
+                className="flex-1 py-3 bg-white border-2 border-[#E0E0E0] rounded-xl text-base font-bold text-[#666] cursor-pointer"
+              >
+                취소
+              </button>
+              <button
+                onClick={handleSaveEdit}
+                className="flex-1 py-3 bg-[#333] rounded-xl text-base font-bold text-white cursor-pointer"
+              >
+                수정
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <BottomNav />
     </div>

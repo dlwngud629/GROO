@@ -3,7 +3,7 @@ import { useAuthStore } from "../../entities/user/model/store";
 
 // 환경 변수로 API 주소 동적 연결
 const BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api/v1";
+  import.meta.env.VITE_API_BASE_URL || "https://i14c108.p.ssafy.io/api/v1";
 
 /**
  * [공통] Axios 인스턴스 설정
