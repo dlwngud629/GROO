@@ -120,7 +120,7 @@ pipeline {
           # 각 모듈 디렉토리를 context로 빌드하여 app.jar를 이미지 내부로 복사
           docker build -t "groo-api:$BUILD_TAG"   "$API_DIR"
           docker tag "groo-api:$BUILD_TAG" "groo-api:latest"
-          
+
           docker build -t "groo-batch:$BUILD_TAG" "$BATCH_DIR"
           docker tag "groo-batch:$BUILD_TAG" "groo-batch:latest"
 
@@ -230,21 +230,26 @@ pipeline {
 	            sh '''
 	              set -e
 	              
-	              # Groovy에서 만든 deployDate를 쉘 변수로 주입
-						    DEPLOY_DIR="$NGINX_HTML/build_$DEPLOY_DATE"
+	              # 1. 변수 설정 (절대 경로)
+                TARGET_BUILD_NAME="build_$DEPLOY_DATE"
+                DEPLOY_DIR="$NGINX_HTML/$TARGET_BUILD_NAME"
 						    
+                # 2. 새 빌드 폴더 생성 및 복사
 	              mkdir -p "$DEPLOY_DIR"
 						    cp -r dist/* "$DEPLOY_DIR/"
 	
-	              # 심링크 원자적 교체: current -> 새 build 폴더
-	              # (무중단: 교체 순간에도 current는 항상 유효한 디렉토리를 가리킴)
-	              ln -sfn "$DEPLOY_DIR" "$NGINX_HTML/current"
-	
-	              # 오래된 빌드 정리(최근 5개 유지)
-	              ls -dt "$NGINX_HTML"/build_* | tail -n +6 | xargs -r rm -rf
-	
-	              echo "== 배포 완료: $DEPLOY_DIR =="
-	              readlink -f "$NGINX_HTML/current"
+	              # 3. [핵심 수정] 심링크 원자적 교체 (상대 경로 전략)
+                # 절대 경로($DEPLOY_DIR)로 링크를 걸면 컨테이너 내부(/home/ubuntu 없음)에서 깨집니다.
+                # 따라서 Nginx HTML 폴더로 이동한 뒤, '폴더명'만 가지고 상대 경로로 링크를 걸어야 합니다.
+                cd "$NGINX_HTML"
+                ln -sfn "$TARGET_BUILD_NAME" "current"
+  
+                # 4. 오래된 빌드 정리 (현재 위치가 NGINX_HTML이므로 경로 수정)
+                ls -dt build_* | tail -n +6 | xargs -r rm -rf
+  
+                echo "== 배포 완료: $TARGET_BUILD_NAME =="
+                echo "== 현재 링크 상태: == "
+                ls -l current
 	            '''
 	          }
           }
