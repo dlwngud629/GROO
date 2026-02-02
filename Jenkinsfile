@@ -157,7 +157,7 @@ pipeline {
             MAIL_USERNAME="$INJECTED_MAIL_USERNAME" \
             MAIL_PASSWORD="$INJECTED_MAIL_PASSWORD" \
             AWS_ACCESS_KEY="$INJECTED_AWS_ACCESS_KEY" \
-            AWS_SECRET_KEY="$INJECTED_AWS_SECRET_KEY" \            
+            AWS_SECRET_KEY="$INJECTED_AWS_SECRET_KEY"            
 		        docker compose -f "$APP_COMPOSE" up -d backend-api
 		
 		        docker ps --filter "name=backend-api"
