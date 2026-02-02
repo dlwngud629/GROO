@@ -22,6 +22,7 @@ import DailyReportPage from "../../pages/report/ui/DailyReportPage";
 import MonthlyReportPage from "../../pages/report/ui/MonthlyReportPage";
 import CalendarPage from "../../pages/calendar/ui/CalendarPage";
 import PolicyPage from "../../pages/policy/ui/PolicyPage";
+import PolicyDetailPage from "../../pages/policy/ui/PolicyDetailPage";
 import ParentChatPage from "../../pages/chat/ui/ParentChatPage";
 import ChildrenChatPage from "../../pages/chat/ui/ChildrenChatPage";
 import BoardPage from "../../pages/board/ui/BoardPage";
@@ -77,8 +78,12 @@ export const router = createBrowserRouter([
         element: <CalendarPage />,
       },
       {
-        path: "/policies",
+        path: "/policy",
         element: <PolicyPage />,
+      },
+      {
+        path: "/policy/:policyId",
+        element: <PolicyDetailPage />,
       },
       {
         path: "/boards",
