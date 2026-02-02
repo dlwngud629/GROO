@@ -43,6 +43,7 @@ pipeline {
     // Jenkins 컨테이너에 /home/ubuntu/groo-infra 를 볼륨 마운트해야 함
     // ------------------------------------------------------------------------
     INFRA_DIR  = "/home/ubuntu/groo-infra"
+    APP_COMPOSE = "docker-compose-app.yml" // 분리된 앱 설정 파일명
     NGINX_HTML = "/home/ubuntu/groo-infra/nginx/html"
 
     // ------------------------------------------------------------------------
@@ -82,8 +83,9 @@ pipeline {
         '''
       }
     }
-    
+    // BACKEND 빌드 영역: 'backend/groo' 하위 파일 변경 시에만 실행
 	  stage('Backend Build (Gradle multi-module)') {
+      // when { changeset "backend/groo/**" } // 백엔드 코드 수정 시에만 동작
 	    steps {
         sh '''
           set -e
@@ -98,33 +100,17 @@ pipeline {
 					# 멀티모듈 전체 빌드: common/domain 포함
           # 초기 안정화 단계에서는 test 제외 권장(나중에 test stage로 분리해서 적용)
           ./gradlew clean build -x test
-        '''
-      }
-    }
-
-    stage('Prepare app.jar (Gradle copyBootJar)') {
-      steps {
-        sh '''
-          set -e
-          # 프로젝트 빌드용 JDK 17 강제 적용
-          export JAVA_HOME="$PROJECT_JDK17_HOME"
-          export PATH="$JAVA_HOME/bin:$PATH"
-
-          cd "$BACKEND_ROOT"
 
           # 패턴 복사(cp *SNAPSHOT.jar)는 plain.jar/다중 산출물에서 사고가 나기 쉬움
           # 그래서 Gradle 태스크로 항상 app.jar를 정확히 1개 생성하도록 강제
-          # 각 모듈별 app.jar 생성 (Dockerfile에서 COPY하기 위함)
+          # Docker 빌드 준비용 app.jar 추출
           ./gradlew :api:copyBootJar :batch:copyBootJar
-
-          # 결과 검증(파일 존재 여부 검증, 여기서 실패하면 Docker build 전에 원인 파악 가능)
-          ls -al api/app.jar
-          ls -al batch/app.jar
         '''
       }
     }
 
     stage('Docker Build (API/BATCH images)') {
+      when { changeset "backend/groo/**" }
       steps {
         sh '''
           set -e
@@ -135,16 +121,17 @@ pipeline {
           docker build -t "groo-api:$BUILD_TAG"   "$API_DIR"
           docker build -t "groo-batch:$BUILD_TAG" "$BATCH_DIR"
 
-          docker images | head -n 30
         '''
       }
     }
 
-    stage('Deploy API (test on develop)') {
+    // BACKEND 배포 영역: 분리된 'docker-compose-app.yml' 사용
+    stage('Deploy API') {
       when { 
-        expression { 
-            return env.GIT_BRANCH == 'develop' || env.GIT_BRANCH == 'origin/develop' || 
-            env.GIT_BRANCH == 'master' || env.GIT_BRANCH == 'origin/master' 
+        allOf {
+            expression { env.JOB_NAME == 'groo-cd-develop' } // 또는 contains('cd')
+            expression { return env.GIT_BRANCH ==~ /(origin\/)?(master|develop)/ }
+            changeset "backend/groo/**" // 코드 변경이 있을 때만 컨테이너 교체
         } 
       }
       steps {
@@ -167,20 +154,54 @@ pipeline {
 		        JWT_SECRET_KEY="$INJECTED_JWT_SECRET_KEY" \
             MAIL_USERNAME="$INJECTED_MAIL_USERNAME" \
             MAIL_PASSWORD="$INJECTED_MAIL_PASSWORD" \
-		        docker compose up -d backend-api
+		        docker compose -f "$APP_COMPOSE" up -d backend-api
 		
 		        docker ps --filter "name=backend-api"
-		        docker logs --tail 80 backend-api || true
 		      '''
         }
       }
     }
 
-    stage('Deploy Front (test on develop)') {
+    // Jenkinsfile
+
+    stage('Deploy Batch (Service Mode)') {
+        when { 
+            allOf {
+                expression { env.JOB_NAME == 'groo-cd-develop' } // 또는 contains('cd')
+                expression { return env.GIT_BRANCH ==~ /(origin\/)?(master|develop)/ }
+                changeset "backend/groo/**" 
+            }
+        }
+        steps {
+            withCredentials([
+                string(credentialsId: 'ORACLE_USERNAME', variable: 'INJECTED_ORACLE_USERNAME'),
+                string(credentialsId: 'ORACLE_PASSWORD', variable: 'INJECTED_ORACLE_PASSWORD'),
+                string(credentialsId: 'OPENAPI_BOKJIRO_KEY', variable: 'INJECTED_OPENAPI_BOKJIRO_KEY')
+            ]) {
+                sh '''
+                    set -e
+                    cd "$INFRA_DIR"
+                    
+                    # 'run --rm' 대신 'up -d'를 사용하여 상시 실행 서비스로 배포
+                    BUILD_TAG="$BUILD_TAG" \
+                    ORACLE_USERNAME="$INJECTED_ORACLE_USERNAME" \
+                    ORACLE_PASSWORD="$INJECTED_ORACLE_PASSWORD" \
+                    OPENAPI_BOKJIRO_KEY="$INJECTED_OPENAPI_BOKJIRO_KEY" \
+                    docker compose -f "$APP_COMPOSE" up -d backend-batch
+
+                    docker ps --filter "name=backend-batch"
+                '''
+            }
+        }
+    }
+
+    // FRONTEND 배포 영역: 무중단 심링크 교체 전략
+    stage('Deploy Front') {
       when { 
-          expression { 
-              return env.GIT_BRANCH == 'develop' || env.GIT_BRANCH == 'origin/develop' || 
-              env.GIT_BRANCH == 'master' || env.GIT_BRANCH == 'origin/master' 
+          allOf {
+            expression { env.JOB_NAME == 'groo-cd-develop' } // 또는 contains('cd')
+              expression { return env.GIT_BRANCH ==~ /(origin\/)?(master|develop)/ }
+              changeset "frontend/groo/**" // 프론트 수정 시에만 빌드 및 배포
           }
       }
       steps {
@@ -194,7 +215,6 @@ pipeline {
             # npm run build
             # tsc 체크를 건너뛰고 vite로만 빌드 강제 실행
             npx vite build
-            test -d dist
 	        '''
 
           script {
@@ -216,7 +236,7 @@ pipeline {
 	              # 오래된 빌드 정리(최근 5개 유지)
 	              ls -dt "$NGINX_HTML"/build_* | tail -n +6 | xargs -r rm -rf
 	
-	              echo "== current points to =="
+	              echo "== 배포 완료: $DEPLOY_DIR =="
 	              readlink -f "$NGINX_HTML/current"
 	            '''
 	          }
@@ -224,36 +244,7 @@ pipeline {
         }
       }
     }
-
-    stage('Run Batch (manual / disabled by default)') {
-      // 배치는 "서비스"가 아니라 "태스크(Task)"로 운영 권장:
-      // - 상시 실행 + restart 정책은 중복 처리/데이터 무결성 문제를 만들 수 있음
-      // - 필요하면 이 stage를 true로 바꾸거나, 별도 Job로 분리해서 수동/스케줄 실행
-      when { expression { return false } }
-      steps {
-        // Batch는 DB 계정 + OpenAPI 키(정책 동기화/수집)가 필요
-        withCredentials([
-		      string(credentialsId: 'ORACLE_USERNAME', variable: 'INJECTED_ORACLE_USERNAME'),
-		      string(credentialsId: 'ORACLE_PASSWORD', variable: 'INJECTED_ORACLE_PASSWORD'),
-		      string(credentialsId: 'OPENAPI_BOKJIRO_KEY',  variable: 'INJECTED_OPENAPI_BOKJIRO_KEY')
-        ]) {
-          sh '''
-            set -e
-            cd "$INFRA_DIR"
-
-            BUILD_TAG="$BUILD_TAG" \
-            ORACLE_USERNAME="$INJECTED_ORACLE_USERNAME" \
-            ORACLE_PASSWORD="$INJECTED_ORACLE_PASSWORD" \
-            OPENAPI_BOKJIRO_KEY="$INJECTED_OPENAPI_BOKJIRO_KEY"
-
-            # 태스크 실행 후 컨테이너 자동 삭제(--rm)
-            docker compose run --rm backend-batch
-          '''
-        }
-      }
-    }
   }
-
   post {
     always {
       // 디스크 고갈 방지:

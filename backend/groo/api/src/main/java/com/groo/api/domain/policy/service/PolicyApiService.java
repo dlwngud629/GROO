@@ -32,6 +32,7 @@ public class PolicyApiService {
 
     /**
      * [정책 목록 조회] 필터링 및 페이징 적용
+     * 
      * @param memberId 로그인 사용자 ID (비로그인 시 null)
      */
     public Page<PolicyListResponse> getPolicies(PolicySearchRequest request, Pageable pageable, Long memberId) {
@@ -40,8 +41,9 @@ public class PolicyApiService {
                 request.getRegion(),
                 request.getCategory(),
                 request.getKeyword(),
-                pageable
-        );
+                request.getAge(),
+                request.getSortBy(),
+                pageable);
 
         // 2. 스크랩 여부 확인을 위한 Set 생성 (비로그인 시 빈 Set)
         // 성능 최적화: 현재 페이지의 정책 ID들에 대해서만 조회하거나, 유저의 전체 스크랩 ID를 가져옴.
@@ -49,10 +51,10 @@ public class PolicyApiService {
         // 하지만 Repository에 그런 메서드가 없으므로, 일단 유저가 스크랩한 모든 Policy를 가져와서 ID만 추출하거나,
         // N+1을 감수하고 루프 돌거나, PolicyScrapRepository에 메서드 추가가 필요함.
         // 일단은 findAllByMemberId가 없으므로 루프 방식으로 구현하되, 추후 최적화 권장.
-        
+
         // (수정) N+1 방지를 위해 현재 유저가 스크랩한 정책 ID 목록을 가져오는 것이 좋음.
         // PolicyScrapRepository에 findAllByMemberId 필요. 없으면 일단 단순 반복 호출.
-        
+
         return policies.map(policy -> {
             boolean isScrapped = false;
             if (memberId != null) {
@@ -64,6 +66,7 @@ public class PolicyApiService {
 
     /**
      * [정책 상세 조회]
+     * 
      * @param memberId 로그인 사용자 ID (비로그인 시 null)
      */
     public PolicyDetailResponse getPolicyDetail(Long policyId, Long memberId) {

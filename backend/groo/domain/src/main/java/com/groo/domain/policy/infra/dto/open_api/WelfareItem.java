@@ -2,8 +2,10 @@ package com.groo.domain.policy.infra.dto.open_api;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.groo.domain.common.enums.Region;
 import com.groo.domain.policy.entity.Policy;
 import lombok.Getter;
+import lombok.Setter;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
@@ -15,6 +17,7 @@ import java.time.format.DateTimeFormatter;
  * API의 'item' 객체 하나와 매핑됩니다.
  */
 @Getter
+@Setter
 @ToString
 @NoArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -65,9 +68,15 @@ public class WelfareItem {
                 ? "상세 내용은 링크를 확인해주세요."
                 : servDgst;
 
+        // [Region Logic] 지역명을 Region Enum으로 변환 (없거나 null이면 ALL)
+        Region region = Region.fromNameOrDefault(ctpvNm);
+
         // [Category Logic] lifeNmArray 파싱 (쉼표, 점, 공백 등으로 분리 후 정규화)
         // User Request: 다시 Parsing 로직 적용 (2_parsed_dto != 3_entities)
         String category = parseCategory(lifeNmArray);
+        if (category.isEmpty()) {
+            category = "기타"; // Default Category
+        }
 
         // [Age Logic] 1. API 명시 값 파싱
         Integer min = parseAge(tgtrMinAge);
@@ -83,26 +92,34 @@ public class WelfareItem {
             if (range != null) {
                 min = range.minAge();
                 max = range.maxAge();
+            } else {
+                // [Age Logic] 3. 분석 실패 시 전연령(0~150)
+                min = 0;
+                max = 150;
             }
         }
+
+        // [Date Logic] 날짜 정규화 (2025 -> 2026 Random)
+        LocalDate startDate = com.groo.domain.policy.util.DateNormalizer.normalize(parseDate(servSeDate));
+        LocalDate endDate = com.groo.domain.policy.util.DateNormalizer.normalize(parseDate(servEdDate));
 
         return Policy.builder()
                 .externalId(servId)
                 .title(servNm)
                 .content(content)
                 .category(category) // Use parsed category
-                .region(ctpvNm)
+                .region(region)
                 .minAge(min)
                 .maxAge(max)
-                .startDate(parseDate(servSeDate))
-                .endDate(parseDate(servEdDate))
+                .startDate(startDate)
+                .endDate(endDate)
                 .detailUrl(servDtlLink)
                 .build();
     }
 
     private String parseCategory(String raw) {
         if (raw == null || raw.isBlank()) {
-            return null;
+            return "";
         }
         // "아동,청소년" -> "아동,청소년"
         // "임신 · 출산" -> "임신,출산"
