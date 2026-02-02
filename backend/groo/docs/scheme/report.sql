@@ -9,3 +9,11 @@ create table report (
 alter table report add constraint pk_report primary key (
 	report_id
 );
+
+alter table report add (
+	top_post	clob	null,
+	event		clob	null,
+	subsidy		clob	null,
+	subsidy_url	varchar2(2000)	null,
+	summary		clob	null
+);
