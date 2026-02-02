@@ -2,6 +2,7 @@ package com.groo.domain.policy.infra.dto.open_api;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.groo.domain.common.enums.Region;
 import com.groo.domain.policy.entity.Policy;
 import lombok.Getter;
 import lombok.Setter;
@@ -67,8 +68,8 @@ public class WelfareItem {
                 ? "상세 내용은 링크를 확인해주세요."
                 : servDgst;
 
-        // [Region Logic] Null이면 "전국"
-        String region = (ctpvNm == null || ctpvNm.isBlank()) ? "전국" : ctpvNm;
+        // [Region Logic] 지역명을 Region Enum으로 변환 (없거나 null이면 ALL)
+        Region region = Region.fromNameOrDefault(ctpvNm);
 
         // [Category Logic] lifeNmArray 파싱 (쉼표, 점, 공백 등으로 분리 후 정규화)
         // User Request: 다시 Parsing 로직 적용 (2_parsed_dto != 3_entities)

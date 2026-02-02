@@ -105,12 +105,25 @@ public class PolicyApiClient {
             }
 
             // [변환] DTO -> Entity
-            List<Policy> results = response.getItems().stream()
-                    .map(WelfareItem::toEntity)
+            List<WelfareItem> items = response.getItems();
+            if (items == null) {
+                log.warn("[정책 API] 응답에 items가 없습니다. (전체 응답 파싱 객체 확인 필요)");
+                return new ArrayList<>();
+            }
+            log.info("[정책 API] 파싱된 아이템 개수: {}", items.size());
+
+            List<Policy> results = items.stream()
+                    .map(item -> {
+                        Policy entity = item.toEntity();
+                        if (entity == null) {
+                            log.debug("[정책 API 필터] 필수값 누락으로 스킵: {}", item.getServNm());
+                        }
+                        return entity;
+                    })
                     .filter(policy -> policy != null)
                     .collect(Collectors.toList());
 
-            log.info("[정책 API 완료] 페이지: {}, 수집된 건수: {}", pageNo, results.size());
+            log.info("[정책 API 완료] 페이지: {}, 수집된 건수(변환 성공): {}", pageNo, results.size());
             return results;
 
         } catch (Exception e) {
@@ -148,5 +161,12 @@ public class PolicyApiClient {
         }
 
         return allPolicies;
+    }
+
+    /**
+     * [샘플 조회] 테스트용으로 1페이지만 수집 (DB 과부하 방지)
+     */
+    public List<Policy> fetchSamplePolicies() {
+        return fetchPolicies(1);
     }
 }

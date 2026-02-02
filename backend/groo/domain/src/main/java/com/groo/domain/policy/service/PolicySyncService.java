@@ -45,14 +45,36 @@ public class PolicySyncService {
         log.info("[정책 동기화] 시작");
         long startTime = System.currentTimeMillis();
 
+        return executeSync(policyApiClient.fetchAllPolicies(), startTime);
+    }
+
+    /**
+     * [샘플 동기화] 테스트용으로 소량(1페이지) 데이터만 수정
+     */
+    public SyncResult syncSamplePolicies() {
+        log.info("[정책 샘플 동기화] 시작 (1페이지)");
+        long startTime = System.currentTimeMillis();
+
+        return executeSync(policyApiClient.fetchSamplePolicies(), startTime);
+    }
+
+    /**
+     * [특정 페이지 동기화] 지정된 페이지만 수집
+     */
+    public SyncResult syncSpecificPagePolicies(int pageNo) {
+        log.info("[정책 페이지 동기화] 시작 (페이지: {})", pageNo);
+        long startTime = System.currentTimeMillis();
+
+        return executeSync(policyApiClient.fetchPolicies(pageNo), startTime);
+    }
+
+    private SyncResult executeSync(List<Policy> policies, long startTime) {
         int totalCount = 0;
         int newCount = 0;
         int updateCount = 0;
         int errorCount = 0;
 
         try {
-            // [Step 1] Open API에서 모든 정책 데이터 수집
-            List<Policy> policies = policyApiClient.fetchAllPolicies();
             log.info("[정책 동기화] API에서 {}건 수집 완료. DB 저장을 시작합니다...", policies.size());
 
             // [Step 2] 각 정책을 DB에 Upsert

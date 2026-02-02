@@ -1,5 +1,6 @@
 package com.groo.domain.policy.repository;
 
+import com.groo.domain.common.enums.Region;
 import com.groo.domain.policy.entity.Policy;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.impl.JPAQuery;
@@ -22,7 +23,7 @@ public class PolicyRepositoryCustomImpl implements PolicyRepositoryCustom {
     private final JPAQueryFactory queryFactory;
 
     @Override
-    public Page<Policy> findAllByFilters(String region, String category, String keyword, String sortBy,
+    public Page<Policy> findAllByFilters(String region, String category, String keyword, Integer age, String sortBy,
             Pageable pageable) {
         // Content query
         List<Policy> content = queryFactory
@@ -31,6 +32,7 @@ public class PolicyRepositoryCustomImpl implements PolicyRepositoryCustom {
                         regionEq(region),
                         categoryEq(category),
                         titleContains(keyword),
+                        ageBetween(age),
                         notExpired())
                 .orderBy(getOrderSpecifier(sortBy))
                 .offset(pageable.getOffset())
@@ -45,6 +47,33 @@ public class PolicyRepositoryCustomImpl implements PolicyRepositoryCustom {
                         regionEq(region),
                         categoryEq(category),
                         titleContains(keyword),
+                        ageBetween(age),
+                        notExpired());
+
+        return PageableExecutionUtils.getPage(content, pageable, countQuery::fetchOne);
+    }
+
+    @Override
+    public Page<Policy> findAllByRegionAndAges(String region, java.util.List<Integer> ages, Pageable pageable) {
+        // Content query
+        List<Policy> content = queryFactory
+                .selectFrom(policy)
+                .where(
+                        regionEq(region),
+                        ageIn(ages),
+                        notExpired())
+                .orderBy(policy.createdAt.desc()) // 기본 최신순
+                .offset(pageable.getOffset())
+                .limit(pageable.getPageSize())
+                .fetch();
+
+        // Count query
+        JPAQuery<Long> countQuery = queryFactory
+                .select(policy.count())
+                .from(policy)
+                .where(
+                        regionEq(region),
+                        ageIn(ages),
                         notExpired());
 
         return PageableExecutionUtils.getPage(content, pageable, countQuery::fetchOne);
@@ -52,13 +81,20 @@ public class PolicyRepositoryCustomImpl implements PolicyRepositoryCustom {
 
     /**
      * 지역 필터 (null이면 조건 무시)
+     * 클라이언트는 코드("11") 또는 이름("서울") 모두 전송 가능
      * "전국" 정책은 항상 포함
      */
-    private BooleanExpression regionEq(String region) {
-        if (!StringUtils.hasText(region)) {
+    private BooleanExpression regionEq(String regionInput) {
+        if (!StringUtils.hasText(regionInput)) {
             return null;
         }
-        return policy.region.eq(region).or(policy.region.eq("전국"));
+        // 코드 또는 이름으로 Region Enum 찾기
+        Region targetRegion = Region.fromCodeOrName(regionInput).orElse(null);
+        if (targetRegion == null) {
+            return null; // 매칭되는 지역 없음
+        }
+        // 해당 지역 + "전국(ALL)" 정책 포함
+        return policy.region.eq(targetRegion).or(policy.region.eq(Region.ALL));
     }
 
     /**
@@ -73,6 +109,44 @@ public class PolicyRepositoryCustomImpl implements PolicyRepositoryCustom {
      */
     private BooleanExpression titleContains(String keyword) {
         return StringUtils.hasText(keyword) ? policy.title.contains(keyword) : null;
+    }
+
+    /**
+     * 다중 나이 필터 (OR 조건)
+     * 가족 구성원들의 나이 중 하나라도 해당되면 포함
+     */
+    private com.querydsl.core.types.dsl.BooleanExpression ageIn(java.util.List<Integer> ages) {
+        if (ages == null || ages.isEmpty()) {
+            return null;
+        }
+        com.querydsl.core.types.dsl.BooleanExpression result = null;
+        for (Integer age : ages) {
+            if (result == null) {
+                result = ageBetween(age);
+            } else {
+                result = result.or(ageBetween(age));
+            }
+        }
+        return result;
+    }
+
+    /**
+     * 나이 필터 (null이면 조건 무시)
+     * 조건: minAge <= age <= maxAge
+     * - minAge null -> 0세로 간주
+     * - maxAge null -> 제한 없음으로 간주
+     */
+    private BooleanExpression ageBetween(Integer age) {
+        if (age == null) {
+            return null;
+        }
+        // minAge가 null이면 0으로 처리, 아니면 minAge <= age
+        BooleanExpression goeMin = policy.minAge.isNull().or(policy.minAge.loe(age));
+
+        // maxAge가 null이면 무제한, 아니면 maxAge >= age
+        BooleanExpression loeMax = policy.maxAge.isNull().or(policy.maxAge.goe(age));
+
+        return goeMin.and(loeMax);
     }
 
     /**

@@ -25,6 +25,9 @@ public class PolicySearchRequest {
     @Parameter(description = "검색 키워드 (제목/내용 검색).")
     private String keyword;
 
+    @Parameter(description = "자녀 나이 (만 나이). 해당 나이가 지원 대상에 포함되는 정책 필터링.")
+    private Integer age;
+
     @Parameter(description = "정렬 기준 (deadline: 마감 임박순, null: 최신순)")
     private String sortBy;
 }

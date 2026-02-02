@@ -41,6 +41,7 @@ public class PolicyApiService {
                 request.getRegion(),
                 request.getCategory(),
                 request.getKeyword(),
+                request.getAge(),
                 request.getSortBy(),
                 pageable);
 
