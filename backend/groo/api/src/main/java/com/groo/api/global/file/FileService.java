@@ -31,6 +31,10 @@ public class FileService {
 
         String originalFilename = file.getOriginalFilename();
         String extension = StringUtils.getFilenameExtension(originalFilename);
+        
+        // 확장자 검증: 이미지 파일만 허용
+        validateImageExtension(extension);
+
         String savedFilename = UUID.randomUUID() + "." + extension;
 
         try (InputStream inputStream = file.getInputStream()) {
@@ -39,6 +43,19 @@ public class FileService {
         } catch (IOException e) {
             log.error("S3 파일 업로드 실패: {}", e.getMessage());
             throw new BasicException(ErrorCode.FILE_UPLOAD_FAIL);
+        }
+    }
+
+    private void validateImageExtension(String extension) {
+        if (!StringUtils.hasText(extension)) {
+            throw new BasicException(ErrorCode.INVALID_FILE_TYPE);
+        }
+        
+        String lowerExtension = extension.toLowerCase();
+        if (!lowerExtension.equals("jpg") && !lowerExtension.equals("jpeg") && 
+            !lowerExtension.equals("png") && !lowerExtension.equals("gif")) {
+            log.warn("허용되지 않은 파일 확장자 업로드 시도: {}", extension);
+            throw new BasicException(ErrorCode.INVALID_FILE_TYPE);
         }
     }
 
