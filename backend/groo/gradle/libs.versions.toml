@@ -21,6 +21,9 @@ jjwt = "0.13.0"
 # Swagger
 springdoc = "2.8.4"
 
+# AWS
+springCloudAws = "3.1.0"
+
 [libraries]
 # Spring Boot
 spring-boot-starter = { group = "org.springframework.boot", name = "spring-boot-starter" }
@@ -62,6 +65,9 @@ querydsl-apt = { group = "com.querydsl", name = "querydsl-apt", version.ref = "q
 
 # Jackson XML (Open API XML 응답 파싱용)
 jackson-dataformat-xml = { group = "com.fasterxml.jackson.dataformat", name = "jackson-dataformat-xml" }
+
+# AWS S3
+spring-cloud-aws-starter-s3 = { group = "io.awspring.cloud", name = "spring-cloud-aws-starter-s3", version.ref = "springCloudAws" }
 
 # Swagger
 springdoc-openapi = { group = "org.springdoc", name = "springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }

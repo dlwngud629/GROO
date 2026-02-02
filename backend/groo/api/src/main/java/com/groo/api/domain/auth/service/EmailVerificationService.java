@@ -1,7 +1,7 @@
 package com.groo.api.domain.auth.service;
 
 import com.groo.api.domain.auth.enums.EmailVerificationPurpose;
-import com.groo.api.global.infra.email.EmailService;
+import com.groo.api.global.email.EmailService;
 import com.groo.common.error.ErrorCode;
 import com.groo.common.exception.BasicException;
 import lombok.RequiredArgsConstructor;
