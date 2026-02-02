@@ -40,6 +40,7 @@ class PolicyApiClientTest {
         // Mock Properties (lenient() allows unused stubs in xmlMappingTest)
         lenient().when(openApiProperties.getBokjiro()).thenReturn(bokjiroProperties);
         lenient().when(bokjiroProperties.getServiceKey()).thenReturn("test-service-key");
+        lenient().when(bokjiroProperties.getBaseUrl()).thenReturn("http://mock-api.com");
 
         // Mock WebClient with custom ExchangeFunction
         String mockXmlResponse = """
