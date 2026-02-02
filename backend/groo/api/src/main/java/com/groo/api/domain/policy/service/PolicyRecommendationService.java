@@ -66,6 +66,9 @@ public class PolicyRecommendationService {
         // 3. 필터링 조건 추출
         // - 지역: 현재 회원의 지역 기준
         String region = currentMember.getRegion();
+        if (region == null || region.isBlank()) {
+            region = "전국";
+        }
 
         // - 나이: 가족 구성원들의 나이 리스트 (중복 제거)
         List<Integer> ages = familyMembers.stream()

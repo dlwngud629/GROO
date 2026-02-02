@@ -1,6 +1,7 @@
 package com.groo.domain.policy.infra.dto.open_api;
 
 import com.groo.domain.policy.entity.Policy;
+import com.groo.domain.common.enums.Region;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +26,7 @@ class WelfareItemTest {
 
         // then
         assertThat(policy).isNotNull();
-        assertThat(policy.getRegion()).isEqualTo("전국");
+        assertThat(policy.getRegion()).isEqualTo(Region.ALL);
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.groo.domain.policy.repository;
 import com.groo.domain.common.enums.Region;
 import com.groo.domain.policy.entity.Policy;
 import com.querydsl.core.types.dsl.BooleanExpression;
+import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import lombok.RequiredArgsConstructor;
@@ -84,6 +85,14 @@ public class PolicyRepositoryCustomImpl implements PolicyRepositoryCustom {
      * 클라이언트는 코드("11") 또는 이름("서울") 모두 전송 가능
      * "전국" 정책은 항상 포함
      */
+
+    // ... (existing imports)
+
+    /**
+     * 지역 필터 (null이면 조건 무시)
+     * 클라이언트는 코드("11") 또는 이름("서울") 모두 전송 가능
+     * "전국" 정책은 항상 포함
+     */
     private BooleanExpression regionEq(String regionInput) {
         if (!StringUtils.hasText(regionInput)) {
             return null;
@@ -91,7 +100,8 @@ public class PolicyRepositoryCustomImpl implements PolicyRepositoryCustom {
         // 코드 또는 이름으로 Region Enum 찾기
         Region targetRegion = Region.fromCodeOrName(regionInput).orElse(null);
         if (targetRegion == null) {
-            return null; // 매칭되는 지역 없음
+            // 매칭되는 지역 없음 -> 전국(ALL) 정책만 노출 (Fallback)
+            return policy.region.eq(Region.ALL);
         }
         // 해당 지역 + "전국(ALL)" 정책 포함
         return policy.region.eq(targetRegion).or(policy.region.eq(Region.ALL));

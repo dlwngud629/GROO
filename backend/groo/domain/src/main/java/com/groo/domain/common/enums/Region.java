@@ -72,6 +72,7 @@ public enum Region {
         return Arrays.stream(values())
                 .filter(r -> r.shortName.equals(trimmed)
                         || r.fullName.equals(trimmed)
+                        || r.name().equalsIgnoreCase(trimmed) // 영문("SEOUL") 매칭 추가
                         || trimmed.startsWith(r.shortName)) // "서울시" 등 처리
                 .findFirst();
     }
