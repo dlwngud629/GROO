@@ -1,0 +1,21 @@
+### [변수 설정]
+@host = http://localhost:8080
+@api = /api/v1/files
+
+# auth.http에서 로그인 후 발급받은 Access Token을 입력하세요.
+@accessToken = eyJhbGciOiJIUzUxMiJ9.eyJpc3MiOiJncm9vLWFwcCIsImlhdCI6MTc3MDAxOTkwNSwiZXhwIjoxNzcwMDIwODA1LCJtZW1iZXJJZCI6NzEsImFkbWluWW4iOmZhbHNlLCJzb2NpYWxMb2dpblluIjpmYWxzZX0.0XFs7rdIqNLf53xyxg6mp_wc1ka8X_Ehn8zxmSZ6mhChgkRSOkbVkERFckgqizvaEVjKSlC3kgi3JgUXMDWwbA
+
+### 1. 파일 업로드
+# S3에 파일을 업로드하고 URL을 반환받습니다.
+# form-data; name="file"; filename="test.txt" 부분이 핵심입니다.
+POST {{host}}{{api}}/upload
+Authorization: Bearer {{accessToken}}
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="file"; filename="test.txt"
+Content-Type: text/plain
+
+This is a test file content for S3 upload.
+It will be uploaded to the S3 bucket defined in application.yml.
+--WebAppBoundary--

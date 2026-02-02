@@ -19,8 +19,8 @@ POST {{host}}{{api}}/login
 Content-Type: application/json
 
 {
-  "email": "chulsu@groo.com",
-  "password": "password123!"
+  "email": "ssafy1@naver.com",
+  "password": "ssafy"
 }
 
 ### 1-1. 관리자 로그인 (성공)
