@@ -119,7 +119,10 @@ pipeline {
           # Dockerfile 내부가 'COPY app.jar app.jar' 전제일 때 가장 단순/안전
           # 각 모듈 디렉토리를 context로 빌드하여 app.jar를 이미지 내부로 복사
           docker build -t "groo-api:$BUILD_TAG"   "$API_DIR"
+          docker tag "groo-api:$BUILD_TAG" "groo-api:latest"
+          
           docker build -t "groo-batch:$BUILD_TAG" "$BATCH_DIR"
+          docker tag "groo-batch:$BUILD_TAG" "groo-batch:latest"
 
         '''
       }

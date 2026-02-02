@@ -34,6 +34,7 @@ class FileServiceTest {
     @Mock
     private S3Template s3Template;
 
+
     @Test
     @DisplayName("파일 업로드 성공")
     void uploadFile_Success() throws IOException {
