@@ -19,7 +19,8 @@ interface PostDetail {
 interface Comment {
   postCommentId: number;
   memberId: number;
-  content: string;
+  content?: string;
+  commentContent?: string;
   createdAt: string;
   recommendationCount: number;
   parentId: number | null;
@@ -36,6 +37,8 @@ const PostDetail = () => {
   const [commentText, setCommentText] = useState("");
   const [isLiked, setIsLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
+  const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
+  const [editingCommentText, setEditingCommentText] = useState("");
 
   useEffect(() => {
     const fetchData = async () => {
@@ -119,6 +122,51 @@ const PostDetail = () => {
     } catch (error) {
       console.error("댓글 작성 실패:", error);
       alert("댓글 작성에 실패했습니다.");
+    }
+  };
+
+  // 댓글 수정 핸들러
+  const handleCommentUpdate = async (commentId: number) => {
+    if (!postId || !editingCommentText.trim()) return;
+
+    try {
+      await boardApi.updateComment(
+        Number(postId),
+        commentId,
+        editingCommentText,
+      );
+
+      // 댓글 목록 재조회
+      const commentRes = await boardApi.getComments(Number(postId));
+      if (commentRes.data.code === "SUCCESS") {
+        setComments(commentRes.data.data.items);
+      }
+
+      setEditingCommentId(null);
+      setEditingCommentText("");
+    } catch (error) {
+      console.error("댓글 수정 실패:", error);
+      alert("댓글 수정에 실패했습니다.");
+    }
+  };
+
+  // 댓글 삭제 핸들러
+  const handleCommentDelete = async (commentId: number) => {
+    if (!postId) return;
+
+    if (!confirm("댓글을 삭제하시겠습니까?")) return;
+
+    try {
+      await boardApi.deleteComment(Number(postId), commentId);
+
+      // 댓글 목록 재조회
+      const commentRes = await boardApi.getComments(Number(postId));
+      if (commentRes.data.code === "SUCCESS") {
+        setComments(commentRes.data.data.items);
+      }
+    } catch (error) {
+      console.error("댓글 삭제 실패:", error);
+      alert("댓글 삭제에 실패했습니다.");
     }
   };
 
@@ -229,10 +277,10 @@ const PostDetail = () => {
         </div>
 
         {/* 댓글 영역 */}
-        <div className="border-t border-[#F0F0F0] pt-5 pb-[100px]">
+        <div className="border-t border-[#000000] pt-5 pb-[100px]">
           {comments.map((comment) => (
             <div key={comment.postCommentId} className="flex gap-3 mb-5">
-              <div className="w-9 h-9 rounded-full bg-[#F5F5F5] flex items-center justify-center">
+              <div className="w-9 h-9 rounded-full bg-[#F5F5F5] flex items-center justify-center flex-shrink-0">
                 <svg
                   width="18"
                   height="18"
@@ -251,27 +299,66 @@ const PostDetail = () => {
                   <span className="text-[#666] font-bold">
                     {(comment as any).nickname || `사용자 ${comment.memberId}`}
                   </span>
-                  <span className="text-[#999]">
+                  <span className="text-[#474747]">
                     {comment.createdAt.split(" ")[0]}
                   </span>
                 </div>
-                <div className="text-sm mb-2">{comment.content}</div>
+                {editingCommentId === comment.postCommentId ? (
+                  <div className="flex flex-col gap-2">
+                    <textarea
+                      value={editingCommentText}
+                      onChange={(e) => setEditingCommentText(e.target.value)}
+                      className="w-full p-2 border border-gray-300 rounded text-sm resize-none"
+                      rows={3}
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() =>
+                          handleCommentUpdate(comment.postCommentId)
+                        }
+                        className="px-3 py-1 bg-[#A5B68D] text-white rounded text-xs"
+                      >
+                        저장
+                      </button>
+                      <button
+                        onClick={() => {
+                          setEditingCommentId(null);
+                          setEditingCommentText("");
+                        }}
+                        className="px-3 py-1 bg-gray-300 text-gray-700 rounded text-xs"
+                      >
+                        취소
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-sm">
+                    {comment.commentContent || comment.content}
+                  </div>
+                )}
               </div>
-              <div className="flex flex-col items-center gap-1">
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#000"
-                  strokeWidth="2"
-                >
-                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-                </svg>
-                <span className="text-[10px] text-[#999]">
-                  {comment.recommendationCount}
-                </span>
-              </div>
+              {user?.memberId === comment.memberId &&
+                editingCommentId !== comment.postCommentId && (
+                  <div className="flex gap-2 items-start">
+                    <button
+                      onClick={() => {
+                        setEditingCommentId(comment.postCommentId);
+                        setEditingCommentText(
+                          comment.commentContent || comment.content || "",
+                        );
+                      }}
+                      className="text-xs text-[#666] px-2 py-1 hover:bg-gray-100 rounded"
+                    >
+                      수정
+                    </button>
+                    <button
+                      onClick={() => handleCommentDelete(comment.postCommentId)}
+                      className="text-xs text-[#FF6B6B] px-2 py-1 hover:bg-gray-100 rounded"
+                    >
+                      삭제
+                    </button>
+                  </div>
+                )}
             </div>
           ))}
         </div>
