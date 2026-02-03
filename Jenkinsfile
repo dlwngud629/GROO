@@ -232,6 +232,7 @@ pipeline {
 	              
 	              # 1. 변수 설정 (절대 경로)
                 TARGET_BUILD_NAME="build_$DEPLOY_DATE"
+                # NGINX_HTML은 호스트 기준 경로 (예: /home/ubuntu/data/nginx/html)
                 DEPLOY_DIR="$NGINX_HTML/$TARGET_BUILD_NAME"
 						    
                 # 2. 새 빌드 폴더 생성 및 복사
@@ -244,11 +245,14 @@ pipeline {
                 cd "$NGINX_HTML"
                 ln -sfn "$TARGET_BUILD_NAME" "current"
   
-                # 4. 오래된 빌드 정리 (현재 위치가 NGINX_HTML이므로 경로 수정)
+                # 4. [추가] Nginx에게 경로가 변경되었음을 알림 (Graceful Reload)
+                # 만약 Nginx가 Docker Compose로 실행 중이라면:
+                docker exec nginx nginx -s reload || echo "Nginx reload failed, but deploy continues"
+                
+                # 5. 오래된 빌드 정리 (현재 위치가 NGINX_HTML이므로 경로 수정)
                 ls -dt build_* | tail -n +6 | xargs -r rm -rf
   
                 echo "== 배포 완료: $TARGET_BUILD_NAME =="
-                echo "== 현재 링크 상태: == "
                 ls -l current
 	            '''
 	          }
