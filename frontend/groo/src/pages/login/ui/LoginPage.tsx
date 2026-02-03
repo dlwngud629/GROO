@@ -4,7 +4,6 @@ import { useState } from "react";
 import { authApi } from "../../../shared/api/auth";
 import { childApi } from "../../../shared/api/child";
 import { useAuthStore } from "../../../entities/user/model/store";
-import { childApi } from "../../../shared/api/child";
 
 const LoginPage = () => {
   const navigate = useNavigate();

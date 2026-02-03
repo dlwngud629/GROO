@@ -28,6 +28,11 @@ const ParentMainPage = () => {
         // 내 상세 정보 조회 (GET /api/v1/members/me) - 마일리지 등 포함
         const memberRes = await memberApi.getMe();
         if (memberRes.code === "SUCCESS") {
+          console.log("ParentMainPage - User data:", memberRes.data);
+          console.log(
+            "ParentMainPage - Profile Image URL:",
+            memberRes.data.profileImageUrl,
+          );
           setUser(memberRes.data);
         }
       } catch (error) {
@@ -87,7 +92,11 @@ const ParentMainPage = () => {
       <div className="flex items-center justify-between mt-5 mb-9 h-[50px] relative flex-shrink-0">
         <div
           className="flex flex-col items-center justify-center cursor-pointer gap-0.5 h-full"
-          onClick={() => navigate("/main/children")}
+          onClick={() =>
+            navigate("/main/children", {
+              state: { selectedChildId: selectedChild?.childId },
+            })
+          }
         >
           <svg
             width="24"
@@ -115,7 +124,11 @@ const ParentMainPage = () => {
         />
         <div
           className="flex items-center justify-center h-full cursor-pointer"
-          onClick={() => navigate("/profile")}
+          onClick={() =>
+            navigate("/profile", {
+              state: { selectedChildId: selectedChild?.childId },
+            })
+          }
         >
           <span className="text-sm font-bold text-[#A5B68D] mr-2">
             {user?.mileage != null ? user.mileage : 0} M

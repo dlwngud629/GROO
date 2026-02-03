@@ -9,6 +9,9 @@ const BoardPage = () => {
   const [activeTab, setActiveTab] = useState<"all" | "popular">("all");
   const [isLoading, setIsLoading] = useState(false);
   const observer = useRef<IntersectionObserver | null>(null);
+  const [showSearchModal, setShowSearchModal] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<Post[]>([]);
 
   const {
     boards,
@@ -133,6 +136,34 @@ const BoardPage = () => {
     }
   };
 
+  // 검색 기능
+  const handleSearch = () => {
+    if (!searchQuery.trim()) {
+      setSearchResults([]);
+      return;
+    }
+
+    const query = searchQuery.toLowerCase();
+    const filtered = posts.filter(
+      (post) =>
+        post.title.toLowerCase().includes(query) ||
+        (post.content && post.content.toLowerCase().includes(query)),
+    );
+    setSearchResults(filtered);
+  };
+
+  const openSearchModal = () => {
+    setShowSearchModal(true);
+    setSearchQuery("");
+    setSearchResults([]);
+  };
+
+  const closeSearchModal = () => {
+    setShowSearchModal(false);
+    setSearchQuery("");
+    setSearchResults([]);
+  };
+
   return (
     <div className="bg-white h-screen font-['NanumSquareNeo',sans-serif] relative flex flex-col overflow-hidden w-full max-w-[450px] mx-auto">
       {/* 상단 고정 영역 */}
@@ -148,7 +179,7 @@ const BoardPage = () => {
           />
           <div
             className="w-[35px] h-[35px] rounded-full bg-[#50483D] flex items-center justify-center cursor-pointer"
-            onClick={() => navigate("/boards/search")}
+            onClick={openSearchModal}
           >
             <svg
               width="20"
@@ -195,28 +226,6 @@ const BoardPage = () => {
               인기글
             </span>
           </div>
-          <div className="cursor-pointer">
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#CCCCCC"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <line x1="4" y1="21" x2="4" y2="14"></line>
-              <line x1="4" y1="10" x2="4" y2="3"></line>
-              <line x1="12" y1="21" x2="12" y2="12"></line>
-              <line x1="12" y1="8" x2="12" y2="3"></line>
-              <line x1="20" y1="21" x2="20" y2="16"></line>
-              <line x1="20" y1="12" x2="20" y2="3"></line>
-              <line x1="1" y1="14" x2="7" y2="14"></line>
-              <line x1="9" y1="8" x2="15" y2="8"></line>
-              <line x1="17" y1="16" x2="23" y2="16"></line>
-            </svg>
-          </div>
         </div>
 
         <div className="h-px bg-[#50483D] mx-5"></div>
@@ -237,7 +246,7 @@ const BoardPage = () => {
                   {post.title}
                 </div>
                 <div className="text-sm text-[#CCCCCC] mb-1">
-                  사용자 ID: {post.memberId}
+                  {(post as any).nickname || `사용자 ${post.memberId}`}
                 </div>
                 <div className="text-sm text-[#CCCCCC]">{post.createdAt}</div>
               </div>
@@ -289,6 +298,80 @@ const BoardPage = () => {
           <line x1="5" y1="12" x2="19" y2="12"></line>
         </svg>
       </div>
+
+      {/* 검색 모달 */}
+      {showSearchModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white w-full max-w-[400px] mx-5 rounded-2xl p-5 max-h-[80vh] flex flex-col">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-bold">게시글 검색</h3>
+              <button onClick={closeSearchModal}>
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#000"
+                  strokeWidth="2"
+                >
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+
+            <div className="flex gap-2 mb-4">
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyPress={(e) => e.key === "Enter" && handleSearch()}
+                placeholder="제목 또는 내용을 검색하세요"
+                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg outline-none focus:border-[#A5B68D]"
+              />
+              <button
+                onClick={handleSearch}
+                className="px-4 py-2 bg-[#A5B68D] text-white rounded-lg font-medium"
+              >
+                검색
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto">
+              {searchResults.length > 0 ? (
+                <div className="space-y-3">
+                  {searchResults.map((post) => (
+                    <div
+                      key={post.postId}
+                      className="p-4 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50"
+                      onClick={() => {
+                        navigate(`/boards/${post.postId}`);
+                        closeSearchModal();
+                      }}
+                    >
+                      <div className="text-base font-bold mb-2">
+                        {post.title}
+                      </div>
+                      <div className="text-sm text-gray-500 mb-1">
+                        {(post as any).nickname || `사용자 ${post.memberId}`}
+                      </div>
+                      <div className="text-sm text-gray-400">
+                        {post.createdAt}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                searchQuery && (
+                  <div className="text-center text-gray-500 py-10">
+                    검색 결과가 없습니다.
+                  </div>
+                )
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

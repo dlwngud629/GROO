@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { useAuthStore } from "../../../entities/user/model/store";
 import { memberApi } from "../../../shared/api/member";
@@ -7,8 +7,10 @@ import { childApi, type ChildData } from "../../../shared/api/child";
 
 const ProfileEditPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, setUser } = useAuthStore();
   const [children, setChildren] = useState<ChildData[]>([]);
+  const selectedChildIdFromParent = location.state?.selectedChildId;
   const [showNicknameModal, setShowNicknameModal] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [nickname, setNickname] = useState("");
@@ -29,9 +31,15 @@ const ProfileEditPage = () => {
         // 회원 정보 조회
         const memberRes = await memberApi.getMe();
         if (memberRes.code === "SUCCESS") {
+          console.log("ProfileEditPage - User data:", memberRes.data);
+          console.log(
+            "ProfileEditPage - Profile Image URL:",
+            memberRes.data.profileImageUrl,
+          );
           setNickname(memberRes.data.nickname);
           setProfileImageUrl(memberRes.data.profileImageUrl);
           setEmail(memberRes.data.email || "");
+          setUser(memberRes.data); // user store에도 업데이트
         }
 
         // 자녀 목록 조회
@@ -44,7 +52,7 @@ const ProfileEditPage = () => {
       }
     };
     fetchData();
-  }, []);
+  }, [setUser]);
 
   // 닉네임 수정
   const handleNicknameUpdate = async () => {
@@ -437,7 +445,9 @@ const ProfileEditPage = () => {
               className="flex items-center justify-between py-3 cursor-pointer"
               onClick={() => {
                 if (children.length > 0) {
-                  navigate(`/profile/child/${children[0].childId}`);
+                  const childId =
+                    selectedChildIdFromParent || children[0].childId;
+                  navigate(`/profile/child/${childId}`);
                 } else {
                   alert("등록된 아기 정보가 없습니다.");
                 }

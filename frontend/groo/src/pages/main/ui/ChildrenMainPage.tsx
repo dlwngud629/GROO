@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { childApi, type ChildData } from "../../../shared/api/child";
 import { memberApi } from "../../../shared/api/member";
 import { useAuthStore } from "../../../entities/user/model/store";
@@ -9,6 +9,7 @@ import treeBasic from "../../chat/assets/tree_basic.png";
 
 const ChildrenMainPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, setUser } = useAuthStore();
   const [children, setChildren] = useState<ChildData[]>([]);
   const [selectedChild, setSelectedChild] = useState<ChildData | null>(null);
@@ -21,14 +22,28 @@ const ChildrenMainPage = () => {
         if (childRes.code === "SUCCESS") {
           setChildren(childRes.data);
           if (childRes.data.length > 0) {
-            // 첫 번째 아이를 기본으로 선택 (추후 선택 로직 필요 시 변경)
-            setSelectedChild(childRes.data[0]);
+            // ParentMainPage에서 전달된 selectedChildId가 있으면 그 아이 선택
+            const selectedChildId = location.state?.selectedChildId;
+            if (selectedChildId) {
+              const child = childRes.data.find(
+                (c) => c.childId === selectedChildId,
+              );
+              setSelectedChild(child || childRes.data[0]);
+            } else {
+              // 없으면 첫 번째 아이를 기본으로 선택
+              setSelectedChild(childRes.data[0]);
+            }
           }
         }
 
         // 내 상세 정보 조회 (GET /api/v1/members/me) - 마일리지 등 포함
         const memberRes = await memberApi.getMe();
         if (memberRes.code === "SUCCESS") {
+          console.log("ChildrenMainPage - User data:", memberRes.data);
+          console.log(
+            "ChildrenMainPage - Profile Image URL:",
+            memberRes.data.profileImageUrl,
+          );
           setUser(memberRes.data);
         }
       } catch (error) {
@@ -123,10 +138,17 @@ const ChildrenMainPage = () => {
           <span className="bg-[#E4EFE7] text-[#5D8E6C] px-[25px] py-[10px] rounded-[30px] text-[22px] font-bold flex items-center justify-center">
             {dateString}
           </span>
-          <div className="flex items-center border-b-4 border-[#5D8E6C] pb-[5px]">
-            <span className="text-[37px] font-black text-[#5D8E6C]">
-              쑥쑥이
-            </span>
+          <div className="flex flex-col items-center gap-2">
+            <div className="flex items-center border-b-4 border-[#5D8E6C] pb-[5px]">
+              <span className="text-[37px] font-black text-[#5D8E6C]">
+                쑥쑥이
+              </span>
+            </div>
+            {selectedChild && (
+              <span className="text-[22px] font-bold text-[#A5B68D]">
+                {selectedChild.nickname}
+              </span>
+            )}
           </div>
         </div>
 

@@ -19,6 +19,10 @@ export const boardApi = {
   createPost: (boardId: number, title: string, content: string) =>
     api.post(`/boards/${boardId}/posts`, { title, content }),
 
+  // 댓글 작성
+  createComment: (postId: number, content: string) =>
+    api.post(`/posts/${postId}/comments`, { commentContent: content }),
+
   // 추천 등록
   recommendPost: (postId: number) =>
     api.post(`/posts/${postId}/recommendations`),
@@ -26,4 +30,10 @@ export const boardApi = {
   // 추천 취소
   cancelRecommendPost: (postId: number) =>
     api.delete(`/posts/${postId}/recommendations`),
+
+  // 내가 작성한 게시글 조회
+  getMyPosts: () => api.get("/members/me/posts"),
+
+  // 내가 작성한 댓글 조회
+  getMyComments: () => api.get("/members/me/comments"),
 };

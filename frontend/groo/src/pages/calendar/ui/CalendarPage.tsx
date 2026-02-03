@@ -22,6 +22,7 @@ const CalendarPage = () => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [editTitle, setEditTitle] = useState("");
+  const [editingSchedule, setEditingSchedule] = useState<Schedule | null>(null); // 수정 중인 일정
   const [addTitle, setAddTitle] = useState("");
 
   // 일정 목록 조회
@@ -121,8 +122,8 @@ const CalendarPage = () => {
         <div
           key={day}
           className={`aspect-square flex flex-col items-center justify-center text-sm text-[#333] cursor-pointer rounded-lg transition-colors relative gap-0.5 ${
-            isToday ? "bg-[#333] text-white font-bold" : ""
-          } ${isSelected ? "bg-[#A5B68D] text-white font-bold" : ""}`}
+            isToday ? "bg-[#A5B68D90] text-white font-bold" : ""
+          } ${isSelected ? "bg-[#A5B68D50] text-white font-bold" : ""}`}
           onClick={() => setSelectedDate(new Date(year, month, day))}
         >
           <span>{day}</span>
@@ -183,17 +184,18 @@ const CalendarPage = () => {
       return;
     }
 
-    if (!selectedSchedule?.eventId) return;
+    if (!editingSchedule?.eventId) return;
 
     try {
-      const response = await eventApi.updateEvent(selectedSchedule.eventId, {
-        eventDate: formatDate(new Date(selectedSchedule.date)),
+      const response = await eventApi.updateEvent(editingSchedule.eventId, {
+        eventDate: formatDate(new Date(editingSchedule.date)),
         eventText: editTitle.trim(),
       });
 
       if (response.code === "SUCCESS") {
         setShowEditModal(false);
-        setSelectedSchedule(null);
+        setEditingSchedule(null);
+        setEditTitle("");
         fetchEvents();
       }
     } catch (error) {
@@ -261,8 +263,9 @@ const CalendarPage = () => {
 
             <div className="flex gap-3 p-6 border-t border-[#E0E0E0]">
               <button
-                className="flex-1 py-3.5 bg-white border-2 border-[#333] rounded-xl text-base font-bold text-[#333] cursor-pointer transition-all"
+                className="flex-1 py-3.5 bg-white border-2 border-[#ccc] rounded-xl text-base font-bold text-[#333] cursor-pointer transition-all"
                 onClick={() => {
+                  setEditingSchedule(selectedSchedule);
                   setEditTitle(selectedSchedule.title);
                   setShowEditModal(true);
                   setSelectedSchedule(null);
@@ -271,7 +274,7 @@ const CalendarPage = () => {
                 수정
               </button>
               <button
-                className="flex-1 py-3.5 bg-[#333] border-none rounded-xl text-base font-bold text-white cursor-pointer transition-all"
+                className="flex-1 py-3.5 bg-[#FF6B6B] border-none rounded-xl text-base font-bold text-white cursor-pointer transition-all"
                 onClick={async () => {
                   if (!selectedSchedule?.eventId) return;
 
@@ -355,7 +358,7 @@ const CalendarPage = () => {
           {filteredSchedules.length > 0 ? (
             filteredSchedules.map((schedule, index) => (
               <div key={schedule.id} className="relative pl-10 mb-4">
-                <div className="absolute left-3 top-2 w-3 h-3 rounded-full bg-[#333] z-[2]"></div>
+                <div className="absolute left-3 top-2 w-3 h-3 rounded-full bg-[#A5B68D] z-[2]"></div>
                 {index < filteredSchedules.length - 1 && (
                   <div className="absolute left-[17px] top-5 w-0.5 h-[calc(100%+16px)] bg-[#E0E0E0] z-[1]"></div>
                 )}
@@ -411,13 +414,13 @@ const CalendarPage = () => {
             <div className="flex gap-3">
               <button
                 onClick={() => setShowAddModal(false)}
-                className="flex-1 py-3 bg-white border-2 border-[#E0E0E0] rounded-xl text-base font-bold text-[#666] cursor-pointer"
+                className="flex-1 py-3 bg-white border-2 border-[#A5B68D] rounded-xl text-base font-bold text-[#666] cursor-pointer"
               >
                 취소
               </button>
               <button
                 onClick={handleSaveAdd}
-                className="flex-1 py-3 bg-[#333] rounded-xl text-base font-bold text-white cursor-pointer"
+                className="flex-1 py-3 bg-[#A5B68D] rounded-xl text-base font-bold text-white cursor-pointer"
               >
                 저장
               </button>
@@ -451,13 +454,13 @@ const CalendarPage = () => {
             <div className="flex gap-3">
               <button
                 onClick={() => setShowEditModal(false)}
-                className="flex-1 py-3 bg-white border-2 border-[#E0E0E0] rounded-xl text-base font-bold text-[#666] cursor-pointer"
+                className="flex-1 py-3 bg-white border-2 border-[#A9B591] rounded-xl text-base font-bold text-[#666] cursor-pointer"
               >
                 취소
               </button>
               <button
                 onClick={handleSaveEdit}
-                className="flex-1 py-3 bg-[#333] rounded-xl text-base font-bold text-white cursor-pointer"
+                className="flex-1 py-3 bg-[#A9B591] rounded-xl text-base font-bold text-white cursor-pointer"
               >
                 수정
               </button>

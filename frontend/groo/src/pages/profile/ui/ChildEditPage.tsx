@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { childApi, type ChildDetail } from "../../../shared/api/child";
+import { memberApi } from "../../../shared/api/member";
 
 const ChildEditPage = () => {
   const navigate = useNavigate();
@@ -10,6 +11,11 @@ const ChildEditPage = () => {
   const [childName, setChildName] = useState("");
   const [birthDate, setBirthDate] = useState("");
   const [gender, setGender] = useState<"M" | "F">("M");
+  const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
+  const [profileImagePreview, setProfileImagePreview] = useState<string | null>(
+    null,
+  );
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const fetchChildInfo = async () => {
@@ -22,6 +28,8 @@ const ChildEditPage = () => {
           setChildName(response.data.nickname);
           setBirthDate(response.data.birthDate);
           setGender(response.data.gender);
+          setProfileImageUrl(response.data.profileImageUrl);
+          setProfileImagePreview(response.data.profileImageUrl);
         }
       } catch (error) {
         console.error("Failed to fetch child info:", error);
@@ -29,6 +37,47 @@ const ChildEditPage = () => {
     };
     fetchChildInfo();
   }, [childId]);
+
+  // 프로필 이미지 업로드
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // 파일 크기 체크 (5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      alert("파일 크기는 5MB 이하여야 합니다.");
+      return;
+    }
+
+    // 이미지 파일 체크
+    if (!file.type.startsWith("image/")) {
+      alert("이미지 파일만 업로드 가능합니다.");
+      return;
+    }
+
+    // 미리보기 생성
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setProfileImagePreview(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+
+    try {
+      // 서버에 이미지 업로드
+      const response = await memberApi.uploadProfileImage(file);
+      if (response.code === "SUCCESS") {
+        setProfileImageUrl(response.data.profileImageUrl);
+      } else {
+        console.error("프로필 이미지 업로드 실패:", response);
+        alert("프로필 이미지 업로드에 실패했습니다.");
+        setProfileImagePreview(null);
+      }
+    } catch (error) {
+      console.error("프로필 이미지 업로드 실패:", error);
+      alert("프로필 이미지 업로드에 실패했습니다.");
+      setProfileImagePreview(null);
+    }
+  };
 
   const handleSave = async () => {
     if (!childName.trim()) {
@@ -50,22 +99,18 @@ const ChildEditPage = () => {
           nickname: childName,
           birthDate,
           gender,
+          profileImageUrl,
         });
       } else {
         response = await childApi.updateChild(Number(childId), {
           nickname: childName,
           birthDate,
           gender,
+          profileImageUrl,
         });
       }
 
       if (response.code === "SUCCESS") {
-        alert(
-          childId === "new"
-            ? "아기가 등록되었습니다."
-            : "아기 정보가 수정되었습니다.",
-        );
-
         // 로그인 후 오면 메인 페이지로, 아니면 이전 페이지로
         if (location.state?.from === "login") {
           navigate("/main/parent");
@@ -99,6 +144,48 @@ const ChildEditPage = () => {
       </div>
 
       <div className="p-5">
+        {/* 프로필 사진 */}
+        <div className="mb-6 flex flex-col items-center">
+          <div
+            className="w-24 h-24 rounded-full bg-gray-200 flex items-center justify-center cursor-pointer mb-3 overflow-hidden"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            {profileImagePreview ? (
+              <img
+                src={profileImagePreview}
+                alt="아기 프로필"
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <svg
+                width="48"
+                height="48"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#999"
+                strokeWidth="2"
+              >
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            )}
+          </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleImageUpload}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="text-sm text-[#A5B68D] underline"
+          >
+            프로필 사진 선택
+          </button>
+        </div>
+
         {/* 아기 이름 */}
         <div className="mb-6">
           <label className="block text-sm text-gray-600 mb-2">아기 이름</label>

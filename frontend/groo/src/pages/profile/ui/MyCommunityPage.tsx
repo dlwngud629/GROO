@@ -1,22 +1,42 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
+import { boardApi } from "../../../shared/api/board";
 
 const MyCommunityPage = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<"posts" | "comments">("posts");
+  const [myPosts, setMyPosts] = useState<any[]>([]);
+  const [myComments, setMyComments] = useState<any[]>([]);
 
-  // 임시 데이터 (추후 API 연결)
-  const myPosts = [
-    { id: 1, title: "제목", content: "작성 날짜", isNew: true },
-    { id: 2, title: "제목", content: "작성 날짜", isNew: false },
-    { id: 3, title: "제목", content: "작성 날짜", isNew: false },
-  ];
+  useEffect(() => {
+    const fetchMyData = async () => {
+      try {
+        // TODO: 백엔드에 내가 작성한 글/댓글 조회 API 구현 필요
+        // 현재는 해당 엔드포인트가 없어서 500 에러 발생
+        // const [postsRes, commentsRes] = await Promise.all([
+        //   boardApi.getMyPosts(),
+        //   boardApi.getMyComments(),
+        // ]);
 
-  const myComments = [
-    { id: 1, title: "제목", content: "작성 날짜", isNew: false },
-    { id: 2, title: "제목", content: "작성 날짜", isNew: false },
-  ];
+        // if (postsRes.data.code === "SUCCESS") {
+        //   setMyPosts(postsRes.data.data || []);
+        // }
+
+        // if (commentsRes.data.code === "SUCCESS") {
+        //   setMyComments(commentsRes.data.data || []);
+        // }
+
+        console.log(
+          "내가 작성한 글/댓글 조회 API가 백엔드에 구현되지 않았습니다.",
+        );
+      } catch (error) {
+        console.error("Failed to fetch my community data:", error);
+      }
+    };
+
+    fetchMyData();
+  }, []);
 
   return (
     <div className="min-h-screen bg-white font-nanum max-w-[450px] mx-auto">

@@ -3,136 +3,6 @@ import { useParams, useNavigate } from "react-router-dom";
 import { policyApi } from "../../../shared/api/policy";
 import type { Policy } from "../../../shared/api/policy";
 
-// 임시 Mock 데이터 (PolicyPage와 동일)
-const MOCK_POLICIES: Policy[] = [
-  {
-    policyId: 1704,
-    title: "아산시 출생축하금 지원",
-    content:
-      "① 출산율이 낮아지는 사회문제에 적극적으로 대처하기 위하여 출산을 장려하고 양육을 지원하여 시민의 삶의 질 향상과 지역사회의 지속적인 발전에 기여\n② 저출생으로 인한 인구 감소에 선제적으로 대비하고 출산 친화 분위기 제고 및 다자녀 가정의 경제적 부담 경감",
-    category: "영유아,임신,출산",
-    region: "CHUNGNAM",
-    minAge: 0,
-    maxAge: 1,
-    startDate: null,
-    endDate: null,
-    detailUrl:
-      "https://www.bokjiro.go.kr/ssis-tbu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=WLF00005050",
-    externalId: "WLF00005050",
-    createdAt: "2026-02-02T14:16:19.505784",
-  },
-  {
-    policyId: 1705,
-    title: "산후조리비용 지원사업",
-    content:
-      "출산 산모의 산후조리를 도와 산후회복과 신생아의 양육을 지원하여 출산가정의 경제적 부담 경감과 모성건강 도모",
-    category: "임신,출산,청년",
-    region: "GYEONGNAM",
-    minAge: 0,
-    maxAge: 1,
-    startDate: null,
-    endDate: null,
-    detailUrl:
-      "https://www.bokjiro.go.kr/ssis-tbu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=WLF00004771",
-    externalId: "WLF00004771",
-    createdAt: "2026-02-02T14:16:20.874875",
-  },
-  {
-    policyId: 1706,
-    title: "충주시 다자녀 가정 입학지원금 지원 사업",
-    content:
-      "다자녀 가정의 양육에 따른 경제적 부담 완화 및 안정적 양육환경 조성",
-    category: "아동,청소년",
-    region: "CHUNGBUK",
-    minAge: 0,
-    maxAge: 150,
-    startDate: null,
-    endDate: null,
-    detailUrl:
-      "https://www.bokjiro.go.kr/ssis-tbu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=WLF00004695",
-    externalId: "WLF00004695",
-    createdAt: "2026-02-02T14:16:22.229972",
-  },
-  {
-    policyId: 1707,
-    title: "천안시 아빠 육아휴직 장려금 지원",
-    content:
-      "육아휴직에 따른 소득감소분 보전으로 남성의 육아휴직 사용률 증진 및 양성평등 양육 문화 확산\n여성의 경력단절 예방및 남성육아참여 확대로 일가정 균형 실현",
-    category: "임신,출산",
-    region: "CHUNGNAM",
-    minAge: 0,
-    maxAge: 150,
-    startDate: null,
-    endDate: null,
-    detailUrl:
-      "https://www.bokjiro.go.kr/ssis-tbu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=WLF00001994",
-    externalId: "WLF00001994",
-    createdAt: "2026-02-02T14:16:23.612385",
-  },
-  {
-    policyId: 1708,
-    title: "저소득층 기저귀·조제분유 지원사업",
-    content:
-      "저소득층 영아(0~24개월)가정의 육아 필수재인 기저귀 및 조제분유 지원을 통해 경제적 부담 경감 및 아이 낳기 좋은 환경을 조성하고자 함",
-    category: "영유아",
-    region: "CHUNGBUK",
-    minAge: 0,
-    maxAge: 24,
-    startDate: null,
-    endDate: null,
-    detailUrl:
-      "https://www.bokjiro.go.kr/ssis-tbu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=WLF00002404",
-    externalId: "WLF00002404",
-    createdAt: "2026-02-02T14:16:24.997501",
-  },
-  {
-    policyId: 1709,
-    title: "산모 신생아 건강관리 지원사업(추가형)",
-    content:
-      "출산가정에 건강관리사를 파견하여 산모의 산후 회복과 신생아의 양육을 지원하고, 출산가정의 경제적 부담을 경감",
-    category: "영유아,임신,출산",
-    region: "GYEONGGI",
-    minAge: 0,
-    maxAge: 1,
-    startDate: null,
-    endDate: null,
-    detailUrl:
-      "https://www.bokjiro.go.kr/ssis-tbu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=WLF00001366",
-    externalId: "WLF00001366",
-    createdAt: "2026-02-02T14:16:26.369128",
-  },
-  {
-    policyId: 1710,
-    title: "초등학교 입학축하금 지원",
-    content: "취학 아동가정의 입학준비 경제적부담 경감",
-    category: "아동",
-    region: "GYEONGNAM",
-    minAge: 7,
-    maxAge: 12,
-    startDate: null,
-    endDate: null,
-    detailUrl:
-      "https://www.bokjiro.go.kr/ssis-tbu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=WLF00002934",
-    externalId: "WLF00002934",
-    createdAt: "2026-02-02T14:16:27.743525",
-  },
-  {
-    policyId: 1711,
-    title: "출생축하용품지원",
-    content: "출산장려분위기 조성과 출산을 축하하기 위하여 지원하는 일정물품",
-    category: "영유아",
-    region: "CHUNGNAM",
-    minAge: 0,
-    maxAge: 1,
-    startDate: null,
-    endDate: null,
-    detailUrl:
-      "https://www.bokjiro.go.kr/ssis-tbu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=WLF00001685",
-    externalId: "WLF00001685",
-    createdAt: "2026-02-02T14:16:29.121801",
-  },
-];
-
 const PolicyDetailPage = () => {
   const { policyId } = useParams<{ policyId: string }>();
   const navigate = useNavigate();
@@ -163,18 +33,9 @@ const PolicyDetailPage = () => {
       try {
         setLoading(true);
 
-        // 먼저 Mock 데이터에서 찾기
-        const mockPolicy = MOCK_POLICIES.find(
-          (p) => p.policyId === Number(policyId),
-        );
-
-        if (mockPolicy) {
-          setPolicy(mockPolicy);
-        } else {
-          // Mock 데이터에 없으면 API 호출
-          const response = await policyApi.getPolicyDetail(Number(policyId));
-          setPolicy(response.data);
-        }
+        // API 호출
+        const response = await policyApi.getPolicyDetail(Number(policyId));
+        setPolicy(response.data);
       } catch (err) {
         console.error("정책 상세 조회 실패:", err);
         setError("정책 정보를 불러오는데 실패했습니다.");

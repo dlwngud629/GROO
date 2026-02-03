@@ -58,7 +58,7 @@ const PolicyCard = ({ policy, onClick }: PolicyCardProps) => {
           {policy.title}
         </h3>
         <span className="text-xs bg-indigo-100 text-indigo-700 px-2 py-1 rounded-full whitespace-nowrap">
-          {getRegionName(policy.region)}
+          {policy.regionName}
         </span>
       </div>
 

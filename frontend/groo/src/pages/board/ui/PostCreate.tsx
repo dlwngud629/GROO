@@ -9,7 +9,6 @@ const PostCreate = () => {
   const { currentBoardId } = useBoardStore();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
-  const [tags, setTags] = useState("");
 
   const handleComplete = async () => {
     if (!title.trim() || !content.trim()) {
@@ -39,7 +38,6 @@ const PostCreate = () => {
           // 마일리지 실패해도 게시글 작성은 성공 처리
         }
 
-        alert("게시글 작성이 완료되었습니다.");
         navigate(-1);
       }
     } catch (error: any) {
@@ -88,16 +86,6 @@ const PostCreate = () => {
           placeholder="내용을 입력해주세요."
           value={content}
           onChange={(e) => setContent(e.target.value)}
-        />
-      </div>
-
-      {/* 태그 영역 */}
-      <div className="py-[15px] px-5 border-t border-[#EEEEEE] bg-[#F9F9F9]">
-        <input
-          className="w-full text-sm border-none bg-transparent outline-none text-[#666666]"
-          placeholder="태그를 입력해주세요. (최대 10개)"
-          value={tags}
-          onChange={(e) => setTags(e.target.value)}
         />
       </div>
     </div>

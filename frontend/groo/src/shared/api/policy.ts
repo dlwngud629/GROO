@@ -7,14 +7,16 @@ export interface Policy {
   title: string;
   content: string;
   category: string;
-  region: string;
+  regionCode: string;
+  regionName: string;
   minAge: number;
   maxAge: number;
-  startDate: string | null;
-  endDate: string | null;
-  detailUrl: string;
-  externalId: string;
-  createdAt: string;
+  startDate?: string | null;
+  endDate?: string | null;
+  detailUrl?: string;
+  externalId?: string;
+  createdAt?: string;
+  isScrapped: boolean;
 }
 
 /** 정책 목록 조회 요청 파라미터 */
