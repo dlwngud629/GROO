@@ -23,6 +23,16 @@ export const boardApi = {
   createComment: (postId: number, content: string) =>
     api.post(`/posts/${postId}/comments`, { commentContent: content }),
 
+  // 댓글 수정
+  updateComment: (postId: number, postCommentId: number, content: string) =>
+    api.patch(`/posts/${postId}/comments/${postCommentId}`, {
+      commentContent: content,
+    }),
+
+  // 댓글 삭제
+  deleteComment: (postId: number, postCommentId: number) =>
+    api.delete(`/posts/${postId}/comments/${postCommentId}`),
+
   // 추천 여부 조회
   checkRecommendation: (postId: number) =>
     api.get(`/posts/${postId}/recommendations/me`),
