@@ -48,7 +48,7 @@ public class PolicyService {
     @Transactional(readOnly = true)
     public Page<Policy> findAllByFilters(String region, String category, String keyword, Integer age, String sortBy,
             Pageable pageable) {
-        return policyRepository.findAllByFilters(region, category, keyword, age, sortBy, pageable);
+        return policyRepository.findAllByFilters(region, category, keyword, age, sortBy, true, pageable);
     }
 
     /**

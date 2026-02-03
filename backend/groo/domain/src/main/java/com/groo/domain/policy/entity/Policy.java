@@ -66,6 +66,10 @@ public class Policy {
     @Column(name = "detail_url", nullable = false, length = 2000)
     private String detailUrl;
 
+    // 정책 공개 여부 (Y: 공개, N: 숨김) - Soft Delete
+    @Column(name = "visible_yn", nullable = false, length = 1)
+    private String visibleYn;
+
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -73,7 +77,7 @@ public class Policy {
     @Builder
     private Policy(String externalId, String title, String content, String category,
             Region region, Integer minAge, Integer maxAge,
-            LocalDate startDate, LocalDate endDate, String detailUrl) {
+            LocalDate startDate, LocalDate endDate, String detailUrl, String visibleYn) {
         this.externalId = externalId;
         this.title = title;
         this.content = content;
@@ -84,6 +88,11 @@ public class Policy {
         this.startDate = startDate;
         this.endDate = endDate;
         this.detailUrl = detailUrl;
+        this.visibleYn = visibleYn != null ? visibleYn : "Y";
+    }
+
+    public void updateVisibility(boolean isVisible) {
+        this.visibleYn = isVisible ? "Y" : "N";
     }
 
     /**

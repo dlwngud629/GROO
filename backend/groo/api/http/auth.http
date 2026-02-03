@@ -30,8 +30,8 @@ POST {{host}}{{api}}/login
 Content-Type: application/json
 
 {
-  "email": "ssafy1@naver.com",
-  "password": "ssafy"
+  "email": "admin1@naver.com",
+  "password": "admin"
 }
 
 ### 2. 내 정보 조회 (성공)

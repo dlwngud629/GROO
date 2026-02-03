@@ -25,7 +25,7 @@ public class PolicyRepositoryCustomImpl implements PolicyRepositoryCustom {
 
     @Override
     public Page<Policy> findAllByFilters(String region, String category, String keyword, Integer age, String sortBy,
-            Pageable pageable) {
+            Boolean isVisible, Pageable pageable) {
         // Content query
         List<Policy> content = queryFactory
                 .selectFrom(policy)
@@ -34,7 +34,8 @@ public class PolicyRepositoryCustomImpl implements PolicyRepositoryCustom {
                         categoryEq(category),
                         titleContains(keyword),
                         ageBetween(age),
-                        notExpired())
+                        notExpired(),
+                        visibleEq(isVisible))
                 .orderBy(getOrderSpecifier(sortBy))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
@@ -49,7 +50,8 @@ public class PolicyRepositoryCustomImpl implements PolicyRepositoryCustom {
                         categoryEq(category),
                         titleContains(keyword),
                         ageBetween(age),
-                        notExpired());
+                        notExpired(),
+                        visibleEq(isVisible));
 
         return PageableExecutionUtils.getPage(content, pageable, countQuery::fetchOne);
     }
@@ -165,6 +167,19 @@ public class PolicyRepositoryCustomImpl implements PolicyRepositoryCustom {
     private BooleanExpression notExpired() {
         return policy.endDate.goe(java.time.LocalDate.now())
                 .or(policy.endDate.isNull());
+    }
+
+    /**
+     * 공개 여부 필터
+     * - isVisible == null : 전체 조회 (관리자용)
+     * - isVisible == true : 공개('Y')만 조회
+     * - isVisible == false : 숨김('N')만 조회
+     */
+    private BooleanExpression visibleEq(Boolean isVisible) {
+        if (isVisible == null) {
+            return null; // 전체 조회
+        }
+        return isVisible ? policy.visibleYn.eq("Y") : policy.visibleYn.eq("N");
     }
 
     /**
