@@ -43,6 +43,7 @@ public class PolicyApiService {
                 request.getKeyword(),
                 request.getAge(),
                 request.getSortBy(),
+                true, // 사용자용 API는 공개된 정책만 조회
                 pageable);
 
         // 2. 스크랩 여부 확인을 위한 Set 생성 (비로그인 시 빈 Set)

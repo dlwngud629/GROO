@@ -15,7 +15,7 @@ public interface PolicyRepositoryCustom {
      * @return 필터링된 정책 페이지
      */
     Page<Policy> findAllByFilters(String region, String category, String keyword, Integer age, String sortBy,
-            Pageable pageable);
+            Boolean isVisible, Pageable pageable);
 
     Page<Policy> findAllByRegionAndAges(String region, java.util.List<Integer> ages, Pageable pageable);
 }
