@@ -34,29 +34,17 @@ const SignupPage_2 = () => {
 
     setIsLoading(true);
 
-    // [임시] 테스트용 - API 없이 바로 다음 페이지로 이동
-    setTimeout(() => {
-      setVerified(true);
-      setStatusMessage("인증코드가 일치합니다");
-      navigate("/signup/3", { state: { email } });
-      setIsLoading(false);
-    }, 500);
-
-    return;
-
-    // 실제 API 연결 시 아래 주석 해제하고 위의 setTimeout 부분 삭제
-    /*
     try {
       const res = await authApi.verifyEmailCode(email, authCode);
 
-      if (res.code === "SUCCESS") {
+      if (res?.code === "SUCCESS") {
         setVerified(true);
         setStatusMessage("인증코드가 일치합니다");
-        alert("인증이 완료되었습니다.");
         // 다음 단계(SignupPage_3)로 이동하며 이메일 정보 전달
         navigate("/signup/3", { state: { email } });
       } else {
-        const msg = res.message || "인증번호가 일치하지 않거나 만료되었습니다.";
+        const msg =
+          res?.message || "인증번호가 일치하지 않거나 만료되었습니다.";
         setVerified(false);
         setStatusMessage(msg);
         alert(msg);
@@ -68,9 +56,9 @@ const SignupPage_2 = () => {
       setVerified(false);
       setStatusMessage(errorMsg);
       alert(errorMsg);
+    } finally {
       setIsLoading(false);
     }
-    */
   };
 
   return (

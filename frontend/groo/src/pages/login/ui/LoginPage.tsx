@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { ChevronLeft, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { authApi } from "../../../shared/api/auth";
+import { childApi } from "../../../shared/api/child";
 import { useAuthStore } from "../../../entities/user/model/store";
 
 const LoginPage = () => {
@@ -40,7 +41,20 @@ const LoginPage = () => {
         setAccessToken(response.data.accessToken);
         localStorage.setItem("refreshToken", response.data.refreshToken);
 
-        alert("로그인에 성공하였습니다.");
+        // 아이 목록 확인
+        try {
+          const childRes = await childApi.getChildren();
+          if (childRes.code === "SUCCESS") {
+            // 아이가 없으면 아이 등록 안내 (현재는 메인으로 이동하되 추후 아기 등록 페이지로 변경 가능)
+            if (!childRes.data || childRes.data.length === 0) {
+              // TODO: 아기 등록 페이지가 생기면 해당 페이지로 이동
+              alert("등록된 아이가 없습니다. 아이 정보를 등록해주세요.");
+            }
+          }
+        } catch (error) {
+          console.error("Failed to fetch children", error);
+        }
+
         navigate("/main/parent"); // 부모 메인 홈 화면으로 이동
       }
     } catch (error: any) {

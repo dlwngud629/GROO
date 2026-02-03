@@ -12,7 +12,7 @@ const SignupPage_6 = () => {
   const [profileImage, setProfileImage] = useState<string | null>(null);
   const [region, setRegion] = useState("");
   const [birthDate, setBirthDate] = useState("");
-  const [gender, setGender] = useState<"MALE" | "FEMALE">("MALE");
+  const [gender, setGender] = useState<"M" | "F">("M");
 
   const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
@@ -28,7 +28,7 @@ const SignupPage_6 = () => {
       setProfileImage(location.state.profileImage || null);
       setRegion(location.state.region || "");
       setBirthDate(location.state.birthDate || "");
-      setGender(location.state.gender || "MALE");
+      setGender(location.state.gender || "M");
     } else {
       // 정보가 없으면 다시 1단계로 이동
       alert("회원가입 정보가 없습니다. 다시 시도해주세요.");
@@ -49,15 +49,7 @@ const SignupPage_6 = () => {
 
     setIsLoading(true);
 
-    // [임시] 테스트용 - 바로 완료 페이지로 이동
-    setTimeout(() => {
-      navigate("/signup/finish");
-      setIsLoading(false);
-    }, 500);
-    return;
-
-    // 실제 회원가입 API 호출 (나중에 활성화)
-    /*
+    // 실제 회원가입 API 호출
     try {
       const signupData: SignupRequest = {
         email,
@@ -66,17 +58,16 @@ const SignupPage_6 = () => {
         birthDate, // YYYY-MM-DD
         gender,
         region,
-        city: "", // 현재는 비어있음 (추후 추가 가능)
+        city: region, // region과 동일한 값 사용
         profileImageUrl: profileImage || null,
       };
 
       const res = await memberApi.signup(signupData);
 
-      if (res.code === "SUCCESS") {
-        alert("회원가입이 완료되었습니다!");
+      if (res?.code === "SUCCESS") {
         navigate("/signup/finish");
       } else {
-        alert(res.message || "회원가입에 실패했습니다.");
+        alert(res?.message || "회원가입에 실패했습니다.");
       }
     } catch (error: any) {
       console.error("회원가입 오류:", error);
@@ -86,7 +77,6 @@ const SignupPage_6 = () => {
     } finally {
       setIsLoading(false);
     }
-    */
   };
 
   return (
