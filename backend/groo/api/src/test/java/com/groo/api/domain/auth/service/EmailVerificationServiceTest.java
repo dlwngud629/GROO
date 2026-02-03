@@ -1,6 +1,6 @@
 package com.groo.api.domain.auth.service;
 
-import com.groo.api.global.infra.email.EmailService;
+import com.groo.api.global.email.EmailService;
 import com.groo.common.error.ErrorCode;
 import com.groo.common.exception.BasicException;
 import org.junit.jupiter.api.DisplayName;
@@ -48,9 +48,9 @@ class EmailVerificationServiceTest {
         emailVerificationService.sendVerificationCode(email);
 
         // then
-        // 1. Redis 저장 확인 (Key, Value, TTL)
+        // 1. Redis 저장 확인 (Key, Value, TTL) - SIGNUP prefix 확인
         verify(valueOperations).set(
-                eq("EMAIL_AUTH:" + email),
+                eq("EMAIL_AUTH:SIGNUP:" + email),
                 anyString(), // 랜덤 코드는 정확히 예측 불가하므로 anyString()
                 any(Duration.class)
         );
@@ -65,7 +65,7 @@ class EmailVerificationServiceTest {
         // given
         String email = "test@groo.com";
         String code = "123456";
-        String authKey = "EMAIL_AUTH:" + email;
+        String authKey = "EMAIL_AUTH:SIGNUP:" + email;
 
         given(redisTemplate.opsForValue()).willReturn(valueOperations);
         given(valueOperations.get(authKey)).willReturn(code);
@@ -77,9 +77,9 @@ class EmailVerificationServiceTest {
         // 1. 인증 코드 삭제 확인
         verify(redisTemplate).delete(authKey);
 
-        // 2. 인증 완료 상태 저장 확인
+        // 2. 인증 완료 상태 저장 확인 - SIGNUP prefix 확인
         verify(valueOperations).set(
-                eq("EMAIL_VERIFIED:" + email),
+                eq("EMAIL_VERIFIED:SIGNUP:" + email),
                 eq("VERIFIED"),
                 any(Duration.class)
         );
@@ -91,7 +91,7 @@ class EmailVerificationServiceTest {
         // given
         String email = "test@groo.com";
         String code = "123456";
-        String authKey = "EMAIL_AUTH:" + email;
+        String authKey = "EMAIL_AUTH:SIGNUP:" + email;
 
         given(redisTemplate.opsForValue()).willReturn(valueOperations);
         given(valueOperations.get(authKey)).willReturn(null);
@@ -110,7 +110,7 @@ class EmailVerificationServiceTest {
         String email = "test@groo.com";
         String code = "123456";
         String wrongCode = "654321";
-        String authKey = "EMAIL_AUTH:" + email;
+        String authKey = "EMAIL_AUTH:SIGNUP:" + email;
 
         given(redisTemplate.opsForValue()).willReturn(valueOperations);
         given(valueOperations.get(authKey)).willReturn(wrongCode);

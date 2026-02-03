@@ -34,10 +34,29 @@ export interface ApiResponse<T> {
 // Request Interceptor: AccessToken 주입
 api.interceptors.request.use(
   (config) => {
-    const { accessToken } = useAuthStore.getState();
-    if (accessToken) {
-      config.headers.Authorization = `Bearer ${accessToken}`;
+    // 인증이 필요 없는 엔드포인트 목록
+    const publicEndpoints = [
+      "/auth/login",
+      "/auth/login/kakao",
+      "/auth/email/send",
+      "/auth/email/verify",
+      "/members/check-email",
+      "/members/signup",
+    ];
+
+    // 현재 요청 URL이 public 엔드포인트인지 확인
+    const isPublicEndpoint = publicEndpoints.some((endpoint) =>
+      config.url?.includes(endpoint),
+    );
+
+    // public 엔드포인트가 아닌 경우에만 토큰 추가
+    if (!isPublicEndpoint) {
+      const { accessToken } = useAuthStore.getState();
+      if (accessToken) {
+        config.headers.Authorization = `Bearer ${accessToken}`;
+      }
     }
+
     return config;
   },
   (error) => Promise.reject(error),

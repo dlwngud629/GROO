@@ -50,16 +50,17 @@ const SignupPage_3 = () => {
     try {
       const res = await memberApi.checkNickname(nickname);
 
-      if (res.code === "SUCCESS") {
+      if (res?.code === "SUCCESS") {
         // API 응답의 isDuplicated 값에 따라 처리
-        const isDuplicated = res.data.isDuplicated;
+        // data가 빈 객체면 사용 가능으로 간주 (백엔드 로직에 따라)
+        const isDuplicated = (res.data as any)?.isDuplicated ?? false;
         if (isDuplicated) {
           setCheckResult("duplicated");
         } else {
           setCheckResult("available");
         }
       } else {
-        alert(res.message || "닉네임 확인에 실패했습니다.");
+        alert(res?.message || "닉네임 확인에 실패했습니다.");
         setCheckResult("none");
       }
     } catch (error: any) {

@@ -38,7 +38,7 @@ const SignupPage_1 = () => {
       // 1. 이메일 중복 확인 (GET /api/v1/members/check-email)
       const checkRes = await memberApi.checkEmail(fullEmail);
 
-      if (checkRes.data.isDuplicated) {
+      if (checkRes?.data?.isDuplicated) {
         // 중복된 경우: 가입된 이메일 알림
         alert("이미 가입된 이메일입니다.");
         setIsLoading(false);
@@ -48,11 +48,11 @@ const SignupPage_1 = () => {
       // 2. 중복이 아닌 경우 인증 코드 전송 (POST /api/v1/auth/email/send)
       const sendRes = await authApi.sendEmailCode(fullEmail);
 
-      if (sendRes.code === "SUCCESS") {
+      if (sendRes?.code === "SUCCESS") {
         // 성공 시 모달 없이 자연스럽게 다음 페이지로 이동
         navigate("/signup/2", { state: { email: fullEmail } });
       } else {
-        const msg = sendRes.message || "인증 코드 전송에 실패했습니다.";
+        const msg = sendRes?.message || "인증 코드 전송에 실패했습니다.";
         alert(msg);
       }
     } catch (error: any) {

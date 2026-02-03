@@ -7,7 +7,7 @@ export interface SignupRequest {
   password?: string;
   nickname: string;
   birthDate: string; // YYYY-MM-DD
-  gender: "MALE" | "FEMALE"; // 명세서 기준
+  gender: "M" | "F"; // 백엔드 기준
   region: string;
   city: string;
   profileImageUrl: string | null;
@@ -21,7 +21,9 @@ export const memberApi = {
   },
 
   /** [닉네임 중복 확인] GET /api/v1/members/check-nickname */
-  checkNickname: async (nickname: string): Promise<ApiResponse<boolean>> => {
+  checkNickname: async (
+    nickname: string,
+  ): Promise<ApiResponse<{ isDuplicated?: boolean } | {}>> => {
     const response = await api.get("/members/check-nickname", {
       params: { nickname },
     });
