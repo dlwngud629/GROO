@@ -261,6 +261,7 @@ pipeline {
       }
     }
   }
+  
   post {
     always {
       // 디스크 고갈 방지:
@@ -268,6 +269,7 @@ pipeline {
       // - 현재는 최소 범위로 사용하지 않는 dangling 이미지 위주 정리
       sh 'docker image prune -f'
     }
+  
     failure {
       echo """
       Pipeline failed. Debug order:
