@@ -72,13 +72,13 @@ export const memberApi = {
     return response.data;
   },
 
-  /** [프로필 이미지 업로드] POST /api/v1/members/profile-image */
+  /** [프로필 이미지 업로드] POST /api/v1/files/upload */
   uploadProfileImage: async (
     file: File,
   ): Promise<ApiResponse<{ profileImageUrl: string }>> => {
     const formData = new FormData();
     formData.append("file", file);
-    const response = await api.post("/members/profile-image", formData, {
+    const response = await api.post("/files/upload", formData, {
       headers: {
         "Content-Type": "multipart/form-data",
       },
