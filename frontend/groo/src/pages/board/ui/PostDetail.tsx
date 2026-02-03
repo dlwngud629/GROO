@@ -19,9 +19,7 @@ interface PostDetail {
 interface Comment {
   postCommentId: number;
   memberId: number;
-  nickname?: string;
   content: string;
-  commentContent?: string;
   createdAt: string;
   recommendationCount: number;
   parentId: number | null;
@@ -44,22 +42,23 @@ const PostDetail = () => {
       if (!postId) return;
       setIsLoading(true);
       try {
-        const [postRes, commentRes] = await Promise.all([
+        const [postRes, commentRes, likedRes] = await Promise.all([
           boardApi.getPostDetail(Number(postId)),
           boardApi.getComments(Number(postId)),
+          boardApi.checkRecommendation(Number(postId)),
         ]);
 
         if (postRes.data.code === "SUCCESS") {
           setPost(postRes.data.data);
-          setIsLiked(postRes.data.data.liked || false);
           setLikeCount(postRes.data.data.recommendationCount || 0);
         }
+
+        // 추천 여부 확인
+        const isRecommended = likedRes.data?.data?.recommended || false;
+        setIsLiked(isRecommended);
+
         if (commentRes.data.code === "SUCCESS") {
-          const commentsData = commentRes.data.data.items.map((item: any) => ({
-            ...item,
-            content: item.commentContent || item.content
-          }));
-          setComments(commentsData);
+          setComments(commentRes.data.data.items);
         }
       } catch (error) {
         console.error("Failed to fetch data:", error);
@@ -115,11 +114,7 @@ const PostDetail = () => {
       // 댓글 목록 재조회
       const commentRes = await boardApi.getComments(Number(postId));
       if (commentRes.data.code === "SUCCESS") {
-        const commentsData = commentRes.data.data.items.map((item: any) => ({
-          ...item,
-          content: item.commentContent || item.content
-        }));
-        setComments(commentsData);
+        setComments(commentRes.data.data.items);
       }
     } catch (error) {
       console.error("댓글 작성 실패:", error);

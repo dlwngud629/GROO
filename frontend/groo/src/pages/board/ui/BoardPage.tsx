@@ -6,7 +6,6 @@ import type { Post } from "../../../entities/board/model/store";
 
 const BoardPage = () => {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<"all" | "popular">("all");
   const [isLoading, setIsLoading] = useState(false);
   const observer = useRef<IntersectionObserver | null>(null);
   const [showSearchModal, setShowSearchModal] = useState(false);
@@ -73,7 +72,30 @@ const BoardPage = () => {
         if (response.data.code === "SUCCESS") {
           const items = response.data.data.items || response.data.data;
           const cursor = response.data.data.nextCursor;
-          setPosts(items);
+
+          // 각 게시글의 추천 여부 확인
+          const postsWithLiked = await Promise.all(
+            items.map(async (post: any) => {
+              try {
+                const likedRes = await boardApi.checkRecommendation(
+                  post.postId,
+                );
+                const isRecommended = likedRes.data?.data?.recommended || false;
+                return {
+                  ...post,
+                  liked: isRecommended,
+                };
+              } catch (error) {
+                console.error(
+                  `Failed to check recommendation for post ${post.postId}:`,
+                  error,
+                );
+                return { ...post, liked: false };
+              }
+            }),
+          );
+
+          setPosts(postsWithLiked);
           setNextCursor(cursor);
         }
       } catch (error) {
@@ -96,7 +118,28 @@ const BoardPage = () => {
       if (response.data.code === "SUCCESS") {
         const items = response.data.data.items || response.data.data;
         const cursor = response.data.data.nextCursor;
-        addPosts(items);
+
+        // 각 게시글의 추천 여부 확인
+        const postsWithLiked = await Promise.all(
+          items.map(async (post: any) => {
+            try {
+              const likedRes = await boardApi.checkRecommendation(post.postId);
+              const isRecommended = likedRes.data?.data?.recommended || false;
+              return {
+                ...post,
+                liked: isRecommended,
+              };
+            } catch (error) {
+              console.error(
+                `Failed to check recommendation for post ${post.postId}:`,
+                error,
+              );
+              return { ...post, liked: false };
+            }
+          }),
+        );
+
+        addPosts(postsWithLiked);
         setNextCursor(cursor);
       }
     } catch (error) {
@@ -209,26 +252,6 @@ const BoardPage = () => {
             </div>
           ))}
         </div>
-
-        {/* 기존 전체글/인기글 탭 영역 */}
-        <div className="flex items-center justify-between px-5 pb-[10px]">
-          <div className="flex gap-5">
-            <span
-              className={`text-lg cursor-pointer ${activeTab === "all" ? "text-[#50483D] font-bold" : "text-[#999999] font-normal"}`}
-              onClick={() => setActiveTab("all")}
-            >
-              전체글
-            </span>
-            <span
-              className={`text-lg cursor-pointer ${activeTab === "popular" ? "text-[#50483D] font-bold" : "text-[#999999] font-normal"}`}
-              onClick={() => setActiveTab("popular")}
-            >
-              인기글
-            </span>
-          </div>
-        </div>
-
-        <div className="h-px bg-[#50483D] mx-5"></div>
       </div>
 
       {/* 스크롤 가능한 게시글 리스트 영역 */}
