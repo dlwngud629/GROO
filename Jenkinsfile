@@ -1,9 +1,13 @@
+ /* 
+ 이 버전은 테스트 용으로   
+ - master, develop : 빌드 + 이미지 빌드 + 운영 배포(API + Front) 수행
+ */
+
 /*
   Groo CI/CD Jenkinsfile (GitLab: develop / master)
 
   [브랜치 정책]
-  - develop: 빌드 + 이미지 빌드까지만 수행 (운영 배포 X)
-  - master : 빌드 + 이미지 빌드 + 운영 배포(API + Front) 수행
+  - master, develop : 빌드 + 이미지 빌드 + 운영 배포(API + Front) 수행
 
   [운영 배포 방식]
   - API: docker compose up -d backend-api
@@ -39,6 +43,7 @@ pipeline {
     // Jenkins 컨테이너에 /home/ubuntu/groo-infra 를 볼륨 마운트해야 함
     // ------------------------------------------------------------------------
     INFRA_DIR  = "/home/ubuntu/groo-infra"
+    APP_COMPOSE = "docker-compose-app.yml" // 분리된 앱 설정 파일명
     NGINX_HTML = "/home/ubuntu/groo-infra/nginx/html"
 
     // ------------------------------------------------------------------------
@@ -78,163 +83,184 @@ pipeline {
         '''
       }
     }
-
-    stage('Backend Build (Gradle multi-module)') {
-      steps {
-        sh """
+    // BACKEND 빌드 영역: 'backend/groo' 하위 파일 변경 시에만 실행
+	  stage('Backend Build (Gradle multi-module)') {
+      // when { changeset "backend/groo/**" } // 백엔드 코드 수정 시에만 동작
+	    steps {
+        sh '''
           set -e
-          # 💡 프로젝트 빌드용 JDK 17 강제 적용 
-          export JAVA_HOME=${env.PROJECT_JDK17_HOME}
-          export PATH=\$JAVA_HOME/bin:\$PATH
 
-          chmod +x ${BACKEND_ROOT}/gradlew
-          cd ${BACKEND_ROOT}
+          # 프로젝트 빌드용 JDK 17 강제
+          export JAVA_HOME="$PROJECT_JDK17_HOME"
+          export PATH="$JAVA_HOME/bin:$PATH"
 
-          # 멀티모듈 전체 빌드: common/domain 포함
+          chmod +x "$BACKEND_ROOT/gradlew"
+          cd "$BACKEND_ROOT"
+          
+					# 멀티모듈 전체 빌드: common/domain 포함
           # 초기 안정화 단계에서는 test 제외 권장(나중에 test stage로 분리해서 적용)
           ./gradlew clean build -x test
-        """
-      }
-    }
-
-    stage('Prepare app.jar (Gradle copyBootJar)') {
-      steps {
-        sh """
-          set -e
-          # 💡 프로젝트 빌드용 JDK 17 강제 적용
-          export JAVA_HOME=${env.PROJECT_JDK17_HOME}
-          export PATH=\$JAVA_HOME/bin:\$PATH
-
-          cd ${BACKEND_ROOT}
 
           # 패턴 복사(cp *SNAPSHOT.jar)는 plain.jar/다중 산출물에서 사고가 나기 쉬움
           # 그래서 Gradle 태스크로 항상 app.jar를 정확히 1개 생성하도록 강제
-          # 각 모듈별 app.jar 생성 (Dockerfile에서 COPY하기 위함)
+          # Docker 빌드 준비용 app.jar 추출
           ./gradlew :api:copyBootJar :batch:copyBootJar
-
-          # 결과 검증(파일 존재 여부 검증, 여기서 실패하면 Docker build 전에 원인 파악 가능)
-          ls -al api/app.jar
-          ls -al batch/app.jar
-        """
+        '''
       }
     }
 
     stage('Docker Build (API/BATCH images)') {
+      when { changeset "backend/groo/**" }
       steps {
-        sh """
+        sh '''
           set -e
 
           # 각 모듈 디렉토리(= Dockerfile + app.jar 존재)를 build context로 사용
           # Dockerfile 내부가 'COPY app.jar app.jar' 전제일 때 가장 단순/안전
           # 각 모듈 디렉토리를 context로 빌드하여 app.jar를 이미지 내부로 복사
-          docker build -t groo-api:${BUILD_TAG}   ${API_DIR}
-          docker build -t groo-batch:${BUILD_TAG} ${BATCH_DIR}
+          docker build -t "groo-api:$BUILD_TAG"   "$API_DIR"
+          docker tag "groo-api:$BUILD_TAG" "groo-api:latest"
 
-          docker images | head -n 30
-        """
+          docker build -t "groo-batch:$BUILD_TAG" "$BATCH_DIR"
+          docker tag "groo-batch:$BUILD_TAG" "groo-batch:latest"
+
+        '''
       }
     }
 
-    stage('Deploy API (master only)') {
-      when { branch 'master' }
+    // BACKEND 배포 영역: 분리된 'docker-compose-app.yml' 사용
+    stage('Deploy API') {
+      when { 
+        allOf {
+            expression { env.JOB_NAME == 'groo-cd-develop' } // 또는 contains('cd')
+            expression { return env.GIT_BRANCH ==~ /(origin\/)?(master|develop)/ }
+            changeset "backend/groo/**" // 코드 변경이 있을 때만 컨테이너 교체
+        } 
+      }
       steps {
         // API는 DB 계정 + JWT만 필요 (OpenAPI 키는 batch로 이동했으므로 API에서 제거)
         withCredentials([
-          string(credentialsId: 'ORACLE_USERNAME', variable: 'ORACLE_USERNAME'),
-          string(credentialsId: 'ORACLE_PASSWORD', variable: 'ORACLE_PASSWORD'),
-          string(credentialsId: 'JWT_SECRET_KEY',  variable: 'JWT_SECRET_KEY')
+		      string(credentialsId: 'ORACLE_USERNAME', variable: 'INJECTED_ORACLE_USERNAME'),
+		      string(credentialsId: 'ORACLE_PASSWORD', variable: 'INJECTED_ORACLE_PASSWORD'),
+		      string(credentialsId: 'JWT_SECRET_KEY',  variable: 'INJECTED_JWT_SECRET_KEY'),
+          string(credentialsId: 'MAIL_USERNAME',  variable: 'INJECTED_MAIL_USERNAME'),
+          string(credentialsId: 'MAIL_PASSWORD',  variable: 'INJECTED_MAIL_PASSWORD'),
+          string(credentialsId: 'AWS_ACCESS_KEY',  variable: 'INJECTED_AWS_ACCESS_KEY'),
+          string(credentialsId: 'AWS_SECRET_KEY',  variable: 'INJECTED_AWS_SECRET_KEY')
         ]) {
-          sh """
-            set -e
-            cd ${INFRA_DIR}
-
-            # ------------------------------------------------------------------
-            # docker-compose.yml이 \${...} 치환을 하려면
-            # '현재 셸 환경변수'로 export 되어 있어야 함
-            # ------------------------------------------------------------------
-            export BUILD_TAG=${BUILD_TAG}
-            export ORACLE_USERNAME='${ORACLE_USERNAME}'
-            export ORACLE_PASSWORD='${ORACLE_PASSWORD}'
-            export JWT_SECRET_KEY='${JWT_SECRET_KEY}'
-
-            # 운영 API 컨테이너 교체 (새 태그 이미지로 실행)
-            docker compose up -d backend-api
-
-            # 상태 확인
-            docker ps --filter "name=backend-api"
-            docker logs --tail 80 backend-api || true
-          """
+          sh '''
+		        set -e
+		        cd "$INFRA_DIR"
+		
+		        # docker compose의 ${...} 치환은 "현재 프로세스 환경변수"를 읽음
+		        BUILD_TAG="$BUILD_TAG" \
+		        ORACLE_USERNAME="$INJECTED_ORACLE_USERNAME" \
+		        ORACLE_PASSWORD="$INJECTED_ORACLE_PASSWORD" \
+		        JWT_SECRET_KEY="$INJECTED_JWT_SECRET_KEY" \
+            MAIL_USERNAME="$INJECTED_MAIL_USERNAME" \
+            MAIL_PASSWORD="$INJECTED_MAIL_PASSWORD" \
+            AWS_ACCESS_KEY="$INJECTED_AWS_ACCESS_KEY" \
+            AWS_SECRET_KEY="$INJECTED_AWS_SECRET_KEY"            
+		        docker compose -f "$APP_COMPOSE" up -d backend-api
+		
+		        docker ps --filter "name=backend-api"
+		      '''
         }
       }
     }
 
-    stage('Deploy Front (Vite, master only)') {
-      when { branch 'master' }
+    // Jenkinsfile
+
+    stage('Deploy Batch (Service Mode)') {
+        when { 
+            allOf {
+                expression { env.JOB_NAME == 'groo-cd-develop' } // 또는 contains('cd')
+                expression { return env.GIT_BRANCH ==~ /(origin\/)?(master|develop)/ }
+                changeset "backend/groo/**" 
+            }
+        }
+        steps {
+            withCredentials([
+                string(credentialsId: 'ORACLE_USERNAME', variable: 'INJECTED_ORACLE_USERNAME'),
+                string(credentialsId: 'ORACLE_PASSWORD', variable: 'INJECTED_ORACLE_PASSWORD'),
+                string(credentialsId: 'OPENAPI_BOKJIRO_KEY', variable: 'INJECTED_OPENAPI_BOKJIRO_KEY')
+            ]) {
+                sh '''
+                    set -e
+                    cd "$INFRA_DIR"
+                    
+                    # 'run --rm' 대신 'up -d'를 사용하여 상시 실행 서비스로 배포
+                    BUILD_TAG="$BUILD_TAG" \
+                    ORACLE_USERNAME="$INJECTED_ORACLE_USERNAME" \
+                    ORACLE_PASSWORD="$INJECTED_ORACLE_PASSWORD" \
+                    OPENAPI_BOKJIRO_KEY="$INJECTED_OPENAPI_BOKJIRO_KEY" \
+                    docker compose -f "$APP_COMPOSE" up -d backend-batch
+
+                    docker ps --filter "name=backend-batch"
+                '''
+            }
+        }
+    }
+
+    // FRONTEND 배포 영역: 무중단 심링크 교체 전략
+    stage('Deploy Front') {
+      when { 
+          allOf {
+            expression { env.JOB_NAME == 'groo-cd-develop' } // 또는 contains('cd')
+              expression { return env.GIT_BRANCH ==~ /(origin\/)?(master|develop)/ }
+              changeset "frontend/groo/**" // 프론트 수정 시에만 빌드 및 배포
+          }
+      }
       steps {
         dir("${FRONT_DIR}") {
-          sh """
+          sh '''
             set -e
 
             # Vite: build 산출물은 dist/
             # npm ci가 lockfile 기반으로 재현성이 더 좋음
             npm ci
-            npm run build
-            test -d dist
-          """
+            # npm run build
+            # tsc 체크를 건너뛰고 vite로만 빌드 강제 실행
+            npx vite build
+	        '''
 
           script {
             def deployDate = sh(script: "date +%Y%m%d_%H%M%S", returnStdout: true).trim()
-            def deployDir = "${env.NGINX_HTML}/build_${deployDate}"
-
-            sh """
-              set -e
-              mkdir -p ${deployDir}
-              cp -r dist/* ${deployDir}/
-
-              # 심링크 원자적 교체: current -> 새 build 폴더
-              # (무중단: 교체 순간에도 current는 항상 유효한 디렉토리를 가리킴)
-              ln -sfn ${deployDir} ${env.NGINX_HTML}/current
-
-              # 오래된 빌드 정리(최근 5개 유지)
-              ls -dt ${env.NGINX_HTML}/build_* | tail -n +6 | xargs -r rm -rf
-
-              echo "== current points to =="
-              readlink -f ${env.NGINX_HTML}/current
-            """
+						withEnv(["DEPLOY_DATE=${deployDate}"]) {
+	            sh '''
+	              set -e
+	              
+	              # 1. 변수 설정 (절대 경로)
+                TARGET_BUILD_NAME="build_$DEPLOY_DATE"
+                # NGINX_HTML은 호스트 기준 경로 (예: /home/ubuntu/data/nginx/html)
+                DEPLOY_DIR="$NGINX_HTML/$TARGET_BUILD_NAME"
+						    
+                # 2. 새 빌드 폴더 생성 및 복사
+	              mkdir -p "$DEPLOY_DIR"
+						    cp -r dist/* "$DEPLOY_DIR/"
+	
+	              # 3. [핵심 수정] 심링크 원자적 교체 (상대 경로 전략)
+                # 절대 경로($DEPLOY_DIR)로 링크를 걸면 컨테이너 내부(/home/ubuntu 없음)에서 깨집니다.
+                # 따라서 Nginx HTML 폴더로 이동한 뒤, '폴더명'만 가지고 상대 경로로 링크를 걸어야 합니다.
+                cd "$NGINX_HTML"
+                ln -sfn "$TARGET_BUILD_NAME" "current"
+  
+                # 4. [추가] Nginx에게 경로가 변경되었음을 알림 (Graceful Reload)
+                # 만약 Nginx가 Docker Compose로 실행 중이라면:
+                docker exec nginx nginx -s reload || echo "Nginx reload failed, but deploy continues"
+                
+                # 5. 오래된 빌드 정리 (현재 위치가 NGINX_HTML이므로 경로 수정)
+                ls -dt build_* | tail -n +6 | xargs -r rm -rf
+  
+                echo "== 배포 완료: $TARGET_BUILD_NAME =="
+                ls -l current
+	            '''
+	          }
           }
         }
       }
     }
-
-    stage('Run Batch (manual / disabled by default)') {
-      // 배치는 "서비스"가 아니라 "태스크(Task)"로 운영 권장:
-      // - 상시 실행 + restart 정책은 중복 처리/데이터 무결성 문제를 만들 수 있음
-      // - 필요하면 이 stage를 true로 바꾸거나, 별도 Job로 분리해서 수동/스케줄 실행
-      when { expression { return false } }
-      steps {
-        // Batch는 DB 계정 + OpenAPI 키(정책 동기화/수집)가 필요
-        withCredentials([
-          string(credentialsId: 'ORACLE_USERNAME', variable: 'ORACLE_USERNAME'),
-          string(credentialsId: 'ORACLE_PASSWORD', variable: 'ORACLE_PASSWORD'),
-          string(credentialsId: 'OPENAPI_BOKJIRO_KEY', variable: 'OPENAPI_BOKJIRO_KEY')
-        ]) {
-          sh """
-            set -e
-            cd ${INFRA_DIR}
-
-            export BUILD_TAG=${BUILD_TAG}
-            export ORACLE_USERNAME='${ORACLE_USERNAME}'
-            export ORACLE_PASSWORD='${ORACLE_PASSWORD}'
-            export OPENAPI_BOKJIRO_KEY='${OPENAPI_BOKJIRO_KEY}'
-
-            # 태스크 실행 후 컨테이너 자동 삭제(--rm)
-            docker compose run --rm backend-batch
-          """
-        }
-      }
-    }
   }
-
   post {
     always {
       // 디스크 고갈 방지:

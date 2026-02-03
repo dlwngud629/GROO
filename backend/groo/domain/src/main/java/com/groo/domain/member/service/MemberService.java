@@ -47,6 +47,19 @@ public class MemberService {
     }
 
     /**
+     * 자녀 등록 (아이 추가)
+     */
+    @Transactional
+    public Long addChild(Member parent, Member child) {
+        // 가족 내 닉네임 중복 검사
+        if (memberRepository.existsByParentMemberAndNickname(parent, child.getNickname())) {
+            throw new BasicException(ErrorCode.MEMBER_NICKNAME_DUPLICATE);
+        }
+
+        return memberRepository.save(child).getMemberId();
+    }
+
+    /**
      * 이메일 중복 검사 (Public - 외부 호출용)
      */
     public void validateDuplicateEmail(String email) {
@@ -57,9 +70,10 @@ public class MemberService {
 
     /**
      * 닉네임 중복 검사 (Public - 외부 호출용)
+     * 부모 회원(parent_member_id IS NULL)끼리만 중복을 검사합니다.
      */
     public void validateDuplicateNickname(String nickname) {
-        if (memberRepository.existsByNickname(nickname)) {
+        if (memberRepository.existsByNicknameAndParentMemberIsNull(nickname)) {
             throw new BasicException(ErrorCode.MEMBER_NICKNAME_DUPLICATE);
         }
     }
@@ -96,6 +110,29 @@ public class MemberService {
         }
         member.decreaseMileage(amount);
         return member.getMileage();
+    }
+
+    /**
+     * 회원 정보 수정
+     */
+    @Transactional
+    public void updateMemberProfile(Long memberId, String nickname, String region, String city, String profileImageUrl) {
+        Member member = findMember(memberId);
+
+        // 닉네임 변경 시 중복 검사
+        if (nickname != null && !nickname.equals(member.getNickname())) {
+            validateDuplicateNickname(nickname);
+        }
+
+        member.updateProfile(nickname, region, city, profileImageUrl);
+    }
+
+    /**
+     * 회원 탈퇴 (삭제)
+     */
+    @Transactional
+    public void deleteMember(Member member) {
+        memberRepository.delete(member);
     }
 
     private void validateMileageAmount(Long amount) {

@@ -19,6 +19,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import java.util.Collections;
+import java.time.LocalDate;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -42,6 +43,9 @@ public class PolicyControllerTest {
     @MockitoBean
     private PolicyScrapService policyScrapService;
 
+    @MockitoBean
+    private com.groo.api.domain.policy.service.PolicyRecommendationService policyRecommendationService;
+
     // SecurityConfig 의존성 해결을 위한 MockitoBean
     @MockitoBean
     private JwtTokenProvider jwtTokenProvider;
@@ -61,10 +65,10 @@ public class PolicyControllerTest {
         given(policyApiService.getPolicies(any(), any(), any())).willReturn(emptyPage);
 
         mockMvc.perform(get("/api/v1/policies")
-                        .param("page", "0")
-                        .param("size", "10")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .with(csrf())) // CSRF 토큰 추가
+                .param("page", "0")
+                .param("size", "10")
+                .contentType(MediaType.APPLICATION_JSON)
+                .with(csrf())) // CSRF 토큰 추가
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("SUCCESS"))
                 .andDo(print());
@@ -76,13 +80,23 @@ public class PolicyControllerTest {
     void getPolicyDetailTest() throws Exception {
         // Mocking
         PolicyDetailResponse mockResponse = new PolicyDetailResponse(
-                1L, "테스트 정책", "내용", "복지부", "서울", 0, 10, null, null, "url", false
-        );
+                1L,
+                "테스트 정책",
+                "<p>내용</p>",
+                "보건복지부",
+                "서울", // region 추가
+                "2023-01-01",
+                19,
+                34,
+                LocalDate.now(),
+                LocalDate.now().plusDays(30),
+                "http://example.com",
+                false);
         given(policyApiService.getPolicyDetail(anyLong(), any())).willReturn(mockResponse);
 
         mockMvc.perform(get("/api/v1/policies/1")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .with(csrf()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("SUCCESS"))
                 .andDo(print());

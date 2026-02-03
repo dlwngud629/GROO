@@ -8,6 +8,8 @@ import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
+import com.groo.domain.common.enums.Region;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -43,8 +45,9 @@ public class Policy {
     @Column(name = "category", length = 100)
     private String category;
 
-    @Column(name = "region", length = 50)
-    private String region;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "region", length = 20)
+    private Region region;
 
     // 나이 필터링용: n세까지면 maxAge=n, 제약 없으면 0, 미기재시 확인 요망 표시
     @Column(name = "min_age")
@@ -69,7 +72,7 @@ public class Policy {
 
     @Builder
     private Policy(String externalId, String title, String content, String category,
-            String region, Integer minAge, Integer maxAge,
+            Region region, Integer minAge, Integer maxAge,
             LocalDate startDate, LocalDate endDate, String detailUrl) {
         this.externalId = externalId;
         this.title = title;
@@ -88,7 +91,7 @@ public class Policy {
      * external_id는 불변이므로 업데이트하지 않음
      */
     public void updateFromApi(String title, String content, String category,
-            String region, Integer minAge, Integer maxAge,
+            Region region, Integer minAge, Integer maxAge,
             LocalDate startDate, LocalDate endDate, String detailUrl) {
         this.title = title;
         this.content = content;

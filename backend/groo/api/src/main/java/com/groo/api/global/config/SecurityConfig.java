@@ -76,7 +76,7 @@ public class SecurityConfig {
                     "/swagger-resources/**",  // Swagger Resources
                     "/webjars/**"             // Swagger Static Content
                 ).permitAll()
-                
+
                 // 정책 조회는 GET만 비인증 허용
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/policies/**").permitAll()
 
@@ -107,9 +107,8 @@ public class SecurityConfig {
 
         // 프론트엔드 도메인들 허용 (개발 시에는 로컬호스트 등 명시 필요)
         configuration.setAllowedOriginPatterns(List.of(
-            "http://localhost:3000",
             "http://localhost:5173", // Vite 기본 포트
-            "https://*.groo.com"      // 운영 도메인 예시
+            "https://i14c108.p.ssafy.io"      // 운영 도메인
         ));
 
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));

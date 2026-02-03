@@ -1,5 +1,7 @@
 package com.groo.api.domain.member.service;
 
+import com.groo.api.domain.auth.service.EmailVerificationService;
+import com.groo.api.domain.auth.enums.EmailVerificationPurpose;
 import com.groo.api.domain.member.dto.MemberCreateRequest;
 import com.groo.domain.member.entity.Member;
 import com.groo.domain.member.entity.MemberIdentity;
@@ -10,8 +12,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.lang.reflect.Field;
@@ -19,7 +19,6 @@ import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -33,12 +32,9 @@ class MemberApiServiceTest {
 
     @Mock
     private PasswordEncoder passwordEncoder;
-    
+
     @Mock
-    private StringRedisTemplate redisTemplate;
-    
-    @Mock
-    private ValueOperations<String, String> valueOperations;
+    private EmailVerificationService emailVerificationService;
 
     @Test
     @DisplayName("회원가입 성공 - 비밀번호 암호화 및 도메인 서비스 호출 확인")
@@ -54,10 +50,6 @@ class MemberApiServiceTest {
         setFieldValue(request, "region", "서울");
         setFieldValue(request, "city", "강남구");
 
-        // Redis Mocking (이메일 인증 확인 통과)
-        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
-        when(valueOperations.get("EMAIL_VERIFIED:" + email)).thenReturn("VERIFIED");
-
         when(passwordEncoder.encode("password123!")).thenReturn("encodedPassword");
         when(memberService.join(any(Member.class), any(MemberIdentity.class))).thenReturn(1L);
 
@@ -66,10 +58,9 @@ class MemberApiServiceTest {
 
         // then
         assertThat(memberId).isEqualTo(1L);
+        verify(emailVerificationService).checkVerifiedAndConsume(email, EmailVerificationPurpose.SIGNUP);
         verify(passwordEncoder, times(1)).encode("password123!");
         verify(memberService, times(1)).join(any(Member.class), any(MemberIdentity.class));
-        // 가입 완료 후 Redis 삭제 검증
-        verify(redisTemplate, times(1)).delete("EMAIL_VERIFIED:" + email);
     }
 
     // Reflection을 사용하여 DTO의 private 필드에 값 주입
