@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { ChevronLeft, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { authApi } from "../../../shared/api/auth";
+import { childApi } from "../../../shared/api/child";
 import { useAuthStore } from "../../../entities/user/model/store";
 
 const LoginPage = () => {
@@ -35,12 +36,40 @@ const LoginPage = () => {
       // 3. 응답 코드 SUCCESS 시 처리
       if (response.code === "SUCCESS") {
         // [명세서 반영] 응답으로 받은 토큰 처리
-        // accessToken: 상태 관리 (Zustand)
-        // refreshToken: 로컬 스토리지 권장
+        // accessToken: 메모리 (Zustand Store)
+        // refreshToken: HttpOnly Cookie (서버가 자동 설정)
         setAccessToken(response.data.accessToken);
-        localStorage.setItem("refreshToken", response.data.refreshToken);
 
-        alert("로그인에 성공하였습니다.");
+        // 자녀 목록 확인
+        try {
+          const childResponse = await childApi.getChildren();
+          if (childResponse.code === "SUCCESS") {
+            // 자녀가 없으면 막내 추가 페이지로 이동
+            if (!childResponse.data || childResponse.data.length === 0) {
+              alert("로그인에 성공하였습니다. \n아기 정보를 등록해주세요.");
+              navigate("/profile/child/new", { state: { from: "login" } });
+              return;
+            }
+          }
+        } catch (error) {
+          console.error("Failed to check children:", error);
+          // 자녀 조회 실패해도 메인으로 이동
+        }
+
+        // 아이 목록 확인
+        try {
+          const childRes = await childApi.getChildren();
+          if (childRes.code === "SUCCESS") {
+            // 아이가 없으면 아이 등록 안내 (현재는 메인으로 이동하되 추후 아기 등록 페이지로 변경 가능)
+            if (!childRes.data || childRes.data.length === 0) {
+              // TODO: 아기 등록 페이지가 생기면 해당 페이지로 이동
+              alert("등록된 아이가 없습니다. 아이 정보를 등록해주세요.");
+            }
+          }
+        } catch (error) {
+          console.error("Failed to fetch children", error);
+        }
+
         navigate("/main/parent"); // 부모 메인 홈 화면으로 이동
       }
     } catch (error: any) {
@@ -74,7 +103,7 @@ const LoginPage = () => {
       {/* [헤더] 뒤로가기 버튼 */}
       <header className="mb-12">
         <button
-          onClick={() => navigate(-1)}
+          onClick={() => navigate("/loginChoose")}
           className="w-10 h-10 flex items-center justify-center bg-groo-green-1/50 rounded-full text-white transition-transform active:scale-95"
         >
           <ChevronLeft size={24} />

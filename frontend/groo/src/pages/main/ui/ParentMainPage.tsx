@@ -16,7 +16,7 @@ const ParentMainPage = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        // 아이 목록 조회
+        // 자녀 목록 조회 (GET /api/v1/children)
         const childRes = await childApi.getChildren();
         if (childRes.code === "SUCCESS") {
           setChildren(childRes.data);
@@ -25,9 +25,14 @@ const ParentMainPage = () => {
           }
         }
 
-        // 내 정보 조회
+        // 내 상세 정보 조회 (GET /api/v1/members/me) - 마일리지 등 포함
         const memberRes = await memberApi.getMe();
         if (memberRes.code === "SUCCESS") {
+          console.log("ParentMainPage - User data:", memberRes.data);
+          console.log(
+            "ParentMainPage - Profile Image URL:",
+            memberRes.data.profileImageUrl,
+          );
           setUser(memberRes.data);
         }
       } catch (error) {
@@ -82,12 +87,16 @@ const ParentMainPage = () => {
   };
 
   return (
-    <div style={styles.container}>
+    <div className="bg-white h-full overflow-hidden px-5 pb-0 font-nanum w-full max-w-[450px] mx-auto relative box-border flex flex-col">
       {/* 상단 헤더 */}
-      <div style={styles.header}>
+      <div className="flex items-center justify-between mt-5 mb-9 h-[50px] relative flex-shrink-0">
         <div
-          style={styles.modeSwitchBtn}
-          onClick={() => navigate("/main/children")}
+          className="flex flex-col items-center justify-center cursor-pointer gap-0.5 h-full"
+          onClick={() =>
+            navigate("/main/children", {
+              state: { selectedChildId: selectedChild?.childId },
+            })
+          }
         >
           <svg
             width="24"
@@ -104,24 +113,32 @@ const ParentMainPage = () => {
             <path d="M9 7a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"></path>
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
           </svg>
-          <span style={styles.modeSwitchText}>아이모드</span>
+          <span className="text-[10px] font-bold text-[#5D5A54] leading-none">
+            아이모드
+          </span>
         </div>
-        <img src="/Logo_groo.png" alt="Groo" style={styles.logoImg} />
-        <div style={styles.profileWrapper} onClick={() => navigate("/profile")}>
-          <span style={styles.mileageText}>
+        <img
+          src="/Logo_groo.png"
+          alt="Groo"
+          className="h-[35px] object-contain block absolute left-1/2 -translate-x-1/2"
+        />
+        <div
+          className="flex items-center justify-center h-full cursor-pointer"
+          onClick={() =>
+            navigate("/profile", {
+              state: { selectedChildId: selectedChild?.childId },
+            })
+          }
+        >
+          <span className="text-sm font-bold text-[#A5B68D] mr-2">
             {user?.mileage != null ? user.mileage : 0} M
           </span>
-          <div style={styles.profileCircle}>
+          <div className="w-[35px] h-[35px] rounded-full bg-[#E8F3E8] flex items-center justify-center text-xl">
             {user?.profileImageUrl ? (
               <img
                 src={user.profileImageUrl}
                 alt="Profile"
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  borderRadius: "50%",
-                  objectFit: "cover",
-                }}
+                className="w-full h-full rounded-full object-cover"
               />
             ) : (
               <svg
@@ -143,21 +160,21 @@ const ParentMainPage = () => {
       </div>
 
       {/* 아이 선택 및 날짜 영역 */}
-      <div style={styles.childSelectorSection}>
-        <div style={styles.dateBadge}>
-          <div style={styles.dateMonth}>{currentMonth}</div>
-          <div style={styles.dateDay}>{currentDay}</div>
+      <div className="flex items-center justify-center gap-5 py-2.5 mb-5 relative flex-shrink-0">
+        <div className="bg-[#E8F3E8] rounded-[22px_22px_6px_22px] w-[72px] h-[72px] flex flex-col items-center justify-center flex-shrink-0 shadow-sm">
+          <div className="text-xs font-bold text-[#6B9672]">{currentMonth}</div>
+          <div className="text-2xl font-bold text-[#5C8563]">{currentDay}</div>
         </div>
 
-        <div style={styles.dropdownContainer}>
+        <div className="relative cursor-pointer">
           <div
-            style={styles.childNameWrapper}
+            className="flex items-center justify-center gap-3 border-b-4 border-[#87BD94] pb-1.5 w-[200px]"
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
           >
-            <span style={styles.childName}>
+            <span className="text-[34px] font-bold text-[#5C8563]">
               {selectedChild ? selectedChild.nickname : "아이 선택"}
             </span>
-            <span style={styles.dropdownIcon}>
+            <span className="text-sm text-[#5C8563]">
               <svg
                 width="16"
                 height="16"
@@ -174,11 +191,11 @@ const ParentMainPage = () => {
           </div>
 
           {isDropdownOpen && (
-            <div style={styles.dropdownMenu}>
+            <div className="absolute top-full left-0 w-full bg-[#F5F9F5] rounded-[10px] shadow-lg z-[100] mt-1.5 overflow-hidden">
               {children.map((child) => (
                 <div
                   key={child.childId}
-                  style={styles.dropdownItem}
+                  className="p-3 text-lg text-center border-b border-[#E8F3E8] text-[#5C8563] transition-colors hover:bg-[#E8F3E8]"
                   onClick={() => handleChildSelect(child)}
                 >
                   {child.nickname}
@@ -189,7 +206,7 @@ const ParentMainPage = () => {
         </div>
 
         {/* 날짜 배지와 대칭을 맞추기 위한 빈 공간 (중앙 정렬용) */}
-        <div style={{ width: "60px" }}></div>
+        <div className="w-[60px]"></div>
       </div>
 
       {/* 사진 업로드 입력 (숨김) */}
@@ -197,42 +214,41 @@ const ParentMainPage = () => {
         id="child-photo-upload"
         type="file"
         accept="image/*"
-        style={{ display: "none" }}
+        className="hidden"
         onChange={handlePhotoSelect}
       />
 
       {/* 캐릭터 영역 */}
-      <div style={styles.characterSection}>
-        <div style={styles.characterCard}>
+      <div className="flex justify-center items-center mb-2.5 flex-1 min-h-0 overflow-hidden w-full">
+        <div className="w-[min(280px,85vw,45vh)] max-w-full max-h-[45vh] h-auto aspect-square bg-[#F0F8F0] rounded-full flex items-center justify-center">
           {uploadedImage ? (
-            <label htmlFor="child-photo-upload" style={styles.imageClickable}>
+            <label
+              htmlFor="child-photo-upload"
+              className="w-full h-full block rounded-full overflow-hidden cursor-pointer"
+            >
               <img
                 src={uploadedImage}
                 alt={selectedChild?.nickname || "Uploaded"}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  borderRadius: "50%",
-                  objectFit: "cover",
-                }}
+                className="w-full h-full rounded-full object-cover"
               />
             </label>
-          ) : selectedChild?.avatarUrl ? (
-            <label htmlFor="child-photo-upload" style={styles.imageClickable}>
+          ) : selectedChild?.profileImageUrl ? (
+            <label
+              htmlFor="child-photo-upload"
+              className="w-full h-full block rounded-full overflow-hidden cursor-pointer"
+            >
               <img
-                src={selectedChild.avatarUrl}
+                src={selectedChild.profileImageUrl}
                 alt={selectedChild.nickname}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  borderRadius: "50%",
-                  objectFit: "cover",
-                }}
+                className="w-full h-full rounded-full object-cover"
               />
             </label>
           ) : (
-            <label htmlFor="child-photo-upload" style={styles.uploadButton}>
-              <span style={styles.uploadIcon}>📷</span>
+            <label
+              htmlFor="child-photo-upload"
+              className="flex flex-col items-center justify-center gap-1.5 w-full h-full text-[#6B9672] border-2 border-dashed border-[#C4DCC7] rounded-full bg-[#F8FBF8] cursor-pointer text-base font-semibold"
+            >
+              <span className="text-[28px]">📷</span>
               사진 추가
             </label>
           )}
@@ -240,23 +256,23 @@ const ParentMainPage = () => {
       </div>
 
       {/* 나이 정보 */}
-      <div style={styles.ageInfoWrapper}>
-        <div style={styles.ageBadge}>
-          <span style={styles.ageLabel}>만</span>
-          <span style={styles.ageValue}>
+      <div className="flex justify-end -mt-6 mb-7 pr-5 flex-shrink-0">
+        <div className="bg-[#E8F3E8] rounded-[4px_20px_20px_20px] py-2.5 px-5 flex items-baseline gap-1 shadow-sm">
+          <span className="text-base text-[#6B9672]">만</span>
+          <span className="text-2xl font-bold text-[#5C8563]">
             {selectedChild ? calculateAge(selectedChild.birthDate) : "-"}
           </span>
-          <span style={styles.ageUnit}>세</span>
+          <span className="text-base text-[#6B9672]">세</span>
         </div>
       </div>
 
       {/* 데일리 리포트 버튼 */}
-      <div style={styles.reportButtonWrapper}>
+      <div className="flex justify-center flex-shrink-0 mt-auto pb-0">
         <button
-          style={styles.reportButton}
+          className="bg-[#87BD94] text-white border-none rounded-[40px] py-[15px] px-[45px] text-2xl font-semibold flex items-center gap-5 cursor-pointer shadow-md"
           onClick={() => navigate("/reports")}
         >
-          <span style={styles.reportIcon}>
+          <span className="text-[32px]">
             <svg
               width="28"
               height="28"
@@ -278,261 +294,6 @@ const ParentMainPage = () => {
       </div>
     </div>
   );
-};
-
-const styles = {
-  container: {
-    backgroundColor: "#FFFFFF",
-    height: "100%",
-    overflow: "hidden",
-    padding: "0 20px",
-    paddingBottom: "0",
-    fontFamily: "'NanumSquareNeo', sans-serif",
-    width: "100%",
-    maxWidth: "450px", // 최대 너비 고정
-    margin: "0 auto", // 중앙 정렬
-    position: "relative" as const,
-    boxSizing: "border-box" as const,
-    display: "flex",
-    flexDirection: "column" as const,
-  },
-  header: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: "10px",
-    marginBottom: "40px",
-    height: "50px",
-    position: "relative" as const,
-    flexShrink: 0,
-  },
-  modeSwitchBtn: {
-    display: "flex",
-    flexDirection: "column" as const,
-    alignItems: "center",
-    justifyContent: "center", // 중앙 정렬 추가
-    cursor: "pointer",
-    gap: "2px",
-    height: "100%", // 부모 높이에 맞춤
-  },
-  modeSwitchText: {
-    fontSize: "10px",
-    fontWeight: "bold",
-    color: "#5D5A54",
-    lineHeight: "1", // 텍스트 높이 정밀 조정
-  },
-  logoImg: {
-    height: "35px",
-    objectFit: "contain" as const,
-    display: "block",
-    position: "absolute" as const,
-    left: "50%",
-    transform: "translateX(-50%)",
-  },
-  profileWrapper: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    height: "100%", // 부모 높이에 맞춤
-    cursor: "pointer",
-  },
-  profileCircle: {
-    width: "35px",
-    height: "35px",
-    borderRadius: "50%",
-    backgroundColor: "#E0E0E0",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: "20px",
-  },
-  mileageText: {
-    fontSize: "14px",
-    fontWeight: "bold",
-    color: "#A5B68D",
-    marginRight: "8px",
-  },
-  childSelectorSection: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "20px",
-    padding: "10px 0",
-    marginBottom: "20px",
-    position: "relative" as const,
-    flexShrink: 0,
-  },
-  dateBadge: {
-    backgroundColor: "#D9D9D9",
-    borderRadius: "22px 22px 6px 22px",
-    width: "72px",
-    height: "72px",
-    display: "flex",
-    flexDirection: "column" as const,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-    boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
-  },
-  dateMonth: {
-    fontSize: "12px",
-    fontWeight: "bold",
-    color: "#666",
-  },
-  dateDay: {
-    fontSize: "24px",
-    fontWeight: "bold",
-    color: "#333",
-  },
-  dropdownContainer: {
-    position: "relative" as const,
-    cursor: "pointer",
-  },
-  childNameWrapper: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "12px",
-    borderBottom: "4px solid #4A4A4A",
-    paddingBottom: "6px",
-    width: "200px",
-  },
-  childName: {
-    fontSize: "34px",
-    fontWeight: "bold",
-    color: "#4A4A4A",
-  },
-  dropdownIcon: {
-    fontSize: "14px",
-    color: "#4A4A4A",
-  },
-  dropdownMenu: {
-    position: "absolute" as const,
-    top: "100%",
-    left: "0",
-    width: "100%",
-    backgroundColor: "#FFFFFF",
-    borderRadius: "10px",
-    boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-    zIndex: 100,
-    marginTop: "5px",
-    overflow: "hidden",
-  },
-  dropdownItem: {
-    padding: "12px",
-    fontSize: "18px",
-    textAlign: "center" as const,
-    borderBottom: "1px solid #F0F0F0",
-    color: "#4A4A4A",
-    transition: "background-color 0.2s",
-  },
-  characterSection: {
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: "10px", // 여백 줄임 20 -> 10
-    flex: 1, // 남은 공간 모두 차지
-    minHeight: 0,
-    overflow: "hidden",
-    width: "100%", // 가로 꽉 채움
-  },
-  characterCard: {
-    // 반응형이되 섹션을 최대한 채우면서 스크롤이 안 생기도록 제한
-    width: "min(320px, 90vw, 50vh)",
-    maxWidth: "100%",
-    maxHeight: "50vh",
-    height: "auto",
-    aspectRatio: "1 / 1",
-    backgroundColor: "#F2F2F2",
-    borderRadius: "50%",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  pandaPlaceholder: {
-    fontSize: "150px", // 폰트 사이즈도 반응형이면 좋겠지만 일단 줄임
-  },
-  ageInfoWrapper: {
-    display: "flex",
-    justifyContent: "flex-end",
-    marginTop: "-6px",
-    marginBottom: "6px",
-    paddingRight: "20px",
-    flexShrink: 0,
-  },
-  ageBadge: {
-    backgroundColor: "#D9D9D9",
-    borderRadius: "4px 20px 20px 20px",
-    padding: "10px 20px",
-    display: "flex",
-    alignItems: "baseline",
-    gap: "4px",
-    boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
-  },
-  ageLabel: {
-    fontSize: "16px",
-    color: "#4A4A4A",
-  },
-  ageValue: {
-    fontSize: "24px",
-    fontWeight: "bold",
-    color: "#000",
-  },
-  ageUnit: {
-    fontSize: "16px",
-    color: "#4A4A4A",
-  },
-  reportButtonWrapper: {
-    display: "flex",
-    justifyContent: "center",
-    flexShrink: 0,
-    marginTop: "auto",
-    paddingBottom: "0px",
-  },
-  reportButton: {
-    backgroundColor: "#7A766F",
-    color: "#FFFFFF",
-    border: "none",
-    borderRadius: "40px",
-    padding: "15px 45px",
-    fontSize: "24px",
-    fontWeight: "600",
-    display: "flex",
-    alignItems: "center",
-    gap: "20px",
-    cursor: "pointer",
-    boxShadow: "0 4px 6px rgba(0,0,0,0.1)",
-  },
-  reportIcon: {
-    fontSize: "32px",
-  },
-  uploadButton: {
-    display: "flex",
-    flexDirection: "column" as const,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "6px",
-    width: "100%",
-    height: "100%",
-    color: "#7A766F",
-    border: "2px dashed #C7C7C7",
-    borderRadius: "50%",
-    backgroundColor: "#F9F9F9",
-    cursor: "pointer",
-    fontSize: "16px",
-    fontWeight: "600",
-  },
-  uploadIcon: {
-    fontSize: "28px",
-  },
-  imageClickable: {
-    width: "100%",
-    height: "100%",
-    display: "block",
-    borderRadius: "50%",
-    overflow: "hidden",
-    cursor: "pointer",
-  },
 };
 
 export default ParentMainPage;

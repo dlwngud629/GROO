@@ -5,7 +5,7 @@ export interface ChildData {
   childId: number;
   nickname: string;
   birthDate: string;
-  avatarUrl: string | null;
+  profileImageUrl: string | null; // 가이드 명세에 맞게 변경
 }
 
 export interface ChildDetail extends ChildData {
@@ -17,7 +17,7 @@ export interface CreateChildRequest {
   nickname: string;
   birthDate: string;
   gender: "M" | "F";
-  avatarUrl: string | null;
+  profileImageUrl: string | null; // 가이드 명세에 맞게 변경
 }
 
 export const childApi = {

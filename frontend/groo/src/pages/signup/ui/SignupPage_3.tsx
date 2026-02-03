@@ -13,7 +13,10 @@ const SignupPage_3 = () => {
   const [checkResult, setCheckResult] = useState<
     "none" | "available" | "duplicated"
   >("none");
-  const [profileImage, setProfileImage] = useState<string | null>(null);
+  const [profileImage, setProfileImage] = useState<string | null>(null); // 서버 URL
+  const [profileImagePreview, setProfileImagePreview] = useState<string | null>(
+    null,
+  ); // 미리보기용
 
   useEffect(() => {
     // SignupPage_2에서 전달한 이메일 정보를 가져옴
@@ -27,16 +30,44 @@ const SignupPage_3 = () => {
   }, [location, navigate]);
 
   /** 프로필 사진 선택 핸들러 */
-  const handleImageSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageSelect = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    // 이미지 미리보기
+    // 파일 크기 체크 (5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      alert("파일 크기는 5MB 이하여야 합니다.");
+      return;
+    }
+
+    // 이미지 파일 체크
+    if (!file.type.startsWith("image/")) {
+      alert("이미지 파일만 업로드 가능합니다.");
+      return;
+    }
+
+    // 미리보기 생성
     const reader = new FileReader();
     reader.onloadend = () => {
-      setProfileImage(reader.result as string);
+      setProfileImagePreview(reader.result as string);
     };
     reader.readAsDataURL(file);
+
+    try {
+      // 서버에 이미지 업로드
+      const response = await memberApi.uploadProfileImage(file);
+      if (response.code === "SUCCESS") {
+        // 서버에서 받은 URL을 저장
+        setProfileImage(response.data.profileImageUrl);
+        console.log("Profile image uploaded:", response.data.profileImageUrl);
+      }
+    } catch (error) {
+      console.error("프로필 이미지 업로드 실패:", error);
+      alert("프로필 이미지 업로드에 실패했습니다.");
+      setProfileImagePreview(null); // 실패 시 미리보기도 제거
+    }
   };
 
   /** 닉네임 중복 확인 핸들러 */
@@ -50,16 +81,17 @@ const SignupPage_3 = () => {
     try {
       const res = await memberApi.checkNickname(nickname);
 
-      if (res.code === "SUCCESS") {
+      if (res?.code === "SUCCESS") {
         // API 응답의 isDuplicated 값에 따라 처리
-        const isDuplicated = res.data.isDuplicated;
+        // data가 빈 객체면 사용 가능으로 간주 (백엔드 로직에 따라)
+        const isDuplicated = (res.data as any)?.isDuplicated ?? false;
         if (isDuplicated) {
           setCheckResult("duplicated");
         } else {
           setCheckResult("available");
         }
       } else {
-        alert(res.message || "닉네임 확인에 실패했습니다.");
+        alert(res?.message || "닉네임 확인에 실패했습니다.");
         setCheckResult("none");
       }
     } catch (error: any) {
@@ -137,9 +169,9 @@ const SignupPage_3 = () => {
           htmlFor="profile-image-input"
           className="w-32 h-32 rounded-full bg-gray-100 border-2 border-gray-200 flex items-center justify-center cursor-pointer overflow-hidden mb-4"
         >
-          {profileImage ? (
+          {profileImagePreview ? (
             <img
-              src={profileImage}
+              src={profileImagePreview}
               alt="Profile"
               className="w-full h-full object-cover"
             />

@@ -28,7 +28,7 @@ const BottomNav = () => {
     },
     {
       label: "지원금",
-      path: "/policies",
+      path: "/policy",
       activeIcon: policiesFillIcon,
       inactiveIcon: policiesLineIcon,
     },

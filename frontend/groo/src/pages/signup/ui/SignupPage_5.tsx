@@ -14,7 +14,7 @@ const SignupPage_5 = () => {
   const [year, setYear] = useState("");
   const [month, setMonth] = useState("");
   const [day, setDay] = useState("");
-  const [gender, setGender] = useState<"MALE" | "FEMALE" | "">("");
+  const [gender, setGender] = useState<"M" | "F" | "">("");
 
   useEffect(() => {
     // SignupPage_4에서 전달한 정보를 가져옴
@@ -156,7 +156,7 @@ const SignupPage_5 = () => {
         <div className="flex gap-4">
           <label
             className={`flex-1 h-14 flex items-center justify-center border-2 rounded-xl cursor-pointer transition-all ${
-              gender === "MALE"
+              gender === "M"
                 ? "border-groo-green-1 bg-groo-green-1/10 text-groo-green-1 font-bold"
                 : "border-gray-300 text-gray-600"
             }`}
@@ -164,9 +164,9 @@ const SignupPage_5 = () => {
             <input
               type="radio"
               name="gender"
-              value="MALE"
-              checked={gender === "MALE"}
-              onChange={(e) => setGender(e.target.value as "MALE")}
+              value="M"
+              checked={gender === "M"}
+              onChange={(e) => setGender(e.target.value as "M")}
               className="hidden"
             />
             <span className="text-lg">남</span>
@@ -174,7 +174,7 @@ const SignupPage_5 = () => {
 
           <label
             className={`flex-1 h-14 flex items-center justify-center border-2 rounded-xl cursor-pointer transition-all ${
-              gender === "FEMALE"
+              gender === "F"
                 ? "border-groo-green-1 bg-groo-green-1/10 text-groo-green-1 font-bold"
                 : "border-gray-300 text-gray-600"
             }`}
@@ -182,9 +182,9 @@ const SignupPage_5 = () => {
             <input
               type="radio"
               name="gender"
-              value="FEMALE"
-              checked={gender === "FEMALE"}
-              onChange={(e) => setGender(e.target.value as "FEMALE")}
+              value="F"
+              checked={gender === "F"}
+              onChange={(e) => setGender(e.target.value as "F")}
               className="hidden"
             />
             <span className="text-lg">여</span>
