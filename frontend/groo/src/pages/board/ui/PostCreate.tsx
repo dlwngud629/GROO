@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { boardApi } from "../../../shared/api/board";
 import { useBoardStore } from "../../../entities/board/model/store";
@@ -6,9 +6,32 @@ import { mileageApi } from "../../../shared/api/mileage";
 
 const PostCreate = () => {
   const navigate = useNavigate();
-  const { currentBoardId } = useBoardStore();
+  const { boards, setBoards } = useBoardStore();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [selectedBoardId, setSelectedBoardId] = useState<number | null>(null);
+
+  useEffect(() => {
+    const fetchBoards = async () => {
+      try {
+        const response = await boardApi.getBoards();
+        if (response.data.code === "SUCCESS") {
+          const boardList = response.data.data.items;
+          setBoards(boardList);
+          // 기본값으로 첫 번째 게시판(인기글 제외) 선택
+          const firstSelectableBoard = boardList.find(
+            (board: any) => board.boardName !== "인기글",
+          );
+          if (firstSelectableBoard) {
+            setSelectedBoardId(firstSelectableBoard.boardId);
+          }
+        }
+      } catch (error) {
+        console.error("Failed to fetch boards:", error);
+      }
+    };
+    fetchBoards();
+  }, [setBoards]);
 
   const handleComplete = async () => {
     if (!title.trim() || !content.trim()) {
@@ -16,14 +39,14 @@ const PostCreate = () => {
       return;
     }
 
-    if (!currentBoardId) {
-      alert("게시판 정보가 없습니다.");
+    if (!selectedBoardId) {
+      alert("게시판을 선택해주세요.");
       return;
     }
 
     try {
       const response = await boardApi.createPost(
-        currentBoardId,
+        selectedBoardId,
         title,
         content,
       );
@@ -81,6 +104,32 @@ const PostCreate = () => {
           onChange={(e) => setTitle(e.target.value)}
           maxLength={50}
         />
+
+        {/* 게시판 선택 */}
+        <div className="py-4 border-b border-[#EEEEEE]">
+          <label className="text-sm text-[#666666] mb-2 block">
+            게시판 선택
+          </label>
+          <div className="flex gap-2 flex-wrap">
+            {boards
+              .filter((board: any) => board.boardName !== "인기글")
+              .map((board: any) => (
+                <button
+                  key={board.boardId}
+                  type="button"
+                  onClick={() => setSelectedBoardId(board.boardId)}
+                  className={`px-4 py-2 rounded-full border text-sm transition-colors ${
+                    selectedBoardId === board.boardId
+                      ? "bg-[#A5B68D] text-white border-[#A5B68D]"
+                      : "bg-white text-[#666] border-[#DDD] hover:border-[#A5B68D]"
+                  }`}
+                >
+                  {board.boardName}
+                </button>
+              ))}
+          </div>
+        </div>
+
         <textarea
           className="flex-1 py-5 text-base border-none outline-none resize-none"
           placeholder="내용을 입력해주세요."

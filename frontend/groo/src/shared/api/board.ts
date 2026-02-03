@@ -23,6 +23,10 @@ export const boardApi = {
   createComment: (postId: number, content: string) =>
     api.post(`/posts/${postId}/comments`, { commentContent: content }),
 
+  // 추천 여부 조회
+  checkRecommendation: (postId: number) =>
+    api.get(`/posts/${postId}/recommendations/me`),
+
   // 추천 등록
   recommendPost: (postId: number) =>
     api.post(`/posts/${postId}/recommendations`),
