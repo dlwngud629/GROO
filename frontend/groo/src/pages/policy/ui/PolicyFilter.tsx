@@ -80,7 +80,7 @@ const PolicyFilter = ({ onFilterChange }: PolicyFilterProps) => {
     <div className="mb-4">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full bg-[#52C41A90] text-white font-semibold py-3 px-4 rounded-lg flex items-center justify-between"
+        className="w-full bg-[#52C41A80] text-white font-semibold py-3 px-4 rounded-lg flex items-center justify-between"
       >
         <span className="flex items-center gap-2">
           <svg

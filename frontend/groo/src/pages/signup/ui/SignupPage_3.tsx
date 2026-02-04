@@ -19,13 +19,15 @@ const SignupPage_3 = () => {
   ); // 미리보기용
 
   useEffect(() => {
-    // SignupPage_2에서 전달한 이메일 정보를 가져옴
+    // SignupPage_2 또는 카카오 로그인에서 전달한 이메일 정보를 가져옴
     if (location.state && location.state.email) {
       setEmail(location.state.email);
     } else {
-      // 이메일 정보가 없으면 다시 1단계로 이동
-      alert("이메일 정보가 없습니다. 다시 시도해주세요.");
-      navigate("/signup/1");
+      // 이메일 정보가 없으면 카카오 로그인이 아니면 1단계로 이동
+      if (!location.state?.isKakao) {
+        alert("이메일 정보가 없습니다. 다시 시도해주세요.");
+        navigate("/signup/1");
+      }
     }
   }, [location, navigate]);
 
@@ -130,6 +132,10 @@ const SignupPage_3 = () => {
         email,
         nickname,
         profileImage,
+        // 카카오 관련 정보 유지
+        providerId: location.state?.providerId,
+        isKakao: location.state?.isKakao,
+        kakaoAccessToken: location.state?.kakaoAccessToken,
       },
     });
   };

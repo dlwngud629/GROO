@@ -409,7 +409,7 @@ const PolicyPage = () => {
                     onClick={() => handlePageChange(pageNum)}
                     className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
                       currentPage === pageNum
-                        ? "bg-[#52C41A] text-white"
+                        ? "bg-[#52C41A80] text-white"
                         : "hover:bg-gray-100 text-gray-700"
                     }`}
                   >
