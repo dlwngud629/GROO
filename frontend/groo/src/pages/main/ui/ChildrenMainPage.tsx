@@ -93,7 +93,7 @@ const ChildrenMainPage = () => {
           className="h-[35px] object-contain absolute left-1/2 -translate-x-1/2"
         />
 
-        {/* 오른쪽 위: 마일리지 표시 (ParentMainPage와 동일) */}
+        {/* 오른쪽 위: 자녀 프로필 표시 */}
         <div
           className="flex items-center justify-center h-full cursor-pointer"
           onClick={() => {
@@ -106,10 +106,10 @@ const ChildrenMainPage = () => {
             {user?.mileage != null ? user.mileage : 0} M
           </span>
           <div className="w-[35px] h-[35px] rounded-full bg-[#E8F3E8] flex items-center justify-center text-xl">
-            {user?.profileImageUrl ? (
+            {selectedChild?.profileImageUrl ? (
               <img
-                src={user.profileImageUrl}
-                alt="Profile"
+                src={selectedChild.profileImageUrl}
+                alt="Child Profile"
                 className="w-full h-full rounded-full object-cover"
               />
             ) : (

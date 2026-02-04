@@ -78,6 +78,7 @@ export const memberApi = {
   ): Promise<ApiResponse<{ url: string }>> => {
     const formData = new FormData();
     formData.append("file", file);
+    // axios가 자동으로 Content-Type을 설정하도록 헤더 명시적으로 제거
     const response = await api.post("/files/upload", formData, {
       headers: {
         "Content-Type": "multipart/form-data",
