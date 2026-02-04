@@ -80,7 +80,7 @@ const PolicyFilter = ({ onFilterChange }: PolicyFilterProps) => {
     <div className="mb-4">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full bg-[#99caa4] text-white font-semibold py-3 px-4 rounded-lg flex items-center justify-between"
+        className="w-full bg-[#52C41A90] text-white font-semibold py-3 px-4 rounded-lg flex items-center justify-between"
       >
         <span className="flex items-center gap-2">
           <svg
@@ -111,7 +111,7 @@ const PolicyFilter = ({ onFilterChange }: PolicyFilterProps) => {
             <select
               value={tempFilters.region}
               onChange={(e) => handleTempFilterChange("region", e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#87BD94]"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#52C41A]"
             >
               {REGIONS.map((region) => (
                 <option key={region.value} value={region.value}>
@@ -131,7 +131,7 @@ const PolicyFilter = ({ onFilterChange }: PolicyFilterProps) => {
               onChange={(e) =>
                 handleTempFilterChange("category", e.target.value)
               }
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#87BD94]"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#52C41A]"
             >
               {CATEGORIES.map((category) => (
                 <option key={category.value} value={category.value}>
@@ -151,7 +151,7 @@ const PolicyFilter = ({ onFilterChange }: PolicyFilterProps) => {
             </button>
             <button
               onClick={applyFilters}
-              className="flex-1 bg-[#87BD94] text-white py-2 rounded-lg hover:opacity-90 transition-all font-semibold"
+              className="flex-1 bg-[#52C41A] text-white py-2 rounded-lg hover:opacity-90 transition-all font-semibold"
             >
               적용
             </button>

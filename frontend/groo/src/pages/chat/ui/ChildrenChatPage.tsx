@@ -29,7 +29,8 @@ const ENV_WS_BASE = import.meta.env.VITE_AI_WS_URL as string | undefined;
 const HTTP_BASE = ENV_HTTP_BASE ? ENV_HTTP_BASE.replace(/\/$/, "") : "";
 const WS_BASE = ENV_WS_BASE ? ENV_WS_BASE.replace(/\/$/, "") : "";
 
-const buildHttpUrl = (path: string) => (HTTP_BASE ? `${HTTP_BASE}${path}` : path);
+const buildHttpUrl = (path: string) =>
+  HTTP_BASE ? `${HTTP_BASE}${path}` : path;
 
 const buildWsUrl = () => {
   if (WS_BASE) {
@@ -48,7 +49,7 @@ const normalizeText = (text: string) => text.trim().replace(/[\s\.,!?~]/g, "");
 const downsampleBuffer = (
   buffer: Float32Array,
   inputSampleRate: number,
-  outputSampleRate: number
+  outputSampleRate: number,
 ) => {
   if (outputSampleRate === inputSampleRate) return buffer;
   const sampleRateRatio = inputSampleRate / outputSampleRate;
@@ -60,7 +61,11 @@ const downsampleBuffer = (
     const nextOffsetBuffer = Math.round((offsetResult + 1) * sampleRateRatio);
     let sum = 0;
     let count = 0;
-    for (let i = offsetBuffer; i < nextOffsetBuffer && i < buffer.length; i += 1) {
+    for (
+      let i = offsetBuffer;
+      i < nextOffsetBuffer && i < buffer.length;
+      i += 1
+    ) {
       sum += buffer[i];
       count += 1;
     }
@@ -156,11 +161,17 @@ const ChildrenChatPage = () => {
             continue;
           }
           const audioData = await resp.arrayBuffer();
-          if (!playbackContextRef.current || playbackContextRef.current.state === "closed") {
+          if (
+            !playbackContextRef.current ||
+            playbackContextRef.current.state === "closed"
+          ) {
             const AudioContextCtor =
               window.AudioContext ||
-              (window as typeof window & { webkitAudioContext?: typeof AudioContext })
-                .webkitAudioContext;
+              (
+                window as typeof window & {
+                  webkitAudioContext?: typeof AudioContext;
+                }
+              ).webkitAudioContext;
             if (!AudioContextCtor) {
               console.error("AudioContext not supported");
               return;
@@ -169,7 +180,7 @@ const ChildrenChatPage = () => {
           }
           await playbackContextRef.current.resume();
           const audioBuffer = await playbackContextRef.current.decodeAudioData(
-            audioData.slice(0)
+            audioData.slice(0),
           );
           const sourceNode = playbackContextRef.current.createBufferSource();
           sourceNode.buffer = audioBuffer;
@@ -238,7 +249,7 @@ const ChildrenChatPage = () => {
       llmQueueRef.current.push(text);
       void processLlmQueue();
     },
-    [processLlmQueue]
+    [processLlmQueue],
   );
 
   const buildOptions = useCallback(() => {
@@ -295,7 +306,7 @@ const ChildrenChatPage = () => {
         }
       }
     },
-    [enqueueLlm]
+    [enqueueLlm],
   );
 
   const startMicStream = useCallback(async () => {
@@ -332,14 +343,15 @@ const ChildrenChatPage = () => {
     const inputSampleRate = audioContext.sampleRate;
     processor.onaudioprocess = (event: AudioProcessingEvent) => {
       const ws = wsRef.current;
-      if (!ws || ws.readyState !== WebSocket.OPEN || !serverReadyRef.current) return;
+      if (!ws || ws.readyState !== WebSocket.OPEN || !serverReadyRef.current)
+        return;
       if (shouldStopRef.current) return;
       if (ttsSpeakingRef.current) return;
       const input = event.inputBuffer.getChannelData(0);
       const downsampled = downsampleBuffer(
         input,
         inputSampleRate,
-        OUTPUT_SAMPLE_RATE
+        OUTPUT_SAMPLE_RATE,
       );
       ws.send(downsampled.buffer);
     };
@@ -581,7 +593,7 @@ const styles = {
     color: "#A5B68D",
     marginTop: "5px",
     marginBottom: "5px",
-    fontFamily: "NanumSquare",
+    fontFamily: "NanumBarunGothic",
     flexShrink: 0,
   },
   imageContainer: {
@@ -608,7 +620,7 @@ const styles = {
   },
   greeting: {
     fontSize: "18px", // 크기 축소
-    color: "#87BD94",
+    color: "#52C41A",
     margin: "1px 0",
     fontWeight: "600",
     lineHeight: "1.2",
@@ -633,7 +645,7 @@ const styles = {
     width: "100px",
     height: "100px",
     borderRadius: "50%",
-    backgroundColor: "#87BD94",
+    backgroundColor: "#52C41A",
     zIndex: 0,
   },
   rippleOuter: {
@@ -642,7 +654,7 @@ const styles = {
     width: "160px",
     height: "160px",
     borderRadius: "50%",
-    backgroundColor: "rgba(135, 189, 148, 0.1)",
+    backgroundColor: "rgba(82, 196, 26, 0.1)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -651,7 +663,7 @@ const styles = {
     width: "130px",
     height: "130px",
     borderRadius: "50%",
-    backgroundColor: "rgba(135, 189, 148, 0.2)",
+    backgroundColor: "rgba(82, 196, 26, 0.2)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -660,7 +672,7 @@ const styles = {
     width: "100px",
     height: "100px",
     borderRadius: "50%",
-    background: "radial-gradient(circle at center, #87BD94 0%, #A5B68D 100%)",
+    background: "radial-gradient(circle at center, #52C41A 0%, #73D13D 100%)",
     border: "2px solid rgba(255, 255, 255, 0.3)",
     display: "flex",
     alignItems: "center",

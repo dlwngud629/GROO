@@ -90,7 +90,7 @@ const AvatarPage = () => {
 
       {/* 마일리지 표시 */}
       <div className="flex justify-center mb-5 mt-8">
-        <div className="w-64 bg-[#E4EFE7] border-2 border-[#87BD94] rounded-full px-4 py-2 flex items-center justify-center">
+        <div className="w-64 bg-[#E4EFE7] border-2 border-[#52C41A] rounded-full px-4 py-2 flex items-center justify-center">
           <span className="text-lg font-bold text-[#5D8E6C]">
             마일리지: {user?.mileage || 0} M
           </span>
@@ -113,7 +113,7 @@ const AvatarPage = () => {
       <div className="flex justify-center mb-6">
         <button
           onClick={() => setShowConfirmModal(true)}
-          className="w-12 h-12 rounded-full bg-[#87BD94] flex items-center justify-center shadow-md"
+          className="w-12 h-12 rounded-full bg-[#52C41A] flex items-center justify-center shadow-md"
         >
           <span className="text-xl text-white">→</span>
         </button>
@@ -141,13 +141,13 @@ const AvatarPage = () => {
       {/* 확정 모달 */}
       {showConfirmModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-5">
-          <div className="bg-[#F5F9F6] rounded-[40px] p-8 w-full max-w-[350px] flex flex-col items-center border-4 border-[#87BD94]">
+          <div className="bg-[#F5F9F6] rounded-[40px] p-8 w-full max-w-[350px] flex flex-col items-center border-4 border-[#52C41A]">
             <h3 className="text-xl font-bold mb-6 text-[#5D8E6C]">
               수정하시겠습니까?
             </h3>
 
             {/* 아바타 미리보기 */}
-            <div className="w-48 h-48 bg-[#E4EFE7] rounded-[30px] flex items-center justify-center mb-8 border-2 border-[#87BD94]">
+            <div className="w-48 h-48 bg-[#E4EFE7] rounded-[30px] flex items-center justify-center mb-8 border-2 border-[#52C41A]">
               <img
                 src={treeBasic}
                 alt="Character"
@@ -158,7 +158,7 @@ const AvatarPage = () => {
             <div className="flex gap-4 w-full">
               <button
                 onClick={() => setShowConfirmModal(false)}
-                className="flex-1 w-14 h-14 rounded-full border-2 border-[#87BD94] bg-white flex items-center justify-center hover:bg-[#E4EFE7] transition-colors"
+                className="flex-1 w-14 h-14 rounded-full border-2 border-[#52C41A] bg-white flex items-center justify-center hover:bg-[#E4EFE7] transition-colors"
               >
                 <span className="text-2xl text-[#5D8E6C]">✕</span>
               </button>

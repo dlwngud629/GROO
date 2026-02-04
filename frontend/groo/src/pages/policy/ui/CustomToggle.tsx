@@ -14,7 +14,7 @@ const CustomToggle = ({
       onClick={onToggle}
       disabled={disabled}
       className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-300 ${
-        isOn ? "bg-[#A9B591]" : "bg-gray-300"
+        isOn ? "bg-[#52C41A]" : "bg-gray-300"
       } ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
     >
       <span

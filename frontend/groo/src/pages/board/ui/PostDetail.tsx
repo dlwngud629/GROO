@@ -184,7 +184,7 @@ const PostDetail = () => {
     );
 
   return (
-    <div className="bg-white h-screen flex flex-col font-['NanumSquareNeo',sans-serif] max-w-[450px] mx-auto">
+    <div className="bg-white h-screen flex flex-col font-['NanumBarunGothic',sans-serif] max-w-[450px] mx-auto">
       {/* 상단 헤더 */}
       <div className="flex justify-between py-[15px] px-5 items-center">
         <div className="cursor-pointer" onClick={() => navigate(-1)}>

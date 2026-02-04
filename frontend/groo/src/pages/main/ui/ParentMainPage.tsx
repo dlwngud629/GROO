@@ -248,7 +248,7 @@ const ParentMainPage = () => {
 
         <div className="relative cursor-pointer">
           <div
-            className="flex items-center justify-center gap-3 border-b-4 border-[#87BD94] pb-1.5 w-[200px]"
+            className="flex items-center justify-center gap-3 border-b-4 border-[#52C41A] pb-1.5 w-[200px]"
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
           >
             <span className="text-[34px] font-bold text-[#5C8563]">
@@ -349,7 +349,7 @@ const ParentMainPage = () => {
       {/* 데일리 리포트 버튼 */}
       <div className="flex justify-center flex-shrink-0 mt-auto pb-0">
         <button
-          className="bg-[#87BD94] text-white border-none rounded-[40px] py-[15px] px-[45px] text-2xl font-semibold flex items-center gap-5 cursor-pointer shadow-md"
+          className="bg-[#52C41A] text-white border-none rounded-[40px] py-[15px] px-[45px] text-2xl font-semibold flex items-center gap-5 cursor-pointer shadow-md"
           onClick={() => navigate("/reports")}
         >
           <span className="text-[32px]">

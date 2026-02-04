@@ -166,7 +166,7 @@ const ChildrenMainPage = () => {
         {/* 하단 버튼 영역 */}
         <div className="flex flex-col gap-[15px] w-4/5">
           <button
-            className="bg-[#87BD9490] text-white py-[15px] px-0 rounded-[20px] border-none text-lg font-bold cursor-pointer flex items-center justify-center gap-[10px] shadow-[0_4px_6px_rgba(0,0,0,0.1)]"
+            className="bg-[#52C41A90] text-white py-[15px] px-0 rounded-[20px] border-none text-lg font-bold cursor-pointer flex items-center justify-center gap-[10px] shadow-[0_4px_6px_rgba(0,0,0,0.1)]"
             onClick={() => navigate("/avatar")}
           >
             <img
@@ -177,7 +177,7 @@ const ChildrenMainPage = () => {
             쑥쑥이 꾸며주기
           </button>
           <button
-            className="bg-[#87BD9490] text-white py-[15px] px-0 rounded-[20px] border-none text-lg font-bold cursor-pointer flex items-center justify-center gap-[10px] shadow-[0_4px_6px_rgba(0,0,0,0.1)]"
+            className="bg-[#52C41A90] text-white py-[15px] px-0 rounded-[20px] border-none text-lg font-bold cursor-pointer flex items-center justify-center gap-[10px] shadow-[0_4px_6px_rgba(0,0,0,0.1)]"
             onClick={() => navigate("/chat/children")}
           >
             <img
