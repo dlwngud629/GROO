@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import BottomNav from "../../../widgets/BottomNav/ui/BottomNav";
 import PolicyCard from "./PolicyCard";
@@ -10,10 +10,19 @@ import type { Policy } from "../../../shared/api/policy";
 import { childApi } from "../../../shared/api/child";
 import type { ChildData } from "../../../shared/api/child";
 import { useAuthStore } from "../../../entities/user/model/store";
+import { usePolicyStore } from "../../../shared/store/policyStore";
+
+const ITEMS_PER_PAGE = 20;
 
 const PolicyPage = () => {
   const navigate = useNavigate();
   const { user } = useAuthStore();
+  const {
+    allPolicies: cachedPolicies,
+    isLoaded: isCacheLoaded,
+    setPolicies: setCachedPolicies,
+  } = usePolicyStore();
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const [allPolicies, setAllPolicies] = useState<Policy[]>([]);
   const [displayedPolicies, setDisplayedPolicies] = useState<Policy[]>([]);
@@ -49,7 +58,22 @@ const PolicyPage = () => {
   const fetchPolicies = useCallback(
     async (page: number = 0, customFilters?: FilterValues) => {
       try {
-        const activeFilters = customFilters || filters;
+        const activeFilters = customFilters || { region: "", category: "" };
+
+        // 캐시된 데이터가 있고 필터가 없으면 캐시 사용
+        if (
+          isCacheLoaded &&
+          cachedPolicies.length > 0 &&
+          !activeFilters.region &&
+          !activeFilters.category
+        ) {
+          setAllPolicies(cachedPolicies);
+          const itemsPerPage = 20;
+          setCurrentPage(0);
+          setTotalPages(Math.ceil(cachedPolicies.length / itemsPerPage));
+          return cachedPolicies;
+        }
+
         const params: {
           page: number;
           size: number;
@@ -57,8 +81,8 @@ const PolicyPage = () => {
           region?: string;
           category?: string;
         } = {
-          page,
-          size: 20,
+          page: 0,
+          size: 1000,
           sort: "latest",
         };
 
@@ -76,9 +100,15 @@ const PolicyPage = () => {
           );
         }
 
+        // 필터가 없으면 캐시에 저장
+        if (!activeFilters.region && !activeFilters.category) {
+          setCachedPolicies(filteredPolicies);
+        }
+
         setAllPolicies(filteredPolicies);
-        setCurrentPage(response.data.number);
-        setTotalPages(response.data.totalPages);
+        const itemsPerPage = 20;
+        setCurrentPage(0);
+        setTotalPages(Math.ceil(filteredPolicies.length / itemsPerPage));
 
         return filteredPolicies;
       } catch (err) {
@@ -86,7 +116,7 @@ const PolicyPage = () => {
         throw err;
       }
     },
-    [filters],
+    [isCacheLoaded, cachedPolicies, setCachedPolicies],
   );
 
   // 초기 데이터 로드
@@ -95,9 +125,21 @@ const PolicyPage = () => {
       try {
         setLoading(true);
 
-        // 실제 API 호출
-        const policies = await fetchPolicies(0);
-        setDisplayedPolicies(policies);
+        // 캐시된 데이터가 있으면 캐시 사용 (API 호출 없음)
+        if (isCacheLoaded && cachedPolicies.length > 0) {
+          setAllPolicies(cachedPolicies);
+          setTotalPages(Math.ceil(cachedPolicies.length / ITEMS_PER_PAGE));
+          setCurrentPage(0);
+          const startIdx = 0;
+          const endIdx = ITEMS_PER_PAGE;
+          setDisplayedPolicies(cachedPolicies.slice(startIdx, endIdx));
+        } else {
+          // 캐시가 없으면 API 호출
+          const policies = await fetchPolicies(0);
+          const startIdx = 0;
+          const endIdx = ITEMS_PER_PAGE;
+          setDisplayedPolicies(policies.slice(startIdx, endIdx));
+        }
 
         // 자녀 정보 가져오기
         try {
@@ -114,9 +156,12 @@ const PolicyPage = () => {
       }
     };
 
-    fetchInitialData();
+    // 맞춤 모드가 아닐 때만 초기 로드
+    if (!isCustomMode) {
+      fetchInitialData();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // 초기에 한 번만 실행
+  }, [isCacheLoaded]); // 캐시 로드 상태가 변경될 때 실행
 
   // 맞춤 정책 가져오기
   const fetchCustomPolicies = async () => {
@@ -152,28 +197,80 @@ const PolicyPage = () => {
     const newMode = !isCustomMode;
     setIsCustomMode(newMode);
 
-    if (newMode) {
-      await fetchCustomPolicies();
-    } else {
-      const policies = await fetchPolicies(0);
-      setDisplayedPolicies(policies);
+    try {
+      setLoading(true);
+      if (newMode) {
+        // 맞춤 모드 ON: 맞춤 정책 가져오기
+        const response = await policyApi.getRecommendedPolicies(user.memberId);
+        setAllPolicies(response.data.content);
+        setDisplayedPolicies(response.data.content);
+        setCurrentPage(0);
+        setTotalPages(Math.ceil(response.data.content.length / ITEMS_PER_PAGE));
+      } else {
+        // 맞춤 모드 OFF: 캐시된 일반 정책 사용
+        if (isCacheLoaded && cachedPolicies.length > 0) {
+          setAllPolicies(cachedPolicies);
+          setTotalPages(Math.ceil(cachedPolicies.length / ITEMS_PER_PAGE));
+          setCurrentPage(0);
+          const startIdx = 0;
+          const endIdx = ITEMS_PER_PAGE;
+          setDisplayedPolicies(cachedPolicies.slice(startIdx, endIdx));
+        } else {
+          const policies = await fetchPolicies(0);
+          const startIdx = 0;
+          const endIdx = ITEMS_PER_PAGE;
+          setDisplayedPolicies(policies.slice(startIdx, endIdx));
+        }
+      }
+
+      // 스크롤 맨 위로
+      if (scrollContainerRef.current) {
+        scrollContainerRef.current.scrollTop = 0;
+      }
+    } catch (err) {
+      console.error("정책 조회 실패:", err);
+      setError("정책을 불러오는데 실패했습니다.");
+    } finally {
+      setLoading(false);
     }
   };
 
   // 필터 변경
   const handleFilterChange = async (newFilters: FilterValues) => {
+    // 맞춤 모드일 때는 필터 변경 무시
+    if (isCustomMode) {
+      return;
+    }
+
     setFilters(newFilters);
     setCurrentPage(0);
     const policies = await fetchPolicies(0, newFilters);
-    setDisplayedPolicies(policies);
+    const startIdx = 0;
+    const endIdx = ITEMS_PER_PAGE;
+    setDisplayedPolicies(policies.slice(startIdx, endIdx));
+
+    // 스크롤 맨 위로
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = 0;
+    }
   };
 
-  // 페이지 변경
-  const handlePageChange = async (page: number) => {
-    const policies = await fetchPolicies(page);
-    setDisplayedPolicies(policies);
-    // 스크롤을 상단으로 이동
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  // 페이지 변경 (프론트엔드 페이지네이션)
+  const handlePageChange = (page: number) => {
+    // 맞춤 모드일 때는 페이지 변경 무시
+    if (isCustomMode) {
+      return;
+    }
+
+    setCurrentPage(page);
+    const startIdx = page * ITEMS_PER_PAGE;
+    const endIdx = startIdx + ITEMS_PER_PAGE;
+    setDisplayedPolicies(allPolicies.slice(startIdx, endIdx));
+
+    // 스크롤 맨 위로
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = 0;
+    }
   };
 
   // 정책 카드 클릭
@@ -200,7 +297,7 @@ const PolicyPage = () => {
 
   if (loading && allPolicies.length === 0) {
     return (
-      <div className="bg-[#F5F5F5] h-screen font-['NanumSquareNeo',sans-serif] flex items-center justify-center max-w-[450px] mx-auto">
+      <div className="bg-[#F5F5F5] h-screen font-['NanumBarunGothic',sans-serif] flex items-center justify-center max-w-[450px] mx-auto">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#50483D] mx-auto"></div>
           <p className="mt-4 text-gray-600">정책 정보를 불러오는 중...</p>
@@ -210,7 +307,7 @@ const PolicyPage = () => {
   }
 
   return (
-    <div className="bg-[#F5F5F5] h-screen font-['NanumSquareNeo',sans-serif] flex flex-col overflow-hidden w-full max-w-[450px] mx-auto fixed inset-0">
+    <div className="bg-[#F5F5F5] h-screen font-['NanumBarunGothic',sans-serif] flex flex-col overflow-hidden w-full max-w-[450px] mx-auto fixed inset-0">
       {/* 상단 고정 영역 */}
       <div className="bg-[#F5F5F5] flex-shrink-0">
         {/* 상단 헤더 */}
@@ -262,11 +359,14 @@ const PolicyPage = () => {
           )}
         </div>
 
-        <div className="h-px bg-[#50483D] mx-5"></div>
+        <div className="h-px bg-[#52C41A] mx-5"></div>
       </div>
 
       {/* 정책 카드 목록만 스크롤 가능 */}
-      <div className="flex-1 overflow-y-auto min-h-0 pb-[100px] px-5 pt-[10px]">
+      <div
+        ref={scrollContainerRef}
+        className="flex-1 overflow-y-auto min-h-0 pb-[100px] px-5 pt-[10px]"
+      >
         {/* 정책 목록 */}
         {displayedPolicies.length === 0 ? (
           <div className="text-center py-12">
@@ -297,7 +397,7 @@ const PolicyPage = () => {
                 <button
                   onClick={() => handlePageChange(currentPage - 1)}
                   disabled={currentPage === 0}
-                  className="px-3 py-1 rounded-md text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[#87BD94] transition-colors"
+                  className="px-3 py-1 rounded-md text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[#52C41A] transition-colors"
                 >
                   ←
                 </button>
@@ -309,7 +409,7 @@ const PolicyPage = () => {
                     onClick={() => handlePageChange(pageNum)}
                     className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
                       currentPage === pageNum
-                        ? "bg-[#87BD94] text-white"
+                        ? "bg-[#52C41A80] text-white"
                         : "hover:bg-gray-100 text-gray-700"
                     }`}
                   >

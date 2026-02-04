@@ -210,7 +210,7 @@ const ParentMainPage = () => {
             })
           }
         >
-          <span className="text-sm font-bold text-[#A5B68D] mr-2">
+          <span className="text-sm font-bold text-[#6B9672] mr-2">
             {user?.mileage != null ? user.mileage : 0} M
           </span>
           <div className="w-[35px] h-[35px] rounded-full bg-[#E8F3E8] flex items-center justify-center text-xl">
@@ -241,20 +241,23 @@ const ParentMainPage = () => {
 
       {/* 아이 선택 및 날짜 영역 */}
       <div className="flex items-center justify-center gap-5 py-2.5 mb-5 relative flex-shrink-0">
-        <div className="bg-[#E8F3E8] rounded-[22px_22px_6px_22px] w-[72px] h-[72px] flex flex-col items-center justify-center flex-shrink-0 shadow-sm">
+        <div className="bg-[#52C41A20] rounded-[22px_22px_6px_22px] w-[72px] h-[72px] flex flex-col items-center justify-center flex-shrink-0 shadow-sm">
           <div className="text-xs font-bold text-[#6B9672]">{currentMonth}</div>
           <div className="text-2xl font-bold text-[#5C8563]">{currentDay}</div>
         </div>
 
         <div className="relative cursor-pointer">
           <div
-            className="flex items-center justify-center gap-3 border-b-4 border-[#87BD94] pb-1.5 w-[200px]"
+            className="flex items-center gap-3"
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
           >
-            <span className="text-[34px] font-bold text-[#5C8563]">
-              {selectedChild ? selectedChild.nickname : "아이 선택"}
-            </span>
-            <span className="text-sm text-[#5C8563]">
+            <div className="flex flex-col items-center">
+              <span className="text-[34px] font-bold text-[#6B9672]">
+                {selectedChild ? selectedChild.nickname : "아이 선택"}
+              </span>
+              <div className="h-1 bg-[#52C41A80] rounded-full mt-1.5 w-[240px]"></div>
+            </div>
+            <button className="text-sm text-[#5C8563]">
               <svg
                 width="16"
                 height="16"
@@ -267,7 +270,7 @@ const ParentMainPage = () => {
               >
                 <path d={isDropdownOpen ? "M18 15l-6-6-6 6" : "M6 9l6 6 6-6"} />
               </svg>
-            </span>
+            </button>
           </div>
 
           {isDropdownOpen && (
@@ -326,7 +329,7 @@ const ParentMainPage = () => {
           ) : (
             <label
               htmlFor="child-photo-upload"
-              className="flex flex-col items-center justify-center gap-1.5 w-full h-full text-[#6B9672] border-2 border-dashed border-[#C4DCC7] rounded-full bg-[#F8FBF8] cursor-pointer text-base font-semibold"
+              className="flex flex-col items-center justify-center gap-1.5 w-full h-full text-[#6B9672] border-2 border-dashed border-[#C4DCC7] rounded-full bg-[#52C41A5] cursor-pointer text-base font-semibold"
             >
               <span className="text-[28px]">📷</span>
               사진 추가
@@ -337,7 +340,7 @@ const ParentMainPage = () => {
 
       {/* 나이 정보 */}
       <div className="flex justify-end -mt-6 mb-7 pr-5 flex-shrink-0">
-        <div className="bg-[#E8F3E8] rounded-[4px_20px_20px_20px] py-2.5 px-5 flex items-baseline gap-1 shadow-sm">
+        <div className="bg-[#52C41A20] rounded-[4px_20px_20px_20px] py-2.5 px-5 flex items-baseline gap-1 shadow-sm">
           <span className="text-base text-[#6B9672]">만</span>
           <span className="text-2xl font-bold text-[#5C8563]">
             {selectedChild ? calculateAge(selectedChild.birthDate) : "-"}
@@ -347,9 +350,9 @@ const ParentMainPage = () => {
       </div>
 
       {/* 데일리 리포트 버튼 */}
-      <div className="flex justify-center flex-shrink-0 mt-auto pb-0">
+      <div className="flex justify-center flex-shrink-0 mt-auto pb-3">
         <button
-          className="bg-[#87BD94] text-white border-none rounded-[40px] py-[15px] px-[45px] text-2xl font-semibold flex items-center gap-5 cursor-pointer shadow-md"
+          className="bg-[#52C41A80] text-[#ffffff] border-none rounded-[40px] py-[15px] px-[45px] text-2xl font-semibold flex items-center gap-5 cursor-pointer shadow-md"
           onClick={() => navigate("/reports")}
         >
           <span className="text-[32px]">
@@ -358,7 +361,7 @@ const ParentMainPage = () => {
               height="28"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="#FFFFFF"
+              stroke="white"
               strokeWidth="2.5"
               strokeLinecap="round"
               strokeLinejoin="round"

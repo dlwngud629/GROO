@@ -322,7 +322,7 @@ const styles = {
     minHeight: "100vh",
     display: "flex",
     flexDirection: "column" as const,
-    fontFamily: "'NanumSquareNeo', sans-serif",
+    fontFamily: "'NanumBarunGothic', sans-serif",
     maxWidth: "450px",
     margin: "0 auto",
     position: "relative" as const,

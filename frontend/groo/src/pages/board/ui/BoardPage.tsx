@@ -208,9 +208,9 @@ const BoardPage = () => {
   };
 
   return (
-    <div className="bg-white h-screen font-['NanumSquareNeo',sans-serif] relative flex flex-col overflow-hidden w-full max-w-[450px] mx-auto">
+    <div className="bg-white h-screen font-['NanumBarunGothic',sans-serif] flex flex-col overflow-hidden w-full max-w-[450px] mx-auto fixed inset-0">
       {/* 상단 고정 영역 */}
-      <div className="bg-white z-10 flex-shrink-0 sticky top-0">
+      <div className="bg-white z-10 flex-shrink-0">
         {/* 상단 헤더 */}
         <div className="flex items-center justify-between mt-5 mb-10 h-[50px] px-5 relative">
           <div className="w-[35px]"></div>{" "}
@@ -221,7 +221,7 @@ const BoardPage = () => {
             className="h-[35px] object-contain block absolute left-1/2 -translate-x-1/2"
           />
           <div
-            className="w-[35px] h-[35px] rounded-full bg-[#87BD94] flex items-center justify-center cursor-pointer"
+            className="w-[35px] h-[35px] rounded-full bg-[#52C41A] flex items-center justify-center cursor-pointer"
             onClick={openSearchModal}
           >
             <svg
@@ -245,7 +245,7 @@ const BoardPage = () => {
           {boards.map((board) => (
             <div
               key={board.boardId}
-              className={`py-2 px-4 rounded-[20px] text-sm whitespace-nowrap cursor-pointer transition-all duration-200 flex-shrink-0 min-w-fit ${currentBoardId === board.boardId ? "bg-[#87BD94] text-white" : "bg-[#F5F5F5] text-[#666666]"}`}
+              className={`py-2 px-4 rounded-[20px] text-sm whitespace-nowrap cursor-pointer transition-all duration-200 flex-shrink-0 min-w-fit ${currentBoardId === board.boardId ? "bg-[#52C41A] text-white" : "bg-[#F5F5F5] text-[#666666]"}`}
               onClick={() => setCurrentBoardId(board.boardId)}
             >
               {board.boardName}
@@ -255,7 +255,7 @@ const BoardPage = () => {
       </div>
 
       {/* 스크롤 가능한 게시글 리스트 영역 */}
-      <div className="flex-1 overflow-y-auto pb-[100px]">
+      <div className="flex-1 overflow-y-auto pb-[100px] min-h-0">
         <div className="py-[10px] px-5">
           {posts.map((post, index) => (
             <div
@@ -304,7 +304,7 @@ const BoardPage = () => {
 
       {/* 글쓰기 플로팅 버튼 */}
       <div
-        className="fixed bottom-[100px] right-5 w-14 h-14 rounded-[28px] bg-[#87BD94] flex items-center justify-center shadow-[0_4px_12px_rgba(0,0,0,0.2)] cursor-pointer z-[100]"
+        className="fixed bottom-[100px] right-5 w-14 h-14 rounded-[28px] bg-[#52C41A] flex items-center justify-center shadow-[0_4px_12px_rgba(0,0,0,0.2)] cursor-pointer z-[100]"
         onClick={() => navigate("/boards/create")}
       >
         <svg
@@ -350,11 +350,11 @@ const BoardPage = () => {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyPress={(e) => e.key === "Enter" && handleSearch()}
                 placeholder="제목 또는 내용을 검색하세요"
-                className="flex-1 min-w-0 px-4 py-2 border border-gray-300 rounded-lg outline-none focus:border-[#87BD94]"
+                className="flex-1 min-w-0 px-4 py-2 border border-gray-300 rounded-lg outline-none focus:border-[#52C41A]"
               />
               <button
                 onClick={handleSearch}
-                className="flex-shrink-0 px-6 py-2 bg-[#87BD94] text-white rounded-lg font-medium whitespace-nowrap"
+                className="flex-shrink-0 px-6 py-2 bg-[#52C41A] text-white rounded-lg font-medium whitespace-nowrap"
               >
                 검색
               </button>

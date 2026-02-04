@@ -42,6 +42,7 @@ api.interceptors.request.use(
       "/auth/email/verify",
       "/members/check-email",
       "/members/signup",
+      "/members/kakao",
     ];
 
     // 현재 요청 URL이 public 엔드포인트인지 확인

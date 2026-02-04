@@ -64,6 +64,10 @@ const SignupPage_4 = () => {
         nickname,
         profileImage,
         region: selectedRegion,
+        // 카카오 관련 정보 유지
+        providerId: location.state?.providerId,
+        isKakao: location.state?.isKakao,
+        kakaoAccessToken: location.state?.kakaoAccessToken,
       },
     });
   };

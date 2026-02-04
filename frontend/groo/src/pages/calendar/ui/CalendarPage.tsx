@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import BottomNav from "../../../widgets/BottomNav/ui/BottomNav";
 import { eventApi, type Event } from "../../../shared/api/event";
 import { useAuthStore } from "../../../entities/user/model/store";
 
@@ -122,8 +121,8 @@ const CalendarPage = () => {
         <div
           key={day}
           className={`aspect-square flex flex-col items-center justify-center text-sm text-[#333] cursor-pointer rounded-lg transition-colors relative gap-0.5 ${
-            isToday ? "bg-[#FF6B6B70] text-white font-bold" : ""
-          } ${isSelected ? "bg-[#87BD9450] text-white font-bold" : ""}`}
+            isToday ? "bg-[#8a888840] text-white font-bold" : ""
+          } ${isSelected ? "bg-[#52C41A50] text-white font-bold" : ""}`}
           onClick={() => setSelectedDate(new Date(year, month, day))}
         >
           <span>{day}</span>
@@ -318,7 +317,7 @@ const CalendarPage = () => {
         <div className="mb-4 flex items-center justify-between">
           <button
             onClick={handlePreviousMonth}
-            className="w-8 h-8 flex items-center justify-center bg-[#E8E8E8] rounded-lg border-none cursor-pointer hover:bg-[#D0D0D0]"
+            className="w-8 h-8 flex items-center justify-center bg-transparent rounded-lg border-none cursor-pointer hover:bg-[#D0D0D0]"
           >
             <ChevronLeft size={20} color="#333" />
           </button>
@@ -327,7 +326,7 @@ const CalendarPage = () => {
           </h3>
           <button
             onClick={handleNextMonth}
-            className="w-8 h-8 flex items-center justify-center bg-[#E8E8E8] rounded-lg border-none cursor-pointer hover:bg-[#D0D0D0]"
+            className="w-8 h-8 flex items-center justify-center bg-transparent rounded-lg border-none cursor-pointer hover:bg-[#D0D0D0]"
           >
             <ChevronRight size={20} color="#333" />
           </button>
@@ -358,7 +357,7 @@ const CalendarPage = () => {
           {filteredSchedules.length > 0 ? (
             filteredSchedules.map((schedule, index) => (
               <div key={schedule.id} className="relative pl-10 mb-4">
-                <div className="absolute left-3 top-2 w-3 h-3 rounded-full bg-[#87BD94] z-[2]"></div>
+                <div className="absolute left-3 top-2 w-3 h-3 rounded-full bg-[#52C41A] z-[2]"></div>
                 {index < filteredSchedules.length - 1 && (
                   <div className="absolute left-[17px] top-5 w-0.5 h-[calc(100%+16px)] bg-[#E0E0E0] z-[1]"></div>
                 )}
@@ -414,13 +413,13 @@ const CalendarPage = () => {
             <div className="flex gap-3">
               <button
                 onClick={() => setShowAddModal(false)}
-                className="flex-1 py-3 bg-white border-2 border-[#87BD94] rounded-xl text-base font-bold text-[#666] cursor-pointer"
+                className="flex-1 py-3 bg-white border-2 border-[#52C41A] rounded-xl text-base font-bold text-[#666] cursor-pointer"
               >
                 취소
               </button>
               <button
                 onClick={handleSaveAdd}
-                className="flex-1 py-3 bg-[#87BD94] rounded-xl text-base font-bold text-white cursor-pointer"
+                className="flex-1 py-3 bg-[#52C41A] rounded-xl text-base font-bold text-white cursor-pointer"
               >
                 저장
               </button>
@@ -468,8 +467,6 @@ const CalendarPage = () => {
           </div>
         </div>
       )}
-
-      <BottomNav />
     </div>
   );
 };

@@ -137,7 +137,7 @@ const styles = {
   },
   label: {
     fontWeight: "600",
-    fontFamily: "'NanumSquareNeo', sans-serif",
+    fontFamily: "'NanumBarunGothic', sans-serif",
   },
 };
 

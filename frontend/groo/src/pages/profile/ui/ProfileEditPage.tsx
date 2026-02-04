@@ -1,9 +1,29 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ChevronDown } from "lucide-react";
 import { useAuthStore } from "../../../entities/user/model/store";
 import { memberApi } from "../../../shared/api/member";
 import { childApi, type ChildData } from "../../../shared/api/child";
+
+const REGIONS = [
+  "서울특별시",
+  "부산광역시",
+  "대구광역시",
+  "인천광역시",
+  "광주광역시",
+  "대전광역시",
+  "울산광역시",
+  "세종특별자치시",
+  "경기도",
+  "강원특별자치도",
+  "충청북도",
+  "충청남도",
+  "전북특별자치도",
+  "전라남도",
+  "경상북도",
+  "경상남도",
+  "제주특별자치도",
+];
 
 const ProfileEditPage = () => {
   const navigate = useNavigate();
@@ -13,6 +33,7 @@ const ProfileEditPage = () => {
   const selectedChildIdFromParent = location.state?.selectedChildId;
   const [showNicknameModal, setShowNicknameModal] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [showAddressModal, setShowAddressModal] = useState(false);
   const [nickname, setNickname] = useState("");
   const [password, setPassword] = useState("");
   const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
@@ -24,6 +45,24 @@ const ProfileEditPage = () => {
   const [newPassword, setNewPassword] = useState("");
   const [resetToken, setResetToken] = useState("");
   const [passwordStep, setPasswordStep] = useState<1 | 2 | 3>(1); // 1: 인증코드 발송, 2: 인증코드 입력, 3: 새 비밀번호 입력
+
+  // 주소 변경 관련
+  const [region, setRegion] = useState("");
+  const [city, setCity] = useState("");
+  const [isRegionDropdownOpen, setIsRegionDropdownOpen] = useState(false);
+
+  // 모달이 열릴 때 배경 스크롤 방지
+  useEffect(() => {
+    if (showNicknameModal || showPasswordModal || showAddressModal) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "unset";
+    }
+
+    return () => {
+      document.body.style.overflow = "unset";
+    };
+  }, [showNicknameModal, showPasswordModal, showAddressModal]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -39,6 +78,8 @@ const ProfileEditPage = () => {
           setNickname(memberRes.data.nickname);
           setProfileImageUrl(memberRes.data.profileImageUrl);
           setEmail(memberRes.data.email || "");
+          setRegion(memberRes.data.region || "");
+          setCity(memberRes.data.city || "");
           setUser(memberRes.data); // user store에도 업데이트
         }
 
@@ -64,12 +105,38 @@ const ProfileEditPage = () => {
     try {
       const response = await memberApi.updateMe({ nickname });
       if (response.code === "SUCCESS") {
-        alert("닉네임이 수정되었습니다.");
         setShowNicknameModal(false);
       }
     } catch (error) {
       console.error("Failed to update nickname:", error);
       alert("닉네임 수정에 실패했습니다.");
+    }
+  };
+
+  // 주소 수정
+  const handleAddressUpdate = async () => {
+    if (!region.trim()) {
+      alert("지역을 선택해주세요.");
+      return;
+    }
+
+    try {
+      const response = await memberApi.updateMe({
+        region,
+        city: region, // region과 동일한 값 사용
+      });
+      if (response.code === "SUCCESS") {
+        setShowAddressModal(false);
+        setIsRegionDropdownOpen(false);
+        // 사용자 정보 재조회하여 저장
+        const memberRes = await memberApi.getMe();
+        if (memberRes.code === "SUCCESS") {
+          setUser(memberRes.data);
+        }
+      }
+    } catch (error) {
+      console.error("Failed to update address:", error);
+      alert("주소 수정에 실패했습니다.");
     }
   };
 
@@ -83,7 +150,6 @@ const ProfileEditPage = () => {
     try {
       const response = await memberApi.requestPasswordReset(email);
       if (response.code === "SUCCESS") {
-        alert("인증코드가 이메일로 발송되었습니다.");
         setPasswordStep(2);
       }
     } catch (error) {
@@ -106,7 +172,6 @@ const ProfileEditPage = () => {
       );
       if (response.code === "SUCCESS") {
         setResetToken(response.data.resetToken);
-        alert("인증이 완료되었습니다.");
         setPasswordStep(3);
       }
     } catch (error: any) {
@@ -136,7 +201,6 @@ const ProfileEditPage = () => {
       // API 명세에 따라 updateMe 대신 별도 엔드포인트가 필요할 수 있음
       const response = await memberApi.updateMe({ password: newPassword });
       if (response.code === "SUCCESS") {
-        alert("비밀번호가 변경되었습니다.");
         setShowPasswordModal(false);
         setPasswordStep(1);
         setVerificationCode("");
@@ -233,14 +297,13 @@ const ProfileEditPage = () => {
     <div className="min-h-screen bg-[#F5F5F5] font-nanum max-w-[450px] mx-auto">
       {/* 닉네임 수정 모달 */}
       {showNicknameModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-5">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-5 overflow-hidden">
           <div className="bg-white rounded-2xl p-6 w-full max-w-[350px]">
             <h3 className="text-lg font-bold mb-4">닉네임을 입력해주세요.</h3>
             <input
               type="text"
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
-              placeholder="서xx"
               className="w-full p-3 border border-gray-300 rounded-lg mb-4"
             />
             <div className="flex gap-2">
@@ -271,7 +334,7 @@ const ProfileEditPage = () => {
 
       {/* 비밀번호 수정 모달 */}
       {showPasswordModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-5">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-5 overflow-hidden">
           <div className="bg-white rounded-2xl p-6 w-full max-w-[350px]">
             {passwordStep === 1 && (
               <>
@@ -368,6 +431,89 @@ const ProfileEditPage = () => {
         </div>
       )}
 
+      {/* 주소 수정 모달 */}
+      {showAddressModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-5 overflow-hidden">
+          <div className="bg-white rounded-2xl p-6 w-full max-w-[400px]">
+            <h3 className="text-lg font-bold mb-6">주소를 선택해주세요.</h3>
+
+            {/* 드롭다운 */}
+            <div className="relative mb-6">
+              <button
+                onClick={() => setIsRegionDropdownOpen(!isRegionDropdownOpen)}
+                className="w-full h-14 px-4 border border-gray-300 rounded-xl flex items-center justify-between text-left transition-all focus:border-[#A5B68D] outline-none"
+              >
+                <span
+                  className={`text-base font-medium ${
+                    region ? "text-gray-800" : "text-gray-400"
+                  }`}
+                >
+                  {region || "시/도 선택"}
+                </span>
+                <ChevronDown
+                  size={20}
+                  className={`text-gray-400 transition-transform ${
+                    isRegionDropdownOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {/* 드롭다운 메뉴 */}
+              {isRegionDropdownOpen && (
+                <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-gray-200 rounded-xl shadow-lg max-h-64 overflow-y-auto z-10">
+                  {REGIONS.map((regionOption) => (
+                    <button
+                      key={regionOption}
+                      onClick={() => {
+                        setRegion(regionOption);
+                        setIsRegionDropdownOpen(false);
+                      }}
+                      className={`w-full px-4 py-3 text-left text-base hover:bg-gray-50 transition-colors ${
+                        region === regionOption
+                          ? "bg-[#A5B68D]/10 text-[#A5B68D] font-medium"
+                          : "text-gray-700"
+                      }`}
+                    >
+                      {regionOption}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  setShowAddressModal(false);
+                  setIsRegionDropdownOpen(false);
+                  // 원래 값으로 복원
+                  memberApi.getMe().then((res) => {
+                    if (res.code === "SUCCESS") {
+                      setRegion(res.data.region || "");
+                      setCity(res.data.city || "");
+                    }
+                  });
+                }}
+                className="flex-1 py-3 text-[#A5B68D] font-medium border border-gray-300 rounded-lg"
+              >
+                취소
+              </button>
+              <button
+                onClick={handleAddressUpdate}
+                disabled={!region}
+                className={`flex-1 py-3 rounded-lg font-medium ${
+                  !region
+                    ? "bg-gray-200 text-gray-400"
+                    : "bg-[#A5B68D] text-white"
+                }`}
+              >
+                확인
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 헤더 */}
       <div className="bg-white p-5 flex items-center">
         <button onClick={() => navigate(-1)} className="mr-4">
@@ -439,6 +585,22 @@ const ProfileEditPage = () => {
               onClick={() => setShowPasswordModal(true)}
             >
               <span className="text-sm">비밀번호 수정</span>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#999"
+                strokeWidth="2"
+              >
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </div>
+            <div
+              className="flex items-center justify-between py-3 cursor-pointer"
+              onClick={() => setShowAddressModal(true)}
+            >
+              <span className="text-sm">주소 수정</span>
               <svg
                 width="20"
                 height="20"
