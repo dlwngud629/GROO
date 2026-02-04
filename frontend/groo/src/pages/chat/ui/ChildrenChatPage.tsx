@@ -23,6 +23,10 @@ type WhisperMessage = {
 const OUTPUT_SAMPLE_RATE = 16000;
 const LLM_TEMPERATURE = 0.5;
 const LLM_MAX_TOKENS = 120;
+const SENTENCE_MIN_CHARS = 6;
+const SENTENCE_MAX_CHARS = 80;
+const DEDUPE_WINDOW_MS = 7000;
+const DEDUPE_CACHE_LIMIT = 60;
 
 const ENV_HTTP_BASE = import.meta.env.VITE_AI_BASE_URL as string | undefined;
 const ENV_WS_BASE = import.meta.env.VITE_AI_WS_URL as string | undefined;
@@ -45,6 +49,20 @@ const buildWsUrl = () => {
 };
 
 const normalizeText = (text: string) => text.trim().replace(/[\s\.,!?~]/g, "");
+
+const splitByBoundary = (buffer: string) => {
+  const sentences: string[] = [];
+  let lastIndex = 0;
+  for (let i = 0; i < buffer.length; i += 1) {
+    const ch = buffer[i];
+    if (ch === "\n" || ch === "." || ch === "!" || ch === "?" || ch === "…" || ch === "。") {
+      const chunk = buffer.slice(lastIndex, i + 1);
+      if (chunk.trim()) sentences.push(chunk);
+      lastIndex = i + 1;
+    }
+  }
+  return { sentences, remainder: buffer.slice(lastIndex) };
+};
 
 const downsampleBuffer = (
   buffer: Float32Array,
@@ -90,6 +108,8 @@ const ChildrenChatPage = () => {
   const ttsSpeakingRef = useRef(false);
   const llmQueueRef = useRef<string[]>([]);
   const llmBusyRef = useRef(false);
+  const llmQueuedRef = useRef<Set<string>>(new Set());
+  const recentTextRef = useRef<Map<string, number>>(new Map());
   const seenSegmentsRef = useRef<Set<string>>(new Set());
   const lastFinalTextRef = useRef("");
   const playbackContextRef = useRef<AudioContext | null>(null);
@@ -132,6 +152,24 @@ const ChildrenChatPage = () => {
     lastFinalTextRef.current = "";
     ttsQueueRef.current = [];
     llmQueueRef.current = [];
+    llmQueuedRef.current.clear();
+    recentTextRef.current.clear();
+  }, []);
+
+  const isRecentDuplicate = useCallback((text: string) => {
+    const now = Date.now();
+    const recent = recentTextRef.current;
+    const prev = recent.get(text);
+    if (prev && now - prev < DEDUPE_WINDOW_MS) return true;
+    recent.set(text, now);
+    if (recent.size > DEDUPE_CACHE_LIMIT) {
+      const entries = Array.from(recent.entries()).sort((a, b) => a[1] - b[1]);
+      const overflow = entries.length - DEDUPE_CACHE_LIMIT;
+      for (let i = 0; i < overflow; i += 1) {
+        recent.delete(entries[i][0]);
+      }
+    }
+    return false;
   }, []);
 
   const playTts = useCallback(async (text: string) => {
@@ -206,33 +244,122 @@ const ChildrenChatPage = () => {
       while (llmQueueRef.current.length) {
         if (shouldStopRef.current) {
           llmQueueRef.current = [];
+          llmQueuedRef.current.clear();
           break;
         }
         const text = llmQueueRef.current.shift();
         if (!text) continue;
+        llmQueuedRef.current.delete(normalizeText(text));
         try {
-          const resp = await fetch(buildHttpUrl("/ai/chat"), {
+          const controller = new AbortController();
+          const streamResp = await fetch(buildHttpUrl("/ai/chat/stream"), {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               messages: [{ role: "user", content: text }],
               temperature: LLM_TEMPERATURE,
               max_tokens: LLM_MAX_TOKENS,
+              stream: true,
             }),
+            signal: controller.signal,
           });
-          const data = (await resp.json()) as {
-            choices?: Array<{ message?: { content?: string } }>;
-          };
-          const reply =
-            data?.choices && data.choices[0]?.message?.content
-              ? data.choices[0].message.content
-              : "";
+
+          if (!streamResp.ok || !streamResp.body) {
+            throw new Error(`stream failed: ${streamResp.status}`);
+          }
+
+          const reader = streamResp.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = "";
+          let reply = "";
+          let ttsBuffer = "";
+
+          while (true) {
+            if (shouldStopRef.current) {
+              controller.abort();
+              break;
+            }
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split("\n");
+            buffer = lines.pop() ?? "";
+            for (const rawLine of lines) {
+              const line = rawLine.trim();
+              if (!line.startsWith("data:")) continue;
+              const data = line.slice(5).trim();
+              if (!data) continue;
+              if (data === "[DONE]") {
+                buffer = "";
+                break;
+              }
+              let payload: {
+                choices?: Array<{ delta?: { content?: string } }>;
+              };
+              try {
+                payload = JSON.parse(data);
+              } catch (err) {
+                continue;
+              }
+              const delta = payload?.choices?.[0]?.delta?.content ?? "";
+              if (!delta) continue;
+              reply += delta;
+              ttsBuffer += delta;
+              const { sentences, remainder } = splitByBoundary(ttsBuffer);
+              ttsBuffer = remainder;
+              for (const sentence of sentences) {
+                const trimmed = sentence.trim();
+                if (trimmed.length < SENTENCE_MIN_CHARS) continue;
+                void playTts(trimmed);
+              }
+              if (ttsBuffer.length >= SENTENCE_MAX_CHARS) {
+                const cut = ttsBuffer.lastIndexOf(" ");
+                const chunk =
+                  cut > SENTENCE_MIN_CHARS
+                    ? ttsBuffer.slice(0, cut)
+                    : ttsBuffer;
+                ttsBuffer = cut > SENTENCE_MIN_CHARS ? ttsBuffer.slice(cut + 1) : "";
+                const trimmed = chunk.trim();
+                if (trimmed.length >= SENTENCE_MIN_CHARS) {
+                  void playTts(trimmed);
+                }
+              }
+            }
+          }
+
+          const tail = ttsBuffer.trim();
+          if (tail.length >= SENTENCE_MIN_CHARS) {
+            void playTts(tail);
+          }
           if (reply) {
             console.info("[LLM reply]", reply);
-            await playTts(reply);
           }
         } catch (err) {
           console.error("[LLM error]", err);
+          try {
+            const resp = await fetch(buildHttpUrl("/ai/chat"), {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                messages: [{ role: "user", content: text }],
+                temperature: LLM_TEMPERATURE,
+                max_tokens: LLM_MAX_TOKENS,
+              }),
+            });
+            const data = (await resp.json()) as {
+              choices?: Array<{ message?: { content?: string } }>;
+            };
+            const reply =
+              data?.choices && data.choices[0]?.message?.content
+                ? data.choices[0].message.content
+                : "";
+            if (reply) {
+              console.info("[LLM reply]", reply);
+              void playTts(reply);
+            }
+          } catch (fallbackErr) {
+            console.error("[LLM fallback error]", fallbackErr);
+          }
         }
       }
     } finally {
@@ -245,11 +372,14 @@ const ChildrenChatPage = () => {
       const cleaned = normalizeText(text);
       if (!cleaned) return;
       if (cleaned === lastFinalTextRef.current) return;
+      if (llmQueuedRef.current.has(cleaned)) return;
+      if (isRecentDuplicate(cleaned)) return;
       lastFinalTextRef.current = cleaned;
+      llmQueuedRef.current.add(cleaned);
       llmQueueRef.current.push(text);
       void processLlmQueue();
     },
-    [processLlmQueue],
+    [isRecentDuplicate, processLlmQueue]
   );
 
   const buildOptions = useCallback(() => {
@@ -261,7 +391,7 @@ const ChildrenChatPage = () => {
       uid,
       language: "ko",
       task: "transcribe",
-      model: "small",
+      model: "tiny",
       use_vad: true,
       send_last_n_segments: 1,
       no_speech_thresh: 0.9,
