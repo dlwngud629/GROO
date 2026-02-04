@@ -29,6 +29,8 @@ export default defineConfig({
     }),
   ],
   server: {
+    host: true,
+    allowedHosts: true,
     port: 5173,
     proxy: {
       "/api": {
@@ -36,6 +38,16 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
         rewrite: (path) => path,
+      },
+      "/ai": {
+        target: "http://localhost:8081",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/ai/, ""),
+      },
+      "/ws": {
+        target: "http://localhost:8081",
+        changeOrigin: true,
+        ws: true,
       },
     },
   },

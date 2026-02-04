@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Mic } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -7,10 +7,92 @@ import tree1 from "../assets/tree_1.png";
 import tree2 from "../assets/tree_2.png";
 import tree3 from "../assets/tree_3.png";
 
+type WhisperSegment = {
+  start?: number;
+  end?: number;
+  text?: string;
+  completed?: boolean;
+};
+
+type WhisperMessage = {
+  status?: string;
+  message?: string;
+  segments?: WhisperSegment[];
+};
+
+const OUTPUT_SAMPLE_RATE = 16000;
+const LLM_TEMPERATURE = 0.5;
+const LLM_MAX_TOKENS = 120;
+
+const ENV_HTTP_BASE = import.meta.env.VITE_AI_BASE_URL as string | undefined;
+const ENV_WS_BASE = import.meta.env.VITE_AI_WS_URL as string | undefined;
+const HTTP_BASE = ENV_HTTP_BASE ? ENV_HTTP_BASE.replace(/\/$/, "") : "";
+const WS_BASE = ENV_WS_BASE ? ENV_WS_BASE.replace(/\/$/, "") : "";
+
+const buildHttpUrl = (path: string) => (HTTP_BASE ? `${HTTP_BASE}${path}` : path);
+
+const buildWsUrl = () => {
+  if (WS_BASE) {
+    return WS_BASE.endsWith("/ws") ? WS_BASE : `${WS_BASE}/ws`;
+  }
+  if (HTTP_BASE) {
+    const wsBase = HTTP_BASE.replace(/^http/, "ws");
+    return wsBase.endsWith("/ws") ? wsBase : `${wsBase}/ws`;
+  }
+  const origin = window.location.origin.replace(/^http/, "ws");
+  return `${origin}/ws`;
+};
+
+const normalizeText = (text: string) => text.trim().replace(/[\s\.,!?~]/g, "");
+
+const downsampleBuffer = (
+  buffer: Float32Array,
+  inputSampleRate: number,
+  outputSampleRate: number
+) => {
+  if (outputSampleRate === inputSampleRate) return buffer;
+  const sampleRateRatio = inputSampleRate / outputSampleRate;
+  const newLength = Math.round(buffer.length / sampleRateRatio);
+  const result = new Float32Array(newLength);
+  let offsetResult = 0;
+  let offsetBuffer = 0;
+  while (offsetResult < result.length) {
+    const nextOffsetBuffer = Math.round((offsetResult + 1) * sampleRateRatio);
+    let sum = 0;
+    let count = 0;
+    for (let i = offsetBuffer; i < nextOffsetBuffer && i < buffer.length; i += 1) {
+      sum += buffer[i];
+      count += 1;
+    }
+    result[offsetResult] = count ? sum / count : 0;
+    offsetResult += 1;
+    offsetBuffer = nextOffsetBuffer;
+  }
+  return result;
+};
+
 const ChildrenChatPage = () => {
   const navigate = useNavigate();
   const [isRecording, setIsRecording] = useState(false);
   const [currentTree, setCurrentTree] = useState(treeBasic);
+  const isRecordingRef = useRef(false);
+  const wsRef = useRef<WebSocket | null>(null);
+  const serverReadyRef = useRef(false);
+  const isStartingRef = useRef(false);
+  const shouldStopRef = useRef(false);
+  const ttsQueueRef = useRef<string[]>([]);
+  const ttsBusyRef = useRef(false);
+  const ttsSpeakingRef = useRef(false);
+  const llmQueueRef = useRef<string[]>([]);
+  const llmBusyRef = useRef(false);
+  const seenSegmentsRef = useRef<Set<string>>(new Set());
+  const lastFinalTextRef = useRef("");
+  const playbackContextRef = useRef<AudioContext | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const processorRef = useRef<ScriptProcessorNode | null>(null);
+  const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
+  const zeroGainRef = useRef<GainNode | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
 
   // 캐릭터 이미지 순환 로직
   useEffect(() => {
@@ -36,8 +118,339 @@ const ChildrenChatPage = () => {
     };
   }, [isRecording]);
 
+  useEffect(() => {
+    isRecordingRef.current = isRecording;
+  }, [isRecording]);
+
+  const resetSession = useCallback(() => {
+    seenSegmentsRef.current.clear();
+    lastFinalTextRef.current = "";
+    ttsQueueRef.current = [];
+    llmQueueRef.current = [];
+  }, []);
+
+  const playTts = useCallback(async (text: string) => {
+    if (!text || shouldStopRef.current) return;
+    ttsQueueRef.current.push(text);
+    if (ttsBusyRef.current) return;
+    ttsBusyRef.current = true;
+    ttsSpeakingRef.current = true;
+    try {
+      while (ttsQueueRef.current.length) {
+        if (shouldStopRef.current) {
+          ttsQueueRef.current = [];
+          break;
+        }
+        const nextText = ttsQueueRef.current.shift();
+        if (!nextText) continue;
+        try {
+          const resp = await fetch(buildHttpUrl("/ai/tts"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: nextText }),
+          });
+          const contentType = resp.headers.get("content-type") || "";
+          if (!resp.ok || contentType.includes("application/json")) {
+            const errText = await resp.text();
+            console.error("[TTS error]", errText);
+            continue;
+          }
+          const audioData = await resp.arrayBuffer();
+          if (!playbackContextRef.current || playbackContextRef.current.state === "closed") {
+            const AudioContextCtor =
+              window.AudioContext ||
+              (window as typeof window & { webkitAudioContext?: typeof AudioContext })
+                .webkitAudioContext;
+            if (!AudioContextCtor) {
+              console.error("AudioContext not supported");
+              return;
+            }
+            playbackContextRef.current = new AudioContextCtor();
+          }
+          await playbackContextRef.current.resume();
+          const audioBuffer = await playbackContextRef.current.decodeAudioData(
+            audioData.slice(0)
+          );
+          const sourceNode = playbackContextRef.current.createBufferSource();
+          sourceNode.buffer = audioBuffer;
+          sourceNode.connect(playbackContextRef.current.destination);
+          await new Promise<void>((resolve) => {
+            sourceNode.onended = () => resolve();
+            sourceNode.start();
+          });
+        } catch (err) {
+          console.error("[TTS error]", err);
+        }
+      }
+    } finally {
+      ttsBusyRef.current = false;
+      ttsSpeakingRef.current = false;
+    }
+  }, []);
+
+  const processLlmQueue = useCallback(async () => {
+    if (llmBusyRef.current || llmQueueRef.current.length === 0) return;
+    llmBusyRef.current = true;
+    try {
+      while (llmQueueRef.current.length) {
+        if (shouldStopRef.current) {
+          llmQueueRef.current = [];
+          break;
+        }
+        const text = llmQueueRef.current.shift();
+        if (!text) continue;
+        try {
+          const resp = await fetch(buildHttpUrl("/ai/chat"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              messages: [{ role: "user", content: text }],
+              temperature: LLM_TEMPERATURE,
+              max_tokens: LLM_MAX_TOKENS,
+            }),
+          });
+          const data = (await resp.json()) as {
+            choices?: Array<{ message?: { content?: string } }>;
+          };
+          const reply =
+            data?.choices && data.choices[0]?.message?.content
+              ? data.choices[0].message.content
+              : "";
+          if (reply) {
+            console.info("[LLM reply]", reply);
+            await playTts(reply);
+          }
+        } catch (err) {
+          console.error("[LLM error]", err);
+        }
+      }
+    } finally {
+      llmBusyRef.current = false;
+    }
+  }, [playTts]);
+
+  const enqueueLlm = useCallback(
+    (text: string) => {
+      const cleaned = normalizeText(text);
+      if (!cleaned) return;
+      if (cleaned === lastFinalTextRef.current) return;
+      lastFinalTextRef.current = cleaned;
+      llmQueueRef.current.push(text);
+      void processLlmQueue();
+    },
+    [processLlmQueue]
+  );
+
+  const buildOptions = useCallback(() => {
+    const uid =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    return {
+      uid,
+      language: "ko",
+      task: "transcribe",
+      model: "small",
+      use_vad: true,
+      send_last_n_segments: 1,
+      no_speech_thresh: 0.9,
+      clip_audio: false,
+      same_output_threshold: 7,
+      enable_translation: false,
+      target_language: "fr",
+    };
+  }, []);
+
+  const handleMessage = useCallback(
+    (event: MessageEvent) => {
+      let payload: unknown = event.data;
+      try {
+        if (typeof payload === "string") {
+          payload = JSON.parse(payload);
+        } else if (payload instanceof ArrayBuffer) {
+          payload = JSON.parse(new TextDecoder().decode(payload));
+        } else {
+          return;
+        }
+      } catch (err) {
+        return;
+      }
+
+      const data = payload as WhisperMessage;
+      if (data.message === "SERVER_READY") {
+        serverReadyRef.current = true;
+      }
+
+      if (Array.isArray(data.segments)) {
+        for (const segment of data.segments) {
+          if (!segment?.text) continue;
+          if (segment.completed) {
+            const key = `${segment.start}-${segment.end}-${segment.text}-${segment.completed}`;
+            if (!seenSegmentsRef.current.has(key)) {
+              seenSegmentsRef.current.add(key);
+              console.info("[STT]", segment.text);
+              enqueueLlm(segment.text);
+            }
+          }
+        }
+      }
+    },
+    [enqueueLlm]
+  );
+
+  const startMicStream = useCallback(async () => {
+    const audioConstraints: MediaTrackConstraints = {
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true,
+    };
+    const mediaStream = await navigator.mediaDevices.getUserMedia({
+      audio: audioConstraints,
+    });
+    mediaStreamRef.current = mediaStream;
+
+    const AudioContextCtor =
+      window.AudioContext ||
+      (window as typeof window & { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioContextCtor) {
+      throw new Error("AudioContext not supported");
+    }
+    const audioContext = new AudioContextCtor();
+    audioContextRef.current = audioContext;
+    const source = audioContext.createMediaStreamSource(mediaStream);
+    sourceRef.current = source;
+    const processor = audioContext.createScriptProcessor(4096, 1, 1);
+    processorRef.current = processor;
+    source.connect(processor);
+    const zeroGain = audioContext.createGain();
+    zeroGain.gain.value = 0;
+    zeroGainRef.current = zeroGain;
+    processor.connect(zeroGain);
+    zeroGain.connect(audioContext.destination);
+
+    const inputSampleRate = audioContext.sampleRate;
+    processor.onaudioprocess = (event: AudioProcessingEvent) => {
+      const ws = wsRef.current;
+      if (!ws || ws.readyState !== WebSocket.OPEN || !serverReadyRef.current) return;
+      if (shouldStopRef.current) return;
+      if (ttsSpeakingRef.current) return;
+      const input = event.inputBuffer.getChannelData(0);
+      const downsampled = downsampleBuffer(
+        input,
+        inputSampleRate,
+        OUTPUT_SAMPLE_RATE
+      );
+      ws.send(downsampled.buffer);
+    };
+  }, []);
+
+  const stopMicStream = useCallback(() => {
+    if (processorRef.current) {
+      processorRef.current.disconnect();
+      processorRef.current.onaudioprocess = null;
+      processorRef.current = null;
+    }
+    if (zeroGainRef.current) {
+      zeroGainRef.current.disconnect();
+      zeroGainRef.current = null;
+    }
+    if (sourceRef.current) {
+      sourceRef.current.disconnect();
+      sourceRef.current = null;
+    }
+    if (audioContextRef.current) {
+      audioContextRef.current.close();
+      audioContextRef.current = null;
+    }
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach((track) => track.stop());
+      mediaStreamRef.current = null;
+    }
+  }, []);
+
+  const stopPipeline = useCallback(() => {
+    shouldStopRef.current = true;
+    serverReadyRef.current = false;
+    stopMicStream();
+    const ws = wsRef.current;
+    if (ws) {
+      if (ws.readyState === WebSocket.OPEN) {
+        const endMsg = new TextEncoder().encode("END_OF_AUDIO");
+        ws.send(endMsg);
+      }
+      if (
+        ws.readyState === WebSocket.OPEN ||
+        ws.readyState === WebSocket.CONNECTING
+      ) {
+        ws.close();
+      }
+    }
+    wsRef.current = null;
+    isStartingRef.current = false;
+  }, [stopMicStream]);
+
+  const startPipeline = useCallback(async () => {
+    if (isStartingRef.current || wsRef.current) return;
+    shouldStopRef.current = false;
+    isStartingRef.current = true;
+    serverReadyRef.current = false;
+    resetSession();
+
+    const wsUrl = buildWsUrl();
+    const ws = new WebSocket(wsUrl);
+    wsRef.current = ws;
+    ws.binaryType = "arraybuffer";
+
+    ws.onopen = async () => {
+      isStartingRef.current = false;
+      try {
+        ws.send(JSON.stringify(buildOptions()));
+        await startMicStream();
+      } catch (err) {
+        console.error("[STT start error]", err);
+        stopPipeline();
+        if (isRecordingRef.current) {
+          setIsRecording(false);
+        }
+      }
+    };
+
+    ws.onmessage = handleMessage;
+    ws.onerror = (event) => {
+      console.error("[WS error]", event);
+      isStartingRef.current = false;
+      stopPipeline();
+      if (isRecordingRef.current) {
+        setIsRecording(false);
+      }
+    };
+    ws.onclose = () => {
+      serverReadyRef.current = false;
+      isStartingRef.current = false;
+      if (isRecordingRef.current) {
+        setIsRecording(false);
+      }
+    };
+  }, [buildOptions, handleMessage, resetSession, startMicStream, stopPipeline]);
+
+  useEffect(() => {
+    return () => {
+      stopPipeline();
+    };
+  }, [stopPipeline]);
+
   const toggleRecording = () => {
-    setIsRecording(!isRecording);
+    if (isRecordingRef.current) {
+      stopPipeline();
+      setIsRecording(false);
+      return;
+    }
+    setIsRecording(true);
+    startPipeline().catch((err) => {
+      console.error("[Start error]", err);
+      setIsRecording(false);
+    });
   };
 
   return (
