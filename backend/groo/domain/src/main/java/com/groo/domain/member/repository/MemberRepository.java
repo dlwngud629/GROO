@@ -26,4 +26,6 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 
     // 부모 계정으로 자녀 목록 조회
     List<Member> findByParentMember(Member parentMember);
+
+    List<Member> findByParentMemberMemberIdIn(List<Long> parentMemberIds);
 }
