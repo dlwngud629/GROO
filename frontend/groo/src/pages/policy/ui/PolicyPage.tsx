@@ -47,8 +47,9 @@ const PolicyPage = () => {
 
   // 정책 데이터 가져오기
   const fetchPolicies = useCallback(
-    async (page: number = 0) => {
+    async (page: number = 0, customFilters?: FilterValues) => {
       try {
+        const activeFilters = customFilters || filters;
         const params: {
           page: number;
           size: number;
@@ -61,17 +62,25 @@ const PolicyPage = () => {
           sort: "latest",
         };
 
-        // 필터 적용
-        if (filters.region) params.region = filters.region;
-        if (filters.category) params.category = filters.category;
+        // 지역 필터만 백엔드에 전달 (카테고리는 프론트엔드에서 필터링)
+        if (activeFilters.region) params.region = activeFilters.region;
 
         const response = await policyApi.getPolicies(params);
 
-        setAllPolicies(response.data.content);
+        let filteredPolicies = response.data.content;
+
+        // 카테고리 필터링: 선택한 카테고리가 정책의 카테고리에 포함되어 있는지 확인
+        if (activeFilters.category) {
+          filteredPolicies = filteredPolicies.filter((policy) =>
+            policy.category.includes(activeFilters.category),
+          );
+        }
+
+        setAllPolicies(filteredPolicies);
         setCurrentPage(response.data.number);
         setTotalPages(response.data.totalPages);
 
-        return response.data.content;
+        return filteredPolicies;
       } catch (err) {
         console.error("정책 조회 실패:", err);
         throw err;
@@ -106,7 +115,8 @@ const PolicyPage = () => {
     };
 
     fetchInitialData();
-  }, [fetchPolicies]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // 초기에 한 번만 실행
 
   // 맞춤 정책 가져오기
   const fetchCustomPolicies = async () => {
@@ -119,6 +129,7 @@ const PolicyPage = () => {
       setLoading(true);
       const response = await policyApi.getRecommendedPolicies(user.memberId);
       setAllPolicies(response.data.content);
+      setDisplayedPolicies(response.data.content);
     } catch (err) {
       console.error("맞춤 정책 조회 실패:", err);
       setError("맞춤 정책을 불러오는데 실패했습니다.");
@@ -127,24 +138,8 @@ const PolicyPage = () => {
     }
   };
 
-  // 필터 및 맞춤 모드에 따른 정책 필터링
-  useEffect(() => {
-    let filtered = [...allPolicies];
-
-    // 맞춤 모드가 아닐 때는 카테고리 필터만 클라이언트 사이드에서 적용
-    // (지역 필터는 이미 API 호출 시 적용됨)
-    if (!isCustomMode && filters.category) {
-      filtered = filtered.filter((policy) => {
-        const categories = policy.category.split(",").map((c) => c.trim());
-        return categories.includes(filters.category);
-      });
-    }
-
-    setDisplayedPolicies(filtered);
-  }, [allPolicies, isCustomMode, filters]);
-
   // 맞춤 토글 변경
-  const handleToggleCustomMode = () => {
+  const handleToggleCustomMode = async () => {
     if (!user) {
       alert("로그인이 필요합니다.");
       return;
@@ -158,22 +153,25 @@ const PolicyPage = () => {
     setIsCustomMode(newMode);
 
     if (newMode) {
-      fetchCustomPolicies();
+      await fetchCustomPolicies();
     } else {
-      fetchPolicies();
+      const policies = await fetchPolicies(0);
+      setDisplayedPolicies(policies);
     }
   };
 
   // 필터 변경
-  const handleFilterChange = (newFilters: FilterValues) => {
+  const handleFilterChange = async (newFilters: FilterValues) => {
     setFilters(newFilters);
     setCurrentPage(0);
-    fetchPolicies(0);
+    const policies = await fetchPolicies(0, newFilters);
+    setDisplayedPolicies(policies);
   };
 
   // 페이지 변경
-  const handlePageChange = (page: number) => {
-    fetchPolicies(page);
+  const handlePageChange = async (page: number) => {
+    const policies = await fetchPolicies(page);
+    setDisplayedPolicies(policies);
     // 스크롤을 상단으로 이동
     window.scrollTo({ top: 0, behavior: "smooth" });
   };

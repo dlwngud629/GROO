@@ -221,7 +221,7 @@ const BoardPage = () => {
             className="h-[35px] object-contain block absolute left-1/2 -translate-x-1/2"
           />
           <div
-            className="w-[35px] h-[35px] rounded-full bg-[#50483D] flex items-center justify-center cursor-pointer"
+            className="w-[35px] h-[35px] rounded-full bg-[#A5B68D] flex items-center justify-center cursor-pointer"
             onClick={openSearchModal}
           >
             <svg
@@ -245,7 +245,7 @@ const BoardPage = () => {
           {boards.map((board) => (
             <div
               key={board.boardId}
-              className={`py-2 px-4 rounded-[20px] text-sm whitespace-nowrap cursor-pointer transition-all duration-200 ${currentBoardId === board.boardId ? "bg-[#50483D] text-white" : "bg-[#F5F5F5] text-[#666666]"}`}
+              className={`py-2 px-4 rounded-[20px] text-sm whitespace-nowrap cursor-pointer transition-all duration-200 ${currentBoardId === board.boardId ? "bg-[#A5B68D] text-white" : "bg-[#F5F5F5] text-[#666666]"}`}
               onClick={() => setCurrentBoardId(board.boardId)}
             >
               {board.boardName}
@@ -281,8 +281,8 @@ const BoardPage = () => {
                   width="24"
                   height="24"
                   viewBox="0 0 24 24"
-                  fill={post.liked ? "#50483D" : "none"}
-                  stroke="#50483D"
+                  fill={post.liked ? "#A5B68D" : "none"}
+                  stroke="#A5B68D"
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -304,7 +304,7 @@ const BoardPage = () => {
 
       {/* 글쓰기 플로팅 버튼 */}
       <div
-        className="fixed bottom-[100px] right-5 w-14 h-14 rounded-[28px] bg-[#50483D] flex items-center justify-center shadow-[0_4px_12px_rgba(0,0,0,0.2)] cursor-pointer z-[100]"
+        className="fixed bottom-[100px] right-5 w-14 h-14 rounded-[28px] bg-[#A5B68D] flex items-center justify-center shadow-[0_4px_12px_rgba(0,0,0,0.2)] cursor-pointer z-[100]"
         onClick={() => navigate("/boards/create")}
       >
         <svg

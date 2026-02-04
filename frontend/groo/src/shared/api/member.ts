@@ -75,7 +75,7 @@ export const memberApi = {
   /** [프로필 이미지 업로드] POST /api/v1/files/upload */
   uploadProfileImage: async (
     file: File,
-  ): Promise<ApiResponse<{ profileImageUrl: string }>> => {
+  ): Promise<ApiResponse<{ url: string }>> => {
     const formData = new FormData();
     formData.append("file", file);
     const response = await api.post("/files/upload", formData, {

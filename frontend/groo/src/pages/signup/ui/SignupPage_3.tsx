@@ -60,8 +60,8 @@ const SignupPage_3 = () => {
       const response = await memberApi.uploadProfileImage(file);
       if (response.code === "SUCCESS") {
         // 서버에서 받은 URL을 저장
-        setProfileImage(response.data.profileImageUrl);
-        console.log("Profile image uploaded:", response.data.profileImageUrl);
+        setProfileImage(response.data.url);
+        console.log("Profile image uploaded:", response.data.url);
       }
     } catch (error) {
       console.error("프로필 이미지 업로드 실패:", error);
