@@ -1,5 +1,7 @@
 package com.groo.api.domain.member.service;
 
+import com.groo.api.domain.auth.service.EmailVerificationService;
+import com.groo.api.domain.auth.enums.EmailVerificationPurpose;
 import com.groo.api.domain.member.dto.MemberCreateRequest;
 import com.groo.domain.member.entity.Member;
 import com.groo.domain.member.entity.MemberIdentity;
@@ -31,12 +33,16 @@ class MemberApiServiceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    @Mock
+    private EmailVerificationService emailVerificationService;
+
     @Test
     @DisplayName("회원가입 성공 - 비밀번호 암호화 및 도메인 서비스 호출 확인")
     void register_Success() throws Exception {
         // given
         MemberCreateRequest request = new MemberCreateRequest();
-        setFieldValue(request, "email", "test@groo.com");
+        String email = "test@groo.com";
+        setFieldValue(request, "email", email);
         setFieldValue(request, "password", "password123!");
         setFieldValue(request, "nickname", "테스트유저");
         setFieldValue(request, "birthDate", LocalDate.of(1990, 1, 1));
@@ -52,6 +58,7 @@ class MemberApiServiceTest {
 
         // then
         assertThat(memberId).isEqualTo(1L);
+        verify(emailVerificationService).checkVerifiedAndConsume(email, EmailVerificationPurpose.SIGNUP);
         verify(passwordEncoder, times(1)).encode("password123!");
         verify(memberService, times(1)).join(any(Member.class), any(MemberIdentity.class));
     }

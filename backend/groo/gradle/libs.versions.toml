@@ -19,7 +19,10 @@ jakartaAnnotation = "2.1.1"
 jjwt = "0.13.0"
 
 # Swagger
-springdoc = "2.3.0"
+springdoc = "2.8.4"
+
+# AWS
+springCloudAws = "3.1.0"
 
 [libraries]
 # Spring Boot
@@ -31,6 +34,7 @@ spring-boot-starter-oauth2-client = { group = "org.springframework.boot", name =
 spring-boot-starter-batch = { group = "org.springframework.boot", name = "spring-boot-starter-batch" }
 spring-boot-starter-test = { group = "org.springframework.boot", name = "spring-boot-starter-test" }
 spring-boot-starter-validation = { group = "org.springframework.boot", name = "spring-boot-starter-validation" }
+spring-boot-starter-mail = { group = "org.springframework.boot", name = "spring-boot-starter-mail" }
 spring-boot-starter-webflux = { group = "org.springframework.boot", name = "spring-boot-starter-webflux" }
 
 # JWT
@@ -42,6 +46,7 @@ jjwt-jackson = { group = "io.jsonwebtoken", name = "jjwt-jackson", version.ref =
 spring-boot-starter-data-redis = { group = "org.springframework.boot", name = "spring-boot-starter-data-redis" }
 
 # Database
+h2 = { group = "com.h2database", name = "h2" }
 oracle-database = { group = "com.oracle.database.jdbc", name = "ojdbc11", version.ref = "oracle" }
 oracle-pki = { group = "com.oracle.database.security", name = "oraclepki", version.ref = "oraclePki" }
 osdt-core = { group = "com.oracle.database.security", name = "osdt_core", version.ref = "oracleOsdt" }
@@ -60,6 +65,9 @@ querydsl-apt = { group = "com.querydsl", name = "querydsl-apt", version.ref = "q
 
 # Jackson XML (Open API XML 응답 파싱용)
 jackson-dataformat-xml = { group = "com.fasterxml.jackson.dataformat", name = "jackson-dataformat-xml" }
+
+# AWS S3
+spring-cloud-aws-starter-s3 = { group = "io.awspring.cloud", name = "spring-cloud-aws-starter-s3", version.ref = "springCloudAws" }
 
 # Swagger
 springdoc-openapi = { group = "org.springdoc", name = "springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }

@@ -35,25 +35,53 @@ public class PolicySyncService {
      *
      * @return 동기화 결과 (총 건수, 신규 건수)
      */
-    @Transactional
+    /**
+     * [동기화 실행] Open API에서 정책 데이터를 수집하여 DB에 Upsert
+     *
+     * @return 동기화 결과 (총 건수, 신규 건수)
+     */
+    // @Transactional (제거: 개별 트랜잭션으로 처리하여 DB 적재 과정을 실시간으로 확인 가능하게 함)
     public SyncResult syncPolicies() {
         log.info("[정책 동기화] 시작");
         long startTime = System.currentTimeMillis();
 
+        return executeSync(policyApiClient.fetchAllPolicies(), startTime);
+    }
+
+    /**
+     * [샘플 동기화] 테스트용으로 소량(1페이지) 데이터만 수정
+     */
+    public SyncResult syncSamplePolicies() {
+        log.info("[정책 샘플 동기화] 시작 (1페이지)");
+        long startTime = System.currentTimeMillis();
+
+        return executeSync(policyApiClient.fetchSamplePolicies(), startTime);
+    }
+
+    /**
+     * [특정 페이지 동기화] 지정된 페이지만 수집
+     */
+    public SyncResult syncSpecificPagePolicies(int pageNo) {
+        log.info("[정책 페이지 동기화] 시작 (페이지: {})", pageNo);
+        long startTime = System.currentTimeMillis();
+
+        return executeSync(policyApiClient.fetchPolicies(pageNo), startTime);
+    }
+
+    private SyncResult executeSync(List<Policy> policies, long startTime) {
         int totalCount = 0;
         int newCount = 0;
         int updateCount = 0;
         int errorCount = 0;
 
         try {
-            // [Step 1] Open API에서 모든 정책 데이터 수집
-            List<Policy> policies = policyApiClient.fetchAllPolicies();
-            log.info("[정책 동기화] API에서 {}건 수집 완료", policies.size());
+            log.info("[정책 동기화] API에서 {}건 수집 완료. DB 저장을 시작합니다...", policies.size());
 
             // [Step 2] 각 정책을 DB에 Upsert
             for (Policy policy : policies) {
                 try {
-                    // external_id로 기존 데이터 확인
+                    // [Check] 기존 데이터 존재 여부 확인 (Upsert 판단)
+                    // external_id 기준 조회 (인덱스 활용 필수)
                     boolean isNew = policyService.findByExternalId(policy.getExternalId()).isEmpty();
 
                     // Upsert 수행 (Domain 서비스의 upsertFromApi 사용)
@@ -65,6 +93,11 @@ public class PolicySyncService {
                         updateCount++;
                     }
                     totalCount++;
+
+                    // [진행상황 로깅] 100건마다 로그 출력
+                    if (totalCount % 100 == 0) {
+                        log.info("[정책 동기화] DB 저장 진행 중... ({}/{} 완료)", totalCount, policies.size());
+                    }
 
                 } catch (Exception e) {
                     errorCount++;

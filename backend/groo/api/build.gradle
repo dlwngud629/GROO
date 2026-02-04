@@ -8,15 +8,21 @@ dependencies {
     implementation libs.spring.boot.starter.webflux  // Open API 호출용 WebClient
     implementation libs.spring.boot.starter.security
     implementation libs.spring.boot.starter.oauth2.client
+    implementation libs.spring.boot.starter.mail
 
     implementation libs.jjwt.api
     runtimeOnly libs.jjwt.impl
     runtimeOnly libs.jjwt.jackson
 
     testImplementation 'org.springframework.security:spring-security-test'
+    testRuntimeOnly libs.h2
+
 
     // Open API XML 응답 파싱용
     implementation libs.jackson.dataformat.xml
+
+    // AWS S3
+    implementation libs.spring.cloud.aws.starter.s3
 
     // Swagger (SpringDoc)
     implementation libs.springdoc.openapi
@@ -28,4 +34,22 @@ test {
         events "passed", "skipped", "failed"
         showStandardStreams = true
     }
+}
+/*
+ =========================================================
+ CI/CD 전용 태스크 (중요)
+ ---------------------------------------------------------
+ - bootJar로 생성된 실제 실행 JAR를
+ - 항상 이 모듈 디렉토리에 app.jar 라는 고정 이름으로 복사
+ - Jenkins/Docker가 패턴 없이 안정적으로 사용하도록 하기 위함
+ =========================================================
+*/
+tasks.register("copyBootJar", Copy) {
+    dependsOn tasks.named("bootJar")
+    // bootJar가 만들어낸 실제 JAR 파일
+    from(tasks.named("bootJar").get().archiveFile)
+    // backend/groo/api/ 디렉토리로 복사
+    into(project.projectDir)
+    // 항상 app.jar 라는 이름으로 고정
+    rename { "app.jar" }
 }

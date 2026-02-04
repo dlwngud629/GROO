@@ -23,7 +23,11 @@ public enum ErrorCode {
     MEMBER_EMAIL_DUPLICATE(409, "이미 사용 중인 이메일입니다."),
     MEMBER_NICKNAME_DUPLICATE(409, "이미 사용 중인 닉네임입니다."),
     MEMBER_PASSWORD_MISMATCH(400, "비밀번호가 일치하지 않습니다."),
+    SOCIAL_MEMBER_PASSWORD_FORBIDDEN(400, "소셜 로그인 회원은 비밀번호를 변경할 수 없습니다."),
     PARENT_PIN_INVALID(400, "부모 핀번호 검증에 실패했습니다."),
+    EMAIL_CODE_INVALID(400, "인증 코드가 올바르지 않습니다."),
+    EMAIL_CODE_EXPIRED(400, "인증 코드가 만료되었습니다."),
+    EMAIL_NOT_VERIFIED(400, "이메일 인증이 완료되지 않았습니다."),
 
     // JWT 토큰 관련
     TOKEN_EXPIRED(401, "토큰이 만료되었습니다. 다시 로그인해주세요."),
@@ -51,7 +55,11 @@ public enum ErrorCode {
     // 6. 파일 (FILE)
     FILE_SIZE_EXCEEDED(400, "파일 용량이 10MB를 초과했습니다."),
     FILE_UPLOAD_FAIL(500, "파일 업로드에 실패했습니다."),
-    INVALID_FILE_TYPE(400, "지원하지 않는 파일 형식입니다.");
+    INVALID_FILE_TYPE(400, "지원하지 않는 파일 형식입니다."),
+
+    // 7. 아이 관리 (CHILD)
+    CHILD_NOT_FOUND(404, "존재하지 않는 아이입니다."),
+    CHILD_ACCESS_DENIED(403, "해당 아이에 대한 접근 권한이 없습니다.");
 
     private final int status; // HttpStatus 객체 대신 int 사용 (common 모듈의 순수성 유지)
     private final String message;

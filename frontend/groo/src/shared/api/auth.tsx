@@ -34,8 +34,11 @@ export const authApi = {
     return response.data;
   },
 
-  /** * [인증 정보 조회] GET /api/v1/auth/me
-   *
+  /**
+   * [현재 로그인한 사용자 정보 조회] GET /api/v1/auth/me
+   * 설명: 토큰이 유효한지 확인하고, 최소한의 사용자 정보를 받아오는 용도.
+   * App 초기화 단계에서 사용 권장.
+   * 참고: 마이페이지 등 상세 정보는 GET /api/v1/members/me 사용
    */
   getCurrentUser: async (): Promise<ApiResponse<any>> => {
     const response = await api.get("/auth/me");
@@ -53,6 +56,18 @@ export const authApi = {
     code: string,
   ): Promise<ApiResponse<null>> => {
     const response = await api.post("/auth/email/verify", { email, code });
+    return response.data;
+  },
+
+  /** [로그아웃] POST /api/v1/auth/logout */
+  logout: async (): Promise<ApiResponse<null>> => {
+    const response = await api.post("/auth/logout");
+    return response.data;
+  },
+
+  /** [토큰 재발급] POST /api/v1/auth/refresh */
+  refreshToken: async (): Promise<ApiResponse<TokenData>> => {
+    const response = await api.post("/auth/refresh");
     return response.data;
   },
 };

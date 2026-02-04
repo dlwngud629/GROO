@@ -33,39 +33,22 @@ const SignupPage_2 = () => {
     }
 
     setIsLoading(true);
-    try {
-      // --- [TEST MODE] 백엔드 연결 없이 테스트하기 위해 API 호출 주석 처리 ---
-      console.log("[TEST] API 호출 생략: 인증 코드 검증 성공 처리");
-      setStatusMessage(null);
 
-      const TEST_MODE = import.meta.env.VITE_TEST_MODE === "true";
-      if (TEST_MODE) {
-        // 테스트 모드: 1초 뒤 성공 처리
-        setTimeout(() => {
-          setVerified(true);
-          setStatusMessage("인증코드가 일치합니다");
-          alert("인증이 완료되었습니다. (테스트)");
-          navigate("/signup/3", { state: { email } });
-          setIsLoading(false);
-        }, 1000);
-        return;
-      }
-      /*
+    try {
       const res = await authApi.verifyEmailCode(email, authCode);
 
-      if (res.code === "SUCCESS") {
+      if (res?.code === "SUCCESS") {
         setVerified(true);
         setStatusMessage("인증코드가 일치합니다");
-        alert("인증이 완료되었습니다.");
         // 다음 단계(SignupPage_3)로 이동하며 이메일 정보 전달
         navigate("/signup/3", { state: { email } });
       } else {
-        const msg = res.message || "인증번호가 일치하지 않거나 만료되었습니다.";
+        const msg =
+          res?.message || "인증번호가 일치하지 않거나 만료되었습니다.";
         setVerified(false);
         setStatusMessage(msg);
         alert(msg);
       }
-      */
     } catch (error: any) {
       const errorMsg =
         error.response?.data?.message ||
@@ -73,6 +56,7 @@ const SignupPage_2 = () => {
       setVerified(false);
       setStatusMessage(errorMsg);
       alert(errorMsg);
+    } finally {
       setIsLoading(false);
     }
   };
@@ -82,7 +66,7 @@ const SignupPage_2 = () => {
       {/* 헤더: 뒤로가기 및 단계 표시 */}
       <header className="flex justify-between items-center mb-10">
         <button
-          onClick={() => navigate(-1)}
+          onClick={() => navigate("/signup/1")}
           className="w-10 h-10 flex items-center justify-center bg-groo-green-1/20 rounded-full text-groo-green-1"
         >
           <ChevronLeft size={24} />
