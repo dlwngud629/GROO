@@ -21,6 +21,9 @@ dependencies {
     // Open API XML 응답 파싱용
     implementation libs.jackson.dataformat.xml
 
+    // AWS S3
+    implementation libs.spring.cloud.aws.starter.s3
+
     // Swagger (SpringDoc)
     implementation libs.springdoc.openapi
 }

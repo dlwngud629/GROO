@@ -6,6 +6,7 @@ import com.groo.api.domain.policy.dto.PolicyDetailResponse;
 import com.groo.api.domain.policy.dto.PolicyListResponse;
 import com.groo.api.domain.policy.dto.PolicySearchRequest;
 import com.groo.api.domain.policy.service.PolicyApiService;
+import com.groo.api.domain.policy.service.PolicyRecommendationService;
 import com.groo.api.domain.policy.service.PolicyScrapService;
 import com.groo.api.global.security.context.AuthUser;
 import com.groo.common.response.ApiResult;
@@ -28,15 +29,29 @@ public class PolicyController {
     private final PolicyApiService policyApiService;
     private final PolicyScrapService policyScrapService;
 
+    private final PolicyRecommendationService policyRecommendationService;
+
     @Operation(summary = "정책 목록 조회", description = "지역, 카테고리, 검색어 기반으로 정책 목록을 페이징 조회합니다.")
     @GetMapping
     public ApiResult<Page<PolicyListResponse>> getPolicies(
             @ParameterObject PolicySearchRequest request,
             @ParameterObject @PageableDefault(size = 10) Pageable pageable,
-            @AuthenticationPrincipal AuthUser authUser
-    ) {
+            @AuthenticationPrincipal AuthUser authUser) {
         Long memberId = (authUser != null) ? authUser.getMemberId() : null;
         Page<PolicyListResponse> response = policyApiService.getPolicies(request, pageable, memberId);
+        return ApiResult.success(response);
+    }
+
+    @Operation(summary = "맞춤 정책 추천", description = "로그인한 회원의 가족 정보(본인+부모+자녀)와 지역을 기반으로 맞춤 정책을 추천합니다.")
+    @GetMapping("/recommend")
+    public ApiResult<Page<PolicyListResponse>> getRecommendedPolicies(
+            @ParameterObject @PageableDefault(size = 10) Pageable pageable,
+            @AuthenticationPrincipal AuthUser authUser) {
+        if (authUser == null) {
+            throw new com.groo.common.exception.BasicException(com.groo.common.error.ErrorCode.UNAUTHORIZED_ACCESS);
+        }
+        Page<PolicyListResponse> response = policyRecommendationService.recommendPolicies(authUser.getMemberId(),
+                pageable);
         return ApiResult.success(response);
     }
 
@@ -44,8 +59,7 @@ public class PolicyController {
     @GetMapping("/{policyId}")
     public ApiResult<PolicyDetailResponse> getPolicyDetail(
             @PathVariable Long policyId,
-            @AuthenticationPrincipal AuthUser authUser
-    ) {
+            @AuthenticationPrincipal AuthUser authUser) {
         Long memberId = (authUser != null) ? authUser.getMemberId() : null;
         PolicyDetailResponse response = policyApiService.getPolicyDetail(policyId, memberId);
         return ApiResult.success(response);
@@ -55,8 +69,7 @@ public class PolicyController {
     @PostMapping("/{policyId}/scrap")
     public ApiResult<Void> createScrap(
             @PathVariable Long policyId,
-            @AuthenticationPrincipal AuthUser authUser
-    ) {
+            @AuthenticationPrincipal AuthUser authUser) {
         if (authUser == null) {
             // SecurityConfig에서 막겠지만 이중 체크
             throw new com.groo.common.exception.BasicException(com.groo.common.error.ErrorCode.UNAUTHORIZED_ACCESS);
@@ -69,8 +82,7 @@ public class PolicyController {
     @DeleteMapping("/{policyId}/scrap")
     public ApiResult<Void> deleteScrap(
             @PathVariable Long policyId,
-            @AuthenticationPrincipal AuthUser authUser
-    ) {
+            @AuthenticationPrincipal AuthUser authUser) {
         if (authUser == null) {
             throw new com.groo.common.exception.BasicException(com.groo.common.error.ErrorCode.UNAUTHORIZED_ACCESS);
         }

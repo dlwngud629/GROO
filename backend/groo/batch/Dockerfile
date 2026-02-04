@@ -6,4 +6,6 @@ COPY app.jar app.jar
 # 배치 로그/시간 관련 이슈 예방(선택)
 ENV TZ=Asia/Seoul
 
-ENTRYPOINT ["java", "-Xms512m", "-Xmx2048m", "-jar", "app.jar"]
+EXPOSE 8081
+
+ENTRYPOINT ["java", "-Xms512m", "-Xmx1536m", "-jar", "app.jar"]
