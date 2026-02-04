@@ -207,12 +207,21 @@ const ProfileEditPage = () => {
         const newImageUrl = response.data.url;
         setProfileImageUrl(newImageUrl);
 
-        // 전역 상태 업데이트
-        if (user) {
-          setUser({ ...user, profileImageUrl: newImageUrl });
-        }
+        // 서버에 프로필 이미지 URL 저장
+        const updateResponse = await memberApi.updateMe({
+          profileImageUrl: newImageUrl,
+        });
 
-        alert("프로필 사진이 변경되었습니다.");
+        if (updateResponse.code === "SUCCESS") {
+          // 전역 상태 업데이트
+          if (user) {
+            setUser({ ...user, profileImageUrl: newImageUrl });
+          }
+
+          alert("프로필 사진이 변경되었습니다.");
+        } else {
+          throw new Error("프로필 업데이트 실패");
+        }
       }
     } catch (error) {
       console.error("Failed to upload profile image:", error);

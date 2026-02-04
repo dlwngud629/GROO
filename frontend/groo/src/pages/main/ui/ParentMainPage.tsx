@@ -77,13 +77,93 @@ const ParentMainPage = () => {
   const handleChildSelect = (child: ChildData) => {
     setSelectedChild(child);
     setIsDropdownOpen(false);
+    setUploadedImage(null); // 자녀 변경 시 업로드 이미지 초기화
   };
 
-  const handlePhotoSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoSelect = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     const file = event.target.files?.[0];
     if (!file) return;
+
+    if (!selectedChild) {
+      alert("자녀를 선택해주세요.");
+      return;
+    }
+
+    // 파일 크기 체크 (5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      alert("파일 크기는 5MB 이하여야 합니다.");
+      return;
+    }
+
+    // 이미지 파일 체크
+    if (!file.type.startsWith("image/")) {
+      alert("이미지 파일만 업로드 가능합니다.");
+      return;
+    }
+
+    // 로컬 미리보기 생성
     const previewUrl = URL.createObjectURL(file);
     setUploadedImage(previewUrl);
+
+    try {
+      // S3에 파일 업로드
+      console.log("Uploading file to S3...");
+      const uploadResponse = await memberApi.uploadProfileImage(file);
+      console.log("Upload response:", uploadResponse);
+
+      if (uploadResponse.code === "SUCCESS") {
+        const newImageUrl = uploadResponse.data.url;
+        console.log("Uploaded image URL:", newImageUrl);
+
+        // 자녀 정보 업데이트
+        console.log(
+          "Updating child profile with childId:",
+          selectedChild.childId,
+        );
+        const updateResponse = await childApi.updateChild(
+          selectedChild.childId,
+          {
+            profileImageUrl: newImageUrl,
+          },
+        );
+        console.log("Update response:", updateResponse);
+
+        if (updateResponse.code === "SUCCESS") {
+          // 자녀 목록 다시 조회하여 상태 업데이트
+          const childRes = await childApi.getChildren();
+          if (childRes.code === "SUCCESS") {
+            setChildren(childRes.data);
+            const updatedChild = childRes.data.find(
+              (c) => c.childId === selectedChild.childId,
+            );
+            if (updatedChild) {
+              setSelectedChild(updatedChild);
+            }
+          }
+          setUploadedImage(null); // 미리보기 초기화 (실제 URL 사용)
+          alert("사진이 업로드되었습니다.");
+        } else {
+          throw new Error(
+            `Update failed: ${updateResponse.message || "Unknown error"}`,
+          );
+        }
+      } else {
+        throw new Error(
+          `Upload failed: ${uploadResponse.message || "Unknown error"}`,
+        );
+      }
+    } catch (error: any) {
+      console.error("Failed to upload child photo:", error);
+      console.error("Error details:", error.response?.data);
+      const errorMessage =
+        error.response?.data?.message ||
+        error.message ||
+        "사진 업로드에 실패했습니다.";
+      alert(`사진 업로드 실패: ${errorMessage}`);
+      setUploadedImage(null); // 실패 시 미리보기 제거
+    }
   };
 
   return (
