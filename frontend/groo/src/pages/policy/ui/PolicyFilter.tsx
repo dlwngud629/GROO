@@ -80,9 +80,24 @@ const PolicyFilter = ({ onFilterChange }: PolicyFilterProps) => {
     <div className="mb-4">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full bg-[#A9B591] text-white font-semibold py-3 px-4 rounded-lg flex items-center justify-between"
+        className="w-full bg-[#99caa4] text-white font-semibold py-3 px-4 rounded-lg flex items-center justify-between"
       >
-        <span>🔍 필터 {activeFilterCount > 0 && `(${activeFilterCount})`}</span>
+        <span className="flex items-center gap-2">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          필터 {activeFilterCount > 0 && `(${activeFilterCount})`}
+        </span>
         <span>{isOpen ? "▲" : "▼"}</span>
       </button>
 
@@ -96,7 +111,7 @@ const PolicyFilter = ({ onFilterChange }: PolicyFilterProps) => {
             <select
               value={tempFilters.region}
               onChange={(e) => handleTempFilterChange("region", e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#A9B591]"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#87BD94]"
             >
               {REGIONS.map((region) => (
                 <option key={region.value} value={region.value}>
@@ -116,7 +131,7 @@ const PolicyFilter = ({ onFilterChange }: PolicyFilterProps) => {
               onChange={(e) =>
                 handleTempFilterChange("category", e.target.value)
               }
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#A9B591]"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#87BD94]"
             >
               {CATEGORIES.map((category) => (
                 <option key={category.value} value={category.value}>
@@ -136,7 +151,7 @@ const PolicyFilter = ({ onFilterChange }: PolicyFilterProps) => {
             </button>
             <button
               onClick={applyFilters}
-              className="flex-1 bg-[#50483D] text-white py-2 rounded-lg hover:opacity-90 transition-all font-semibold"
+              className="flex-1 bg-[#87BD94] text-white py-2 rounded-lg hover:opacity-90 transition-all font-semibold"
             >
               적용
             </button>

@@ -200,7 +200,7 @@ const PolicyPage = () => {
 
   if (loading && allPolicies.length === 0) {
     return (
-      <div className="bg-white h-screen font-['NanumSquareNeo',sans-serif] flex items-center justify-center max-w-[450px] mx-auto">
+      <div className="bg-[#F5F5F5] h-screen font-['NanumSquareNeo',sans-serif] flex items-center justify-center max-w-[450px] mx-auto">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#50483D] mx-auto"></div>
           <p className="mt-4 text-gray-600">정책 정보를 불러오는 중...</p>
@@ -210,9 +210,9 @@ const PolicyPage = () => {
   }
 
   return (
-    <div className="bg-white h-screen font-['NanumSquareNeo',sans-serif] relative flex flex-col overflow-hidden w-full max-w-[450px] mx-auto">
+    <div className="bg-[#F5F5F5] h-screen font-['NanumSquareNeo',sans-serif] flex flex-col overflow-hidden w-full max-w-[450px] mx-auto fixed inset-0">
       {/* 상단 고정 영역 */}
-      <div className="bg-white z-10 flex-shrink-0 sticky top-0">
+      <div className="bg-[#F5F5F5] flex-shrink-0">
         {/* 상단 헤더 */}
         <div className="flex items-center justify-between mt-5 mb-10 h-[50px] px-5 relative">
           <div className="w-[35px]"></div>
@@ -236,12 +236,8 @@ const PolicyPage = () => {
           />
         </div>
 
-        <div className="h-px bg-[#50483D] mx-5"></div>
-      </div>
-
-      {/* 스크롤 가능한 컨텐츠 영역 */}
-      <div className="flex-1 overflow-y-auto pb-[100px]">
-        <div className="py-[10px] px-5">
+        {/* 필터 영역 */}
+        <div className="px-5 pb-[10px]">
           {/* 필터 */}
           {!isCustomMode && (
             <PolicyFilter onFilterChange={handleFilterChange} />
@@ -256,7 +252,7 @@ const PolicyPage = () => {
 
           {/* 정책 안내 */}
           {isCustomMode && children.length > 0 && (
-            <div className="bg-[#F5F9F6] border border-[#50483D]/20 px-4 py-3 rounded-lg mb-4">
+            <div className="bg-[#F5F9F6] border border-[#50483D]/20 px-4 py-3 rounded-lg">
               <p className="text-sm text-[#50483D]">
                 <strong>{children.map((c) => c.nickname).join(", ")}</strong>{" "}
                 자녀의 나이와 <strong>{user?.region}</strong> 지역에 맞는 정책을
@@ -264,72 +260,75 @@ const PolicyPage = () => {
               </p>
             </div>
           )}
-
-          {/* 정책 목록 */}
-          {displayedPolicies.length === 0 ? (
-            <div className="text-center py-12">
-              <p className="text-gray-500 text-lg mb-2">🔍</p>
-              <p className="text-gray-600">
-                {isCustomMode
-                  ? "맞춤 정책이 없습니다."
-                  : "검색 결과가 없습니다."}
-              </p>
-              <p className="text-sm text-gray-500 mt-2">
-                필터를 조정하거나 검색어를 변경해보세요.
-              </p>
-            </div>
-          ) : (
-            <>
-              <div className="space-y-3">
-                {displayedPolicies.map((policy) => (
-                  <PolicyCard
-                    key={policy.policyId}
-                    policy={policy}
-                    onClick={() => handlePolicyClick(policy.policyId)}
-                  />
-                ))}
-              </div>
-
-              {/* 페이지네이션 */}
-              {!isCustomMode && totalPages > 1 && (
-                <div className="flex justify-center items-center gap-2 mt-8 mb-4">
-                  {/* 이전 페이지 버튼 */}
-                  <button
-                    onClick={() => handlePageChange(currentPage - 1)}
-                    disabled={currentPage === 0}
-                    className="px-3 py-1 rounded-md text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed hover:bg-gray-100 transition-colors"
-                  >
-                    ←
-                  </button>
-
-                  {/* 페이지 번호들 */}
-                  {getPageNumbers().map((pageNum) => (
-                    <button
-                      key={pageNum}
-                      onClick={() => handlePageChange(pageNum)}
-                      className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
-                        currentPage === pageNum
-                          ? "bg-[#50483D] text-white"
-                          : "hover:bg-gray-100 text-gray-700"
-                      }`}
-                    >
-                      {pageNum + 1}
-                    </button>
-                  ))}
-
-                  {/* 다음 페이지 버튼 */}
-                  <button
-                    onClick={() => handlePageChange(currentPage + 1)}
-                    disabled={currentPage === totalPages - 1}
-                    className="px-3 py-1 rounded-md text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed hover:bg-gray-100 transition-colors"
-                  >
-                    →
-                  </button>
-                </div>
-              )}
-            </>
-          )}
         </div>
+
+        <div className="h-px bg-[#50483D] mx-5"></div>
+      </div>
+
+      {/* 정책 카드 목록만 스크롤 가능 */}
+      <div className="flex-1 overflow-y-auto min-h-0 pb-[100px] px-5 pt-[10px]">
+        {/* 정책 목록 */}
+        {displayedPolicies.length === 0 ? (
+          <div className="text-center py-12">
+            <p className="text-gray-500 text-lg mb-2">🔍</p>
+            <p className="text-gray-600">
+              {isCustomMode ? "맞춤 정책이 없습니다." : "검색 결과가 없습니다."}
+            </p>
+            <p className="text-sm text-gray-500 mt-2">
+              필터를 조정하거나 검색어를 변경해보세요.
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="space-y-3">
+              {displayedPolicies.map((policy) => (
+                <PolicyCard
+                  key={policy.policyId}
+                  policy={policy}
+                  onClick={() => handlePolicyClick(policy.policyId)}
+                />
+              ))}
+            </div>
+
+            {/* 페이지네이션 */}
+            {!isCustomMode && totalPages > 1 && (
+              <div className="flex justify-center items-center gap-2 mt-8 mb-4">
+                {/* 이전 페이지 버튼 */}
+                <button
+                  onClick={() => handlePageChange(currentPage - 1)}
+                  disabled={currentPage === 0}
+                  className="px-3 py-1 rounded-md text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[#87BD94] transition-colors"
+                >
+                  ←
+                </button>
+
+                {/* 페이지 번호들 */}
+                {getPageNumbers().map((pageNum) => (
+                  <button
+                    key={pageNum}
+                    onClick={() => handlePageChange(pageNum)}
+                    className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
+                      currentPage === pageNum
+                        ? "bg-[#87BD94] text-white"
+                        : "hover:bg-gray-100 text-gray-700"
+                    }`}
+                  >
+                    {pageNum + 1}
+                  </button>
+                ))}
+
+                {/* 다음 페이지 버튼 */}
+                <button
+                  onClick={() => handlePageChange(currentPage + 1)}
+                  disabled={currentPage === totalPages - 1}
+                  className="px-3 py-1 rounded-md text-sm font-medium disabled:opacity-30 disabled:cursor-not-allowed hover:bg-gray-100 transition-colors"
+                >
+                  →
+                </button>
+              </div>
+            )}
+          </>
+        )}
       </div>
 
       <BottomNav />

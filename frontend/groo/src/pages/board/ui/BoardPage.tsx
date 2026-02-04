@@ -221,7 +221,7 @@ const BoardPage = () => {
             className="h-[35px] object-contain block absolute left-1/2 -translate-x-1/2"
           />
           <div
-            className="w-[35px] h-[35px] rounded-full bg-[#A5B68D] flex items-center justify-center cursor-pointer"
+            className="w-[35px] h-[35px] rounded-full bg-[#87BD94] flex items-center justify-center cursor-pointer"
             onClick={openSearchModal}
           >
             <svg
@@ -245,7 +245,7 @@ const BoardPage = () => {
           {boards.map((board) => (
             <div
               key={board.boardId}
-              className={`py-2 px-4 rounded-[20px] text-sm whitespace-nowrap cursor-pointer transition-all duration-200 ${currentBoardId === board.boardId ? "bg-[#A5B68D] text-white" : "bg-[#F5F5F5] text-[#666666]"}`}
+              className={`py-2 px-4 rounded-[20px] text-sm whitespace-nowrap cursor-pointer transition-all duration-200 flex-shrink-0 min-w-fit ${currentBoardId === board.boardId ? "bg-[#87BD94] text-white" : "bg-[#F5F5F5] text-[#666666]"}`}
               onClick={() => setCurrentBoardId(board.boardId)}
             >
               {board.boardName}
@@ -281,8 +281,8 @@ const BoardPage = () => {
                   width="24"
                   height="24"
                   viewBox="0 0 24 24"
-                  fill={post.liked ? "#A5B68D" : "none"}
-                  stroke="#A5B68D"
+                  fill={post.liked ? "#FF6B6B" : "none"}
+                  stroke="#FF6B6B"
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -304,7 +304,7 @@ const BoardPage = () => {
 
       {/* 글쓰기 플로팅 버튼 */}
       <div
-        className="fixed bottom-[100px] right-5 w-14 h-14 rounded-[28px] bg-[#A5B68D] flex items-center justify-center shadow-[0_4px_12px_rgba(0,0,0,0.2)] cursor-pointer z-[100]"
+        className="fixed bottom-[100px] right-5 w-14 h-14 rounded-[28px] bg-[#87BD94] flex items-center justify-center shadow-[0_4px_12px_rgba(0,0,0,0.2)] cursor-pointer z-[100]"
         onClick={() => navigate("/boards/create")}
       >
         <svg
@@ -324,8 +324,8 @@ const BoardPage = () => {
 
       {/* 검색 모달 */}
       {showSearchModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white w-full max-w-[400px] mx-5 rounded-2xl p-5 max-h-[80vh] flex flex-col">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white w-full max-w-[400px] rounded-2xl p-5 max-h-[80vh] flex flex-col">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-bold">게시글 검색</h3>
               <button onClick={closeSearchModal}>
@@ -350,11 +350,11 @@ const BoardPage = () => {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyPress={(e) => e.key === "Enter" && handleSearch()}
                 placeholder="제목 또는 내용을 검색하세요"
-                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg outline-none focus:border-[#A5B68D]"
+                className="flex-1 min-w-0 px-4 py-2 border border-gray-300 rounded-lg outline-none focus:border-[#87BD94]"
               />
               <button
                 onClick={handleSearch}
-                className="px-4 py-2 bg-[#A5B68D] text-white rounded-lg font-medium"
+                className="flex-shrink-0 px-6 py-2 bg-[#87BD94] text-white rounded-lg font-medium whitespace-nowrap"
               >
                 검색
               </button>

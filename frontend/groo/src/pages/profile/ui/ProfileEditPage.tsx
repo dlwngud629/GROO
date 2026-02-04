@@ -357,7 +357,7 @@ const ProfileEditPage = () => {
                   </button>
                   <button
                     onClick={handleUpdatePassword}
-                    className="flex-1 py-2 bg-[#5D5FEF] text-white rounded-lg font-medium"
+                    className="flex-1 py-2 bg-[#A5B68D] text-white rounded-lg font-medium"
                   >
                     변경
                   </button>
