@@ -15,6 +15,7 @@ import websockets
 
 BASE_DIR = Path(__file__).resolve().parent
 DEFAULT_INDEX = "browser_client.html"
+DEFAULT_WARMUP_TEXT = "Warm up."
 
 def get_env_var(name: str) -> Optional[str]:
     value = os.getenv(name)
@@ -78,6 +79,27 @@ def get_tts_voice() -> str:
 def get_tts_format() -> str:
     return get_env_var("TTS_FORMAT") or "mp3"
 
+def get_tts_provider() -> str:
+    return (get_env_var("TTS_PROVIDER") or "api").strip().lower()
+
+def get_fish_tts_url() -> str:
+    return normalize_url(get_env_var("FISH_TTS_URL")) or "http://ai-tts:8080/v1/tts"
+
+def get_tts_reference_id() -> Optional[str]:
+    value = get_env_var("TTS_REFERENCE_ID")
+    if value:
+        return value.strip() or None
+    return None
+
+def get_tts_seed() -> Optional[int]:
+    raw = get_env_var("TTS_SEED")
+    if not raw:
+        return None
+    try:
+        return int(raw)
+    except ValueError:
+        return None
+
 def get_api_key() -> Optional[str]:
     return get_env_var("GMS_API_KEY") or get_env_var("OPENAI_API_KEY")
 
@@ -107,6 +129,58 @@ DEFAULT_SYSTEM_PROMPT = """?? ?? ?? ??? ?? ?? ?? ????. ?? ?? ?? ??? ??? ???? ???
 
 app = FastAPI()
 app.mount("/static", StaticFiles(directory=str(BASE_DIR)), name="static")
+
+def tts_warmup_enabled() -> bool:
+    flag = os.getenv("TTS_WARMUP", "1").strip().lower()
+    return flag not in {"0", "false", "no"}
+
+async def warmup_tts() -> None:
+    if not tts_warmup_enabled():
+        return
+    provider = get_tts_provider()
+    if provider == "fish":
+        url = get_fish_tts_url()
+        if not urlparse(url).scheme:
+            return
+        body: Dict[str, Any] = {
+            "text": DEFAULT_WARMUP_TEXT,
+            "format": get_tts_format(),
+        }
+        reference_id = get_tts_reference_id()
+        if reference_id:
+            body["reference_id"] = reference_id
+        seed = get_tts_seed()
+        if seed is not None:
+            body["seed"] = seed
+        try:
+            async with httpx.AsyncClient(timeout=120.0) as client:
+                await client.post(url, json=body)
+        except Exception:
+            pass
+        return
+
+    api_key = get_api_key()
+    if not api_key:
+        return
+    url = build_tts_url()
+    if not urlparse(url).scheme:
+        return
+    body = {
+        "model": get_tts_model(),
+        "voice": get_tts_voice(),
+        "input": DEFAULT_WARMUP_TEXT,
+        "format": get_tts_format(),
+    }
+    headers = {"Authorization": f"Bearer {api_key}"}
+    try:
+        async with httpx.AsyncClient(timeout=120.0) as client:
+            await client.post(url, json=body, headers=headers)
+    except Exception:
+        pass
+
+@app.on_event("startup")
+async def on_startup() -> None:
+    asyncio.create_task(warmup_tts())
 
 
 @app.get("/")
@@ -208,6 +282,34 @@ async def tts(request: Request) -> Response:
     text = payload.get("text")
     if not text:
         return JSONResponse({"error": "text is required"}, status_code=400)
+
+    provider = get_tts_provider()
+    if provider == "fish":
+        url = get_fish_tts_url()
+        if not urlparse(url).scheme:
+            return JSONResponse({"error": "invalid fish tts url", "url": url}, status_code=500)
+        reference_id = payload.get("voice") or get_tts_reference_id() or None
+        if not reference_id:
+            # fallback to TTS_VOICE for backward compatibility if set
+            voice_env = get_tts_voice()
+            if voice_env and voice_env != "alloy":
+                reference_id = voice_env
+        body = {
+            "text": text,
+            "format": payload.get("format") or get_tts_format(),
+        }
+        if reference_id:
+            body["reference_id"] = reference_id
+        seed = get_tts_seed()
+        if seed is not None:
+            body["seed"] = seed
+        async with httpx.AsyncClient(timeout=120.0) as client:
+            resp = await client.post(url, json=body)
+            return Response(
+                content=resp.content,
+                status_code=resp.status_code,
+                media_type=resp.headers.get("content-type", "audio/wav"),
+            )
 
     api_key = get_api_key()
     if not api_key:

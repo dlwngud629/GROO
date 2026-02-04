@@ -44,8 +44,16 @@ const PHASE_LABELS: Record<Phase, string> = {
 
 const ENV_HTTP_BASE = import.meta.env.VITE_AI_BASE_URL as string | undefined;
 const ENV_WS_BASE = import.meta.env.VITE_AI_WS_URL as string | undefined;
-const HTTP_BASE = ENV_HTTP_BASE ? ENV_HTTP_BASE.replace(/\/$/, "") : "";
-const WS_BASE = ENV_WS_BASE ? ENV_WS_BASE.replace(/\/$/, "") : "";
+const IS_PROD = import.meta.env.MODE === "production";
+const isLocalBase = (value?: string) =>
+  !!value && /(localhost|127\.0\.0\.1)/i.test(value);
+const normalizeBase = (value?: string) => {
+  if (!value) return "";
+  if (IS_PROD && isLocalBase(value)) return "";
+  return value.replace(/\/$/, "");
+};
+const HTTP_BASE = normalizeBase(ENV_HTTP_BASE);
+const WS_BASE = normalizeBase(ENV_WS_BASE);
 
 const buildHttpUrl = (path: string) => (HTTP_BASE ? `${HTTP_BASE}${path}` : path);
 
