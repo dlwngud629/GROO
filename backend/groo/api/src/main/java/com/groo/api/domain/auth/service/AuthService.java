@@ -3,6 +3,10 @@ package com.groo.api.domain.auth.service;
 import com.groo.api.domain.auth.dto.LoginRequest;
 import com.groo.api.domain.auth.dto.LoginResponse;
 import com.groo.api.domain.auth.dto.AuthMeResponse;
+import com.groo.api.domain.auth.dto.KakaoLoginRequest;
+import com.groo.api.domain.auth.exception.KakaoNeedSignupException;
+import com.groo.api.global.kakao.KakaoClient;
+import com.groo.api.global.kakao.dto.KakaoUserResponse;
 import com.groo.api.global.security.jwt.JwtTokenProvider;
 import com.groo.common.error.ErrorCode;
 import com.groo.common.exception.BasicException;
@@ -31,9 +35,38 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
     private final RefreshTokenService refreshTokenService;
+    private final KakaoClient kakaoClient;
 
     @Value("${jwt.refresh-token-expiration}")
     private Long refreshTokenExpiration;
+
+    /**
+     * 카카오 로그인 처리
+     * 1. 카카오 토큰으로 사용자 정보 조회 (Provider ID 획득)
+     * 2. DB 조회 (Provider Type + ID)
+     * 3. 가입된 회원이면 로그인(토큰 발급), 아니면 예외(가입 유도) 발생
+     */
+    @Transactional
+    public LoginResponse loginKakao(KakaoLoginRequest request) {
+        // 1. 카카오 API 호출
+        KakaoUserResponse kakaoUser = kakaoClient.getUserInfo(request.getAccessToken());
+        String providerId = String.valueOf(kakaoUser.getId());
+        String email = kakaoUser.getKakaoAccount() != null ? kakaoUser.getKakaoAccount().getEmail() : null;
+
+        // 2. 회원 조회 (KAKAO + ID)
+        Member member = memberRepository.findByMemberIdentity_ProviderTypeAndMemberIdentity_ProviderId("KAKAO", providerId)
+                .orElseThrow(() -> new KakaoNeedSignupException(email, providerId));
+
+        // 3. 토큰 발급 (로그인 성공)
+        String accessToken = jwtTokenProvider.createAccessToken(member);
+        String refreshToken = refreshTokenService.createRefreshToken(
+                member.getMemberId(),
+                refreshTokenExpiration
+        ).getTokenValue();
+
+        log.info("카카오 로그인 성공: memberId={}", member.getMemberId());
+        return LoginResponse.of(accessToken, refreshToken);
+    }
 
     /**
      * 일반 로그인 처리

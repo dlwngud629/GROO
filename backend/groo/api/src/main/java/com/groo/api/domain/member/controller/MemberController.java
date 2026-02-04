@@ -21,6 +21,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
+import com.groo.api.domain.member.dto.KakaoSignupRequest;
+
 @Tag(name = "Member", description = "회원 관련 API (회원가입, 프로필 관리, 비밀번호 변경/재설정, 탈퇴 등)")
 @RestController
 @RequestMapping("/api/v1/members")
@@ -28,6 +30,23 @@ import java.util.Map;
 public class MemberController {
 
     private final MemberApiService memberApiService;
+
+    /**
+     * 카카오 회원가입
+     * [POST] /api/v1/members/kakao
+     */
+    @Operation(summary = "카카오 회원가입", description = "카카오 로그인 시 409 응답을 받은 경우, 추가 정보를 입력하여 가입합니다.")
+    @PostMapping("/kakao")
+    public ResponseEntity<ApiResult<Map<String, Long>>> registerKakao(
+            @Valid @RequestBody KakaoSignupRequest request) {
+
+        Long memberId = memberApiService.registerKakao(request);
+
+        return ResponseEntity.ok(ApiResult.success(
+                "카카오 회원가입이 완료되었습니다.",
+                Map.of("memberId", memberId)
+        ));
+    }
 
     /**
      * 일반 회원가입

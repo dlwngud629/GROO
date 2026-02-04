@@ -18,9 +18,31 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import org.springframework.web.bind.MissingRequestCookieException;
 
+import com.groo.api.domain.auth.exception.KakaoNeedSignupException;
+import java.util.Map;
+
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    /**
+     * 카카오 회원가입 필요 예외 처리 (409 Conflict)
+     * - 프론트엔드에게 가입에 필요한 정보(email, providerId)를 전달.
+     */
+    @ExceptionHandler(KakaoNeedSignupException.class)
+    public ResponseEntity<ApiResult<Map<String, String>>> handleKakaoNeedSignupException(KakaoNeedSignupException e) {
+        log.info("Kakao Login - Need Signup: email={}, providerId={}", e.getEmail(), e.getProviderId());
+
+        ErrorCode errorCode = e.getErrorCode();
+        Map<String, String> data = Map.of(
+                "email", e.getEmail() != null ? e.getEmail() : "",
+                "providerId", e.getProviderId()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.valueOf(errorCode.getStatus()))
+                .body(new ApiResult<>(errorCode.name(), errorCode.getMessage(), data));
+    }
 
     /**
      * 1. 비즈니스 로직 에러 (BasicException)

@@ -29,6 +29,11 @@ public enum ErrorCode {
     EMAIL_CODE_EXPIRED(400, "인증 코드가 만료되었습니다."),
     EMAIL_NOT_VERIFIED(400, "이메일 인증이 완료되지 않았습니다."),
 
+    // 카카오 관련
+    KAKAO_TOKEN_INVALID(401, "유효하지 않은 카카오 토큰입니다."),
+    KAKAO_API_ERROR(500, "카카오 인증 서버와의 통신에 실패했습니다."),
+    KAKAO_NEED_SIGNUP(409, "추가 회원가입이 필요합니다."),
+
     // JWT 토큰 관련
     TOKEN_EXPIRED(401, "토큰이 만료되었습니다. 다시 로그인해주세요."),
     TOKEN_INVALID(401, "유효하지 않은 토큰입니다."),
