@@ -122,8 +122,8 @@ const CalendarPage = () => {
         <div
           key={day}
           className={`aspect-square flex flex-col items-center justify-center text-sm text-[#333] cursor-pointer rounded-lg transition-colors relative gap-0.5 ${
-            isToday ? "bg-[#A5B68D90] text-white font-bold" : ""
-          } ${isSelected ? "bg-[#A5B68D50] text-white font-bold" : ""}`}
+            isToday ? "bg-[#FF6B6B70] text-white font-bold" : ""
+          } ${isSelected ? "bg-[#87BD9450] text-white font-bold" : ""}`}
           onClick={() => setSelectedDate(new Date(year, month, day))}
         >
           <span>{day}</span>
@@ -358,7 +358,7 @@ const CalendarPage = () => {
           {filteredSchedules.length > 0 ? (
             filteredSchedules.map((schedule, index) => (
               <div key={schedule.id} className="relative pl-10 mb-4">
-                <div className="absolute left-3 top-2 w-3 h-3 rounded-full bg-[#A5B68D] z-[2]"></div>
+                <div className="absolute left-3 top-2 w-3 h-3 rounded-full bg-[#87BD94] z-[2]"></div>
                 {index < filteredSchedules.length - 1 && (
                   <div className="absolute left-[17px] top-5 w-0.5 h-[calc(100%+16px)] bg-[#E0E0E0] z-[1]"></div>
                 )}
@@ -414,13 +414,13 @@ const CalendarPage = () => {
             <div className="flex gap-3">
               <button
                 onClick={() => setShowAddModal(false)}
-                className="flex-1 py-3 bg-white border-2 border-[#A5B68D] rounded-xl text-base font-bold text-[#666] cursor-pointer"
+                className="flex-1 py-3 bg-white border-2 border-[#87BD94] rounded-xl text-base font-bold text-[#666] cursor-pointer"
               >
                 취소
               </button>
               <button
                 onClick={handleSaveAdd}
-                className="flex-1 py-3 bg-[#A5B68D] rounded-xl text-base font-bold text-white cursor-pointer"
+                className="flex-1 py-3 bg-[#87BD94] rounded-xl text-base font-bold text-white cursor-pointer"
               >
                 저장
               </button>

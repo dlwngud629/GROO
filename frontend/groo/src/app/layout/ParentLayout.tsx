@@ -1,11 +1,16 @@
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import BottomNav from "../../widgets/BottomNav/ui/BottomNav";
+import PageTransition from "./PageTransition";
 
 const ParentLayout = () => {
+  const location = useLocation();
+
   return (
     <div style={styles.layoutContainer}>
       <div style={styles.content}>
-        <Outlet />
+        <PageTransition key={location.pathname}>
+          <Outlet />
+        </PageTransition>
       </div>
       <BottomNav />
     </div>

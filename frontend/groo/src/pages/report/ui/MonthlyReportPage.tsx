@@ -3,30 +3,59 @@ import { useNavigate } from "react-router-dom";
 import BottomNav from "../../../widgets/BottomNav/ui/BottomNav";
 import treeBasic from "../../chat/assets/tree_basic.png";
 import { reportApi } from "../../../shared/api/report";
-import type { ReportSummary } from "../../../shared/api/report";
+import type { ReportItem } from "../../../shared/api/report";
+import { useAuthStore } from "../../../entities/user/model/store";
+import emotion1 from "../assets/emotion1.png";
+import emotion2 from "../assets/emotion2.png";
+import emotion3 from "../assets/emotion3.png";
+import emotion4 from "../assets/emotion4.png";
+import emotion5 from "../assets/emotion5.png";
 
 const MonthlyReportPage = () => {
   const navigate = useNavigate();
+  const { user } = useAuthStore();
   const [selectedDate, setSelectedDate] = useState(new Date().getDate());
   const [isMonthDropdownOpen, setIsMonthDropdownOpen] = useState(false);
   const [isYearDropdownOpen, setIsYearDropdownOpen] = useState(false);
-  const [selectedMonth, setSelectedMonth] = useState((new Date().getMonth() + 1).toString().padStart(2, "0"));
-  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
-  
-  const [monthlyReports, setMonthlyReports] = useState<{ [day: number]: ReportSummary }>({});
+  const [selectedMonth, setSelectedMonth] = useState(
+    (new Date().getMonth() + 1).toString().padStart(2, "0"),
+  );
+  const [selectedYear, setSelectedYear] = useState(
+    new Date().getFullYear().toString(),
+  );
+
+  const [monthlyReports, setMonthlyReports] = useState<ReportItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const months = Array.from({ length: 12 }, (_, i) => (i + 1).toString().padStart(2, "0"));
+  const months = Array.from({ length: 12 }, (_, i) =>
+    (i + 1).toString().padStart(2, "0"),
+  );
   const currentYear = new Date().getFullYear();
-  const years = Array.from({ length: 5 }, (_, i) => (currentYear - 2 + i).toString());
+  const years = Array.from({ length: 5 }, (_, i) =>
+    (currentYear - 2 + i).toString(),
+  );
 
   useEffect(() => {
     const fetchMonthlyReport = async () => {
+      if (!user?.memberId) {
+        setIsLoading(false);
+        return;
+      }
+
       try {
         setIsLoading(true);
-        const response = await reportApi.getMonthlyReport(selectedYear, selectedMonth);
+        const response = await reportApi.getReportsByMember(user.memberId);
         if (response.code === "SUCCESS") {
-          setMonthlyReports(response.data.reports);
+          // 선택된 년/월에 해당하는 리포트만 필터링
+          const filteredReports = response.data.items.filter((report) => {
+            const reportDate = new Date(report.reportDate);
+            return (
+              reportDate.getFullYear().toString() === selectedYear &&
+              (reportDate.getMonth() + 1).toString().padStart(2, "0") ===
+                selectedMonth
+            );
+          });
+          setMonthlyReports(filteredReports);
         }
       } catch (error) {
         console.error("먼슬리 리포트 로딩 실패:", error);
@@ -36,9 +65,35 @@ const MonthlyReportPage = () => {
     };
 
     fetchMonthlyReport();
-  }, [selectedYear, selectedMonth]);
+  }, [selectedYear, selectedMonth, user]);
 
-  const currentReport = monthlyReports[selectedDate];
+  // 특정 날짜의 리포트 찾기
+  const getReportByDate = (day: number) => {
+    return monthlyReports.find((report) => {
+      const reportDate = new Date(report.reportDate);
+      return reportDate.getDate() === day;
+    });
+  };
+
+  // 감정 점수에 따른 이미지
+  const getEmotionImage = (score: number) => {
+    switch (score) {
+      case 5:
+        return emotion5;
+      case 4:
+        return emotion4;
+      case 3:
+        return emotion3;
+      case 2:
+        return emotion2;
+      case 1:
+        return emotion1;
+      default:
+        return emotion3;
+    }
+  };
+
+  const currentReport = getReportByDate(selectedDate);
 
   // 임시 데이터
   const days = Array.from({ length: 31 }, (_, i) => i + 1);
@@ -56,27 +111,42 @@ const MonthlyReportPage = () => {
       {/* Header */}
       <div style={styles.header}>
         <button onClick={() => navigate(-1)} style={styles.backButton}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5D5A54" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#5D5A54"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <polyline points="15 18 9 12 15 6"></polyline>
           </svg>
         </button>
         <div style={styles.headerTitle}>
           <div style={styles.yearSelectorContainer}>
-            <div 
-              style={styles.yearTextWrapper} 
+            <div
+              style={styles.yearTextWrapper}
               onClick={() => setIsYearDropdownOpen(!isYearDropdownOpen)}
             >
               <span style={styles.yearText}>{reportData.year}</span>
-              <svg 
-                width="10" 
-                height="10" 
-                viewBox="0 0 24 24" 
-                fill="none" 
-                stroke="#4A4A4A" 
-                strokeWidth="3" 
-                strokeLinecap="round" 
+              <svg
+                width="10"
+                height="10"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#4A4A4A"
+                strokeWidth="3"
+                strokeLinecap="round"
                 strokeLinejoin="round"
-                style={{ marginLeft: "3px", transform: isYearDropdownOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.2s" }}
+                style={{
+                  marginLeft: "3px",
+                  transform: isYearDropdownOpen
+                    ? "rotate(180deg)"
+                    : "rotate(0deg)",
+                  transition: "transform 0.2s",
+                }}
               >
                 <path d="M6 9l6 6 6-6" />
               </svg>
@@ -84,12 +154,13 @@ const MonthlyReportPage = () => {
             {isYearDropdownOpen && (
               <div style={styles.yearDropdown}>
                 {years.map((y) => (
-                  <div 
-                    key={y} 
+                  <div
+                    key={y}
                     style={{
                       ...styles.yearItem,
-                      backgroundColor: selectedYear === y ? "#F2F2F2" : "transparent",
-                      fontWeight: selectedYear === y ? "bold" : "normal"
+                      backgroundColor:
+                        selectedYear === y ? "#F2F2F2" : "transparent",
+                      fontWeight: selectedYear === y ? "bold" : "normal",
                     }}
                     onClick={() => {
                       setSelectedYear(y);
@@ -103,35 +174,42 @@ const MonthlyReportPage = () => {
             )}
           </div>
           <div style={styles.monthSelectorContainer}>
-            <div 
-              style={styles.monthTextWrapper} 
+            <div
+              style={styles.monthTextWrapper}
               onClick={() => setIsMonthDropdownOpen(!isMonthDropdownOpen)}
             >
               <span style={styles.monthText}>{reportData.month}</span>
-              <svg 
-                width="12" 
-                height="12" 
-                viewBox="0 0 24 24" 
-                fill="none" 
-                stroke="#4A4A4A" 
-                strokeWidth="3" 
-                strokeLinecap="round" 
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#4A4A4A"
+                strokeWidth="3"
+                strokeLinecap="round"
                 strokeLinejoin="round"
-                style={{ marginLeft: "4px", transform: isMonthDropdownOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.2s" }}
+                style={{
+                  marginLeft: "4px",
+                  transform: isMonthDropdownOpen
+                    ? "rotate(180deg)"
+                    : "rotate(0deg)",
+                  transition: "transform 0.2s",
+                }}
               >
                 <path d="M6 9l6 6 6-6" />
               </svg>
             </div>
-            
+
             {isMonthDropdownOpen && (
               <div style={styles.monthDropdown}>
                 {months.map((m) => (
-                  <div 
-                    key={m} 
+                  <div
+                    key={m}
                     style={{
                       ...styles.monthItem,
-                      backgroundColor: selectedMonth === m ? "#F2F2F2" : "transparent",
-                      fontWeight: selectedMonth === m ? "bold" : "normal"
+                      backgroundColor:
+                        selectedMonth === m ? "#F2F2F2" : "transparent",
+                      fontWeight: selectedMonth === m ? "bold" : "normal",
                     }}
                     onClick={() => {
                       setSelectedMonth(m);
@@ -146,7 +224,16 @@ const MonthlyReportPage = () => {
           </div>
         </div>
         <button style={styles.searchButton}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7A7A7A" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#7A7A7A"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
@@ -157,8 +244,10 @@ const MonthlyReportPage = () => {
         {/* Calendar Grid (Simplified) */}
         <div style={styles.calendarContainer}>
           <div style={styles.calendarHeader}>
-            {["월", "화", "수", "목", "금", "토", "일"].map(d => (
-              <div key={d} style={styles.calendarDayLabel}>{d}</div>
+            {["월", "화", "수", "목", "금", "토", "일"].map((d) => (
+              <div key={d} style={styles.calendarDayLabel}>
+                {d}
+              </div>
             ))}
           </div>
           <div style={styles.calendarGrid}>
@@ -166,22 +255,31 @@ const MonthlyReportPage = () => {
             <div style={styles.calendarDayEmpty}>29</div>
             <div style={styles.calendarDayEmpty}>30</div>
             <div style={styles.calendarDayEmpty}>31</div>
-            {days.map(day => (
-              <div 
-                key={day} 
-                style={{
-                  ...styles.calendarDay,
-                  backgroundColor: selectedDate === day ? "#5D5A54" : "transparent",
-                  color: selectedDate === day ? "white" : "#4A4A4A"
-                }}
-                onClick={() => setSelectedDate(day)}
-              >
-                {day}
-                {/* 상태 아이콘 (예시) */}
-                {day % 5 === 0 && <div style={styles.statusDot}>😊</div>}
-                {day % 7 === 0 && <div style={styles.statusDot}>🙁</div>}
-              </div>
-            ))}
+            {days.map((day) => {
+              const dayReport = getReportByDate(day);
+              return (
+                <div
+                  key={day}
+                  style={{
+                    ...styles.calendarDay,
+                    backgroundColor:
+                      selectedDate === day ? "#5D5A54" : "transparent",
+                    color: selectedDate === day ? "white" : "#4A4A4A",
+                  }}
+                  onClick={() => setSelectedDate(day)}
+                >
+                  {day}
+                  {/* 상태 아이콘 - 리포트가 있으면 emotion 이미지 표시 */}
+                  {dayReport && (
+                    <img
+                      src={getEmotionImage(dayReport.emotionScore)}
+                      alt="emotion"
+                      style={styles.statusIcon}
+                    />
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -190,17 +288,22 @@ const MonthlyReportPage = () => {
           <div style={styles.reportSection}>
             <div style={styles.reportHeader}>
               <div style={styles.reportHeaderContent}>
-                <span style={styles.highlightGreen}>{currentReport.date}</span>의 리포트
+                <span style={styles.highlightGreen}>
+                  {selectedMonth}월 {selectedDate}일
+                </span>
+                의 리포트
                 <div style={styles.smallImageContainer}>
-                  <img src={treeBasic} alt="tree" style={styles.smallTreeImage} />
+                  <img
+                    src={getEmotionImage(currentReport.emotionScore)}
+                    alt="emotion"
+                    style={styles.smallTreeImage}
+                  />
                 </div>
               </div>
             </div>
-            
+
             <div style={styles.reportCard}>
-              <div style={styles.descriptionText}>
-                {currentReport.description}
-              </div>
+              <div style={styles.descriptionText}>{currentReport.summary}</div>
             </div>
           </div>
         ) : (
@@ -379,8 +482,10 @@ const styles = {
     fontSize: "12px",
     color: "#DDD",
   },
-  statusDot: {
-    fontSize: "10px",
+  statusIcon: {
+    width: "14px",
+    height: "14px",
+    objectFit: "contain" as const,
     marginTop: "2px",
   },
   reportSection: {

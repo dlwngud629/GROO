@@ -1,67 +1,135 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import BottomNav from "../../../widgets/BottomNav/ui/BottomNav";
 import treeBasic from "../../chat/assets/tree_basic.png";
 import { reportApi } from "../../../shared/api/report";
-import type { ReportSummary } from "../../../shared/api/report";
+import type { ReportItem } from "../../../shared/api/report";
+import { useAuthStore } from "../../../entities/user/model/store";
+import emotion1 from "../assets/emotion1.png";
+import emotion2 from "../assets/emotion2.png";
+import emotion3 from "../assets/emotion3.png";
+import emotion4 from "../assets/emotion4.png";
+import emotion5 from "../assets/emotion5.png";
 
 const DailyReportPage = () => {
   const navigate = useNavigate();
-  const [reportData, setReportData] = useState<ReportSummary | null>(null);
+  const { user } = useAuthStore();
+  const [reportData, setReportData] = useState<ReportItem | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchReport = async () => {
+      if (!user?.memberId) {
+        setError("사용자 정보를 찾을 수 없습니다.");
+        setIsLoading(false);
+        return;
+      }
+
       try {
         setIsLoading(true);
-        // 실제로는 현재 날짜를 YYYY-MM-DD 형식으로 보낼 수 있습니다.
-        const response = await reportApi.getDailyReport("2026-01-30");
+        const response = await reportApi.getReportsByMember(user.memberId);
+
         if (response.code === "SUCCESS") {
-          setReportData(response.data);
+          // 가장 최신 리포트 선택 (첫 번째 아이템)
+          if (response.data.items && response.data.items.length > 0) {
+            setReportData(response.data.items[0]);
+          } else {
+            setError("리포트가 없습니다.");
+          }
         }
-      } catch (error) {
+      } catch (error: any) {
         console.error("데일리 리포트 로딩 실패:", error);
+        if (error.response?.data?.code === "MEMBER_NOT_FOUND") {
+          setError("존재하지 않는 회원입니다.");
+        } else {
+          setError("리포트를 불러오는데 실패했습니다.");
+        }
       } finally {
         setIsLoading(false);
       }
     };
 
     fetchReport();
-  }, []);
+  }, [user]);
 
-  if (isLoading || !reportData) {
+  if (isLoading) {
     return (
       <div className="bg-white min-h-screen flex flex-col font-nanum max-w-[450px] mx-auto relative pb-20">
-        로딩 중...
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-[#A5B68D]">로딩 중...</div>
+        </div>
       </div>
     );
   }
+
+  if (error || !reportData) {
+    return (
+      <div className="bg-white min-h-screen flex flex-col font-nanum max-w-[450px] mx-auto relative pb-20">
+        <button
+          className="absolute top-[30px] left-5 w-[45px] h-[45px] rounded-full bg-[#A5B68D] flex items-center justify-center border-none cursor-pointer shadow-sm z-10"
+          onClick={() => navigate(-1)}
+        >
+          <ArrowLeft size={28} color="#FFFFFF" strokeWidth={3} />
+        </button>
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-[#888]">
+            {error || "리포트를 찾을 수 없습니다."}
+          </div>
+        </div>
+        <BottomNav />
+      </div>
+    );
+  }
+
+  // 감정 점수에 따른 이미지
+  const getEmotionImage = (score: number) => {
+    switch (score) {
+      case 5:
+        return emotion5;
+      case 4:
+        return emotion4;
+      case 3:
+        return emotion3;
+      case 2:
+        return emotion2;
+      case 1:
+        return emotion1;
+      default:
+        return emotion3;
+    }
+  };
+
+  // 감정 점수에 따른 상태 메시지
+  const getEmotionStatus = (score: number) => {
+    if (score === 5) return "매우 좋았어요 😊";
+    if (score === 4) return "좋았어요 🙂";
+    if (score === 3) return "보통이었어요 😐";
+    if (score === 2) return "조금 힘들었어요 😔";
+    return "많이 힘들었어요 😢";
+  };
+
+  // 날짜 포맷팅 (YYYY-MM-DD -> MM월 DD일)
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return `${date.getMonth() + 1}월 ${date.getDate()}일`;
+  };
 
   return (
     <div className="bg-white min-h-screen flex flex-col font-nanum max-w-[450px] mx-auto relative pb-20">
       {/* Header */}
       <div className="flex items-center justify-between px-5 py-[15px] bg-transparent h-[60px]">
         <button
+          className="w-[45px] h-[45px] rounded-full bg-[#A5B68D] flex items-center justify-center border-none cursor-pointer shadow-sm"
           onClick={() => navigate(-1)}
-          className="bg-[#D9D9D9] border-none rounded-full w-8 h-8 flex items-center justify-center cursor-pointer text-white"
         >
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#5D5A54"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <polyline points="15 18 9 12 15 6"></polyline>
-          </svg>
+          <ArrowLeft size={28} color="#FFFFFF" strokeWidth={3} />
         </button>
         <div className="text-base font-bold text-[#A5B68D]">
-          {reportData.date}
+          {formatDate(reportData.reportDate)}
         </div>
-        <div className="w-6"></div>
+        <div className="w-[45px]"></div>
       </div>
 
       <div className="flex-1 overflow-y-auto px-5 py-[15px] flex flex-col items-center">
@@ -76,20 +144,14 @@ const DailyReportPage = () => {
         <div className="w-full bg-[#F2F2F2] rounded-b-lg py-5 px-[15px] flex flex-col items-center border border-[#E0E0E0] border-t-0 mb-3">
           <div className="w-[100px] h-[100px] rounded-full bg-white flex items-center justify-center border-4 border-[#A5B68D] mb-[15px]">
             <img
-              src={treeBasic}
-              alt="tree"
+              src={getEmotionImage(reportData.emotionScore)}
+              alt="emotion"
               className="w-[65px] h-[65px] object-contain"
             />
           </div>
-          <div className="text-base text-[#4A4A4A] mb-[5px]">
-            오늘{" "}
-            <span className="text-[#A5B68D] font-bold">
-              {reportData.childName}
-            </span>
-            (이)는
-          </div>
+          <div className="text-base text-[#4A4A4A] mb-[5px]">오늘 하루는</div>
           <div className="text-[22px] font-bold text-[#A5B68D] mb-[15px]">
-            {reportData.status}
+            {getEmotionStatus(reportData.emotionScore)}
           </div>
 
           {/* Monthly Report Button moved inside reportCard */}
@@ -117,29 +179,61 @@ const DailyReportPage = () => {
           </button>
         </div>
 
-        <div className="w-full bg-[#F2F2F2] rounded-lg p-[15px] flex flex-col items-center border border-[#E0E0E0] mb-[15px]">
-          <div className="w-full text-left">
-            <div className="flex justify-center gap-1.5 flex-wrap mb-[3px]">
-              {reportData.keywords.map((kw, idx) => (
-                <span
-                  key={idx}
-                  className="bg-white text-[#A5B68D] py-[3px] px-2.5 rounded-[15px] text-[11px] font-bold border border-[#A5B68D]"
-                >
-                  {kw}
-                </span>
-              ))}
-            </div>
-            <div className="my-2.5 border-b border-dashed border-[#DDD]"></div>
+        {/* Summary Section */}
+        <div className="w-full bg-[#F2F2F2] rounded-lg p-[15px] flex flex-col border border-[#E0E0E0] mb-[15px]">
+          <div className="w-full">
             <div className="text-[13px] font-bold text-[#5D5A54] mb-2 text-center">
-              💡 아이의 마음 들여다보기
+              💡 오늘의 요약
             </div>
-            <div className="text-xs text-[#4A4A4A] leading-relaxed break-keep">
-              {reportData.insight}
+            <div className="text-xs text-[#4A4A4A] leading-relaxed break-keep mb-3">
+              {reportData.summary}
             </div>
-            <div className="my-2.5 border-b border-dashed border-[#DDD]"></div>
-            <div className="text-[11px] text-[#888] italic text-center">
-              "{reportData.tip}"
-            </div>
+
+            {reportData.topPost && (
+              <>
+                <div className="my-2.5 border-b border-dashed border-[#DDD]"></div>
+                <div className="text-[13px] font-bold text-[#5D5A54] mb-2">
+                  📌 추천 게시글
+                </div>
+                <div className="text-xs text-[#4A4A4A] leading-relaxed">
+                  {reportData.topPost}
+                </div>
+              </>
+            )}
+
+            {reportData.event && (
+              <>
+                <div className="my-2.5 border-b border-dashed border-[#DDD]"></div>
+                <div className="text-[13px] font-bold text-[#5D5A54] mb-2">
+                  📅 일정 안내
+                </div>
+                <div className="text-xs text-[#4A4A4A] leading-relaxed">
+                  {reportData.event}
+                </div>
+              </>
+            )}
+
+            {reportData.subsidy && (
+              <>
+                <div className="my-2.5 border-b border-dashed border-[#DDD]"></div>
+                <div className="text-[13px] font-bold text-[#5D5A54] mb-2">
+                  💰 혜택 정보
+                </div>
+                <div className="text-xs text-[#4A4A4A] leading-relaxed mb-2">
+                  {reportData.subsidy}
+                </div>
+                {reportData.subsidyUrl && (
+                  <a
+                    href={reportData.subsidyUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs text-[#A5B68D] underline"
+                  >
+                    자세히 보기 →
+                  </a>
+                )}
+              </>
+            )}
           </div>
         </div>
       </div>

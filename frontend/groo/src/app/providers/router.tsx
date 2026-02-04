@@ -1,6 +1,7 @@
 // src/app/providers/router.tsx
 import { createBrowserRouter } from "react-router-dom";
 import ParentLayout from "../layout/ParentLayout";
+import PageTransition from "../layout/PageTransition";
 import SplashPage from "../../pages/splash/ui/SplashPage";
 import LoginChoosePage from "../../pages/login/ui/LoginChoosePage";
 import LoginPage from "../../pages/login/ui/LoginPage";
@@ -32,15 +33,27 @@ import PostCreate from "../../pages/board/ui/PostCreate";
 export const router = createBrowserRouter([
   {
     path: "/",
-    element: <SplashPage />,
+    element: (
+      <PageTransition>
+        <SplashPage />
+      </PageTransition>
+    ),
   },
   {
     path: "/main/children",
-    element: <ChildrenMainPage />,
+    element: (
+      <PageTransition>
+        <ChildrenMainPage />
+      </PageTransition>
+    ),
   },
   {
     path: "/avatar",
-    element: <AvatarPage />,
+    element: (
+      <PageTransition>
+        <AvatarPage />
+      </PageTransition>
+    ),
   },
   {
     element: <ParentLayout />,
@@ -93,54 +106,106 @@ export const router = createBrowserRouter([
   },
   {
     path: "/chat/parent",
-    element: <ParentChatPage />,
+    element: (
+      <PageTransition>
+        <ParentChatPage />
+      </PageTransition>
+    ),
   },
   {
     path: "/chat/children",
-    element: <ChildrenChatPage />,
+    element: (
+      <PageTransition>
+        <ChildrenChatPage />
+      </PageTransition>
+    ),
   },
   {
     path: "/boards/create",
-    element: <PostCreate />,
+    element: (
+      <PageTransition>
+        <PostCreate />
+      </PageTransition>
+    ),
   },
   {
     path: "/boards/:postId",
-    element: <PostDetail />,
+    element: (
+      <PageTransition>
+        <PostDetail />
+      </PageTransition>
+    ),
   },
   {
     path: "/loginChoose",
-    element: <LoginChoosePage />,
+    element: (
+      <PageTransition>
+        <LoginChoosePage />
+      </PageTransition>
+    ),
   },
   {
     path: "/login",
-    element: <LoginPage />,
+    element: (
+      <PageTransition>
+        <LoginPage />
+      </PageTransition>
+    ),
   },
   {
     path: "/signup/1",
-    element: <SignupPage_1 />,
+    element: (
+      <PageTransition>
+        <SignupPage_1 />
+      </PageTransition>
+    ),
   },
   {
     path: "/signup/2",
-    element: <SignupPage_2 />,
+    element: (
+      <PageTransition>
+        <SignupPage_2 />
+      </PageTransition>
+    ),
   },
   {
     path: "/signup/3",
-    element: <SignupPage_3 />,
+    element: (
+      <PageTransition>
+        <SignupPage_3 />
+      </PageTransition>
+    ),
   },
   {
     path: "/signup/4",
-    element: <SignupPage_4 />,
+    element: (
+      <PageTransition>
+        <SignupPage_4 />
+      </PageTransition>
+    ),
   },
   {
     path: "/signup/5",
-    element: <SignupPage_5 />,
+    element: (
+      <PageTransition>
+        <SignupPage_5 />
+      </PageTransition>
+    ),
   },
   {
     path: "/signup/6",
-    element: <SignupPage_6 />,
+    element: (
+      <PageTransition>
+        <SignupPage_6 />
+      </PageTransition>
+    ),
   },
   {
     path: "/signup/finish",
-    element: <SignupPage_finish />,
+    element: (
+      <PageTransition>
+        <SignupPage_finish />
+      </PageTransition>
+    ),
   },
 ]);
