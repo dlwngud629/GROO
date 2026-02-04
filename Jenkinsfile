@@ -99,12 +99,13 @@ pipeline {
           
 					# 멀티모듈 전체 빌드: common/domain 포함
           # 초기 안정화 단계에서는 test 제외 권장(나중에 test stage로 분리해서 적용)
-          ./gradlew clean build -x test
+          # --no-daemon 옵션을 추가하여 일회성 빌드로 진행 (메모리 관리 효율적)
+          ./gradlew clean build -x test --no-daemon
 
           # 패턴 복사(cp *SNAPSHOT.jar)는 plain.jar/다중 산출물에서 사고가 나기 쉬움
           # 그래서 Gradle 태스크로 항상 app.jar를 정확히 1개 생성하도록 강제
           # Docker 빌드 준비용 app.jar 추출
-          ./gradlew :api:copyBootJar :batch:copyBootJar
+          ./gradlew :api:copyBootJar :batch:copyBootJar --no-daemon
         '''
       }
     }
