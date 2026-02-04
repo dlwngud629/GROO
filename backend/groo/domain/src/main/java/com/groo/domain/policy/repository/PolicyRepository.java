@@ -3,7 +3,11 @@ package com.groo.domain.policy.repository;
 import com.groo.domain.policy.entity.Policy;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.querydsl.QuerydslPredicateExecutor;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 public interface PolicyRepository extends JpaRepository<Policy, Long>,
@@ -20,4 +24,19 @@ public interface PolicyRepository extends JpaRepository<Policy, Long>,
      * @return 해당 external_id의 정책 (Optional)
      */
     Optional<Policy> findByExternalId(String externalId);
+
+    @Query("""
+            select p from Policy p
+            where p.region = :region
+              and (:age is null or (p.minAge is null or p.minAge <= :age))
+              and (:age is null or (p.maxAge is null or p.maxAge >= :age))
+              and (p.startDate is null or p.startDate <= :today)
+              and (p.endDate is null or p.endDate >= :today)
+            order by p.endDate asc nulls last, p.createdAt desc
+            """)
+    List<Policy> findEligiblePolicies(
+            @Param("region") String region,
+            @Param("age") Integer age,
+            @Param("today") LocalDate today
+    );
 }

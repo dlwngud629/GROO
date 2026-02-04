@@ -14,4 +14,6 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     List<Post> findByBoardBoardIdAndDeletedYnOrderByPostIdDesc(Long boardId, String deletedYn, Pageable pageable);
 
     List<Post> findByBoardBoardIdAndDeletedYnAndPostIdLessThanOrderByPostIdDesc(Long boardId, String deletedYn, Long postId, Pageable pageable);
+
+    List<Post> findByBoardBoardIdAndDeletedYnOrderByPostIdDesc(Long boardId, String deletedYn);
 }
