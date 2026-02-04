@@ -30,7 +30,7 @@ const SettingsPage = () => {
             <button
               onClick={() => setIsNotificationEnabled(!isNotificationEnabled)}
               className={`relative w-12 h-6 rounded-full transition-colors ${
-                isNotificationEnabled ? "bg-[#5D5FEF]" : "bg-gray-300"
+                isNotificationEnabled ? "bg-[#A5B68D]" : "bg-gray-300"
               }`}
             >
               <div

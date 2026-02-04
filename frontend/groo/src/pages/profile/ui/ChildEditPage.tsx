@@ -66,7 +66,7 @@ const ChildEditPage = () => {
       // 서버에 이미지 업로드
       const response = await memberApi.uploadProfileImage(file);
       if (response.code === "SUCCESS") {
-        setProfileImageUrl(response.data.profileImageUrl);
+        setProfileImageUrl(response.data.url);
       } else {
         console.error("프로필 이미지 업로드 실패:", response);
         alert("프로필 이미지 업로드에 실패했습니다.");

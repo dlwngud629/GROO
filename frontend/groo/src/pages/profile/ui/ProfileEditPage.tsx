@@ -204,7 +204,7 @@ const ProfileEditPage = () => {
       // 서버에 파일 업로드
       const response = await memberApi.uploadProfileImage(file);
       if (response.code === "SUCCESS") {
-        const newImageUrl = response.data.profileImageUrl;
+        const newImageUrl = response.data.url;
         setProfileImageUrl(newImageUrl);
 
         // 전역 상태 업데이트
@@ -251,7 +251,7 @@ const ProfileEditPage = () => {
               </button>
               <button
                 onClick={handleNicknameUpdate}
-                className="flex-1 py-2 bg-[#5D5FEF] text-white rounded-lg font-medium"
+                className="flex-1 py-2 bg-[#A5B68D] text-white rounded-lg font-medium"
               >
                 Ok
               </button>
@@ -286,7 +286,7 @@ const ProfileEditPage = () => {
                   </button>
                   <button
                     onClick={handleSendVerificationCode}
-                    className="flex-1 py-2 bg-[#5D5FEF] text-white rounded-lg font-medium"
+                    className="flex-1 py-2 bg-[#A5B68D] text-white rounded-lg font-medium"
                   >
                     인증코드 발송
                   </button>
@@ -399,7 +399,7 @@ const ProfileEditPage = () => {
           />
           <button
             onClick={handleProfileImageClick}
-            className="bg-[#333] text-white px-6 py-2 rounded-lg text-sm"
+            className="bg-[#A5B68D] text-white px-6 py-2 rounded-lg text-sm"
           >
             프로필 사진 수정하기
           </button>
