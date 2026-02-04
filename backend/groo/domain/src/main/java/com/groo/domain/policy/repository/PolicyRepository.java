@@ -1,5 +1,6 @@
 package com.groo.domain.policy.repository;
 
+import com.groo.domain.common.enums.Region;
 import com.groo.domain.policy.entity.Policy;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.querydsl.QuerydslPredicateExecutor;
@@ -35,7 +36,7 @@ public interface PolicyRepository extends JpaRepository<Policy, Long>,
             order by p.endDate asc nulls last, p.createdAt desc
             """)
     List<Policy> findEligiblePolicies(
-            @Param("region") String region,
+            @Param("region") Region region,
             @Param("age") Integer age,
             @Param("today") LocalDate today
     );

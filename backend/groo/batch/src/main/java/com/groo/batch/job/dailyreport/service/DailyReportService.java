@@ -13,6 +13,7 @@ import com.groo.domain.chat.entity.Chat;
 import com.groo.domain.chat.repository.ChatRepository;
 import com.groo.domain.event.entity.Event;
 import com.groo.domain.event.repository.EventRepository;
+import com.groo.domain.common.enums.Region;
 import com.groo.domain.member.entity.Member;
 import com.groo.domain.member.repository.MemberRepository;
 import com.groo.domain.policy.entity.Policy;
@@ -251,7 +252,11 @@ public class DailyReportService {
         if (member.getRegion() == null) {
             return null;
         }
-        List<Policy> policies = policyRepository.findEligiblePolicies(member.getRegion(), getAgeInKst(member), reportDate);
+        Region memberRegion = Region.fromCodeOrName(member.getRegion()).orElse(null);
+        if (memberRegion == null) {
+            return null;
+        }
+        List<Policy> policies = policyRepository.findEligiblePolicies(memberRegion, getAgeInKst(member), reportDate);
         if (policies.isEmpty()) {
             return null;
         }
@@ -259,7 +264,7 @@ public class DailyReportService {
         return DailyReportInput.PolicyBundle.builder()
                 .title(policy.getTitle())
                 .content(policy.getContent())
-                .region(policy.getRegion())
+                .region(policy.getRegion() == null ? null : policy.getRegion().getShortName())
                 .minAge(policy.getMinAge())
                 .maxAge(policy.getMaxAge())
                 .startDate(policy.getStartDate())
