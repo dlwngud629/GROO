@@ -134,21 +134,23 @@ const ChildrenMainPage = () => {
       {/* 메인 컨텐츠 영역 */}
       <div className="flex-1 flex flex-col items-center pb-8">
         {/* 날짜 및 이름 */}
-        <div className="flex flex-col items-center justify-center w-full gap-3 mb-3">
+        <div className="flex flex-col items-center justify-center w-full gap-3 mb-3 h-[150px]">
           <span className="bg-[#E4EFE7] text-[#5D8E6C] px-[25px] py-[10px] rounded-[30px] text-[22px] font-bold flex items-center justify-center">
             {dateString}
           </span>
-          <div className="flex flex-col items-center gap-2">
-            <div className="flex items-center border-b-4 border-[#5D8E6C] pb-[5px]">
-              <span className="text-[37px] font-black text-[#5D8E6C]">
+          <div className="flex flex-col items-center gap-1 h-[90px] justify-center">
+            <div className="flex items-center border-b-4 border-[#5D8E6C] pb-[2px]">
+              <span className="text-[32px] font-black text-[#5D8E6C]">
                 쑥쑥이
               </span>
             </div>
-            {selectedChild && (
-              <span className="text-[22px] font-bold text-[#A5B68D]">
-                {selectedChild.nickname}
-              </span>
-            )}
+            <div className="h-[28px] flex items-center justify-center">
+              {selectedChild && (
+                <span className="text-[22px] font-bold text-[#A5B68D]">
+                  {selectedChild.nickname}
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
