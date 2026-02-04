@@ -3,7 +3,6 @@ package com.groo.api.global.kakao;
 import com.groo.api.global.kakao.dto.KakaoUserResponse;
 import com.groo.common.error.ErrorCode;
 import com.groo.common.exception.BasicException;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -36,7 +35,7 @@ public class KakaoClient {
                 .uri(kakaoUserInfoUrl)
                 .header("Authorization", "Bearer " + accessToken)
                 .retrieve()
-                .onStatus(HttpStatusCode::is4xxClientError, clientResponse -> 
+                .onStatus(HttpStatusCode::is4xxClientError, clientResponse ->
                     clientResponse.bodyToMono(String.class)
                         .flatMap(errorBody -> {
                             log.error("Kakao API Client Error: Status={}, Body={}", clientResponse.statusCode(), errorBody);
