@@ -26,7 +26,7 @@ public class KakaoWebClientConfig {
         HttpClient httpClient = HttpClient.create()
                 .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, CONNECT_TIMEOUT_MILLIS)
                 .responseTimeout(Duration.ofSeconds(READ_TIMEOUT_SECONDS))
-                .doOnConnected(conn -> 
+                .doOnConnected(conn ->
                         conn.addHandlerLast(new ReadTimeoutHandler(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS))
                             .addHandlerLast(new WriteTimeoutHandler(WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)));
 
