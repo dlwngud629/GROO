@@ -77,7 +77,7 @@ const PostCreate = () => {
   };
 
   return (
-    <div className="flex flex-col h-screen bg-white font-['NanumSquareNeo',sans-serif] max-w-[450px] mx-auto">
+    <div className="flex flex-col h-screen bg-white font-['NanumBarunGothic',sans-serif] max-w-[450px] mx-auto">
       {/* 헤더 영역 */}
       <div className="flex justify-between items-center py-[15px] px-5 border-b border-[#EEEEEE] h-[60px] box-border">
         <span

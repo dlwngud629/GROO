@@ -3,11 +3,14 @@ import { ChevronLeft, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { authApi } from "../../../shared/api/auth";
 import { childApi } from "../../../shared/api/child";
+import { policyApi } from "../../../shared/api/policy";
 import { useAuthStore } from "../../../entities/user/model/store";
+import { usePolicyStore } from "../../../shared/store/policyStore";
 
 const LoginPage = () => {
   const navigate = useNavigate();
   const setAccessToken = useAuthStore((state) => state.setAccessToken);
+  const setPolicies = usePolicyStore((state) => state.setPolicies);
 
   // --- [상태 관리] 입력값 및 UI 제어 ---
   const [showPassword, setShowPassword] = useState(false); // 비밀번호 숨김/표시 토글
@@ -39,6 +42,19 @@ const LoginPage = () => {
         // accessToken: 메모리 (Zustand Store)
         // refreshToken: HttpOnly Cookie (서버가 자동 설정)
         setAccessToken(response.data.accessToken);
+
+        // 정책 데이터 미리 로드 (백그라운드에서 실행)
+        policyApi
+          .getPolicies({ page: 0, size: 1000, sort: "latest" })
+          .then((policyResponse) => {
+            if (policyResponse.code === "SUCCESS") {
+              setPolicies(policyResponse.data.content);
+            }
+          })
+          .catch((error) => {
+            console.error("Failed to prefetch policies:", error);
+            // 정책 로드 실패해도 로그인은 진행
+          });
 
         // 자녀 목록 확인
         try {

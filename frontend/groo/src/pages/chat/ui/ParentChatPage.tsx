@@ -20,7 +20,13 @@ type WhisperMessage = {
   segments?: WhisperSegment[];
 };
 
-type Phase = "idle" | "connecting" | "listening" | "thinking" | "speaking" | "error";
+type Phase =
+  | "idle"
+  | "connecting"
+  | "listening"
+  | "thinking"
+  | "speaking"
+  | "error";
 
 type ChatMessage = {
   id: string;
@@ -55,7 +61,8 @@ const normalizeBase = (value?: string) => {
 const HTTP_BASE = normalizeBase(ENV_HTTP_BASE);
 const WS_BASE = normalizeBase(ENV_WS_BASE);
 
-const buildHttpUrl = (path: string) => (HTTP_BASE ? `${HTTP_BASE}${path}` : path);
+const buildHttpUrl = (path: string) =>
+  HTTP_BASE ? `${HTTP_BASE}${path}` : path;
 
 const buildWsUrl = () => {
   if (WS_BASE) {
@@ -74,7 +81,7 @@ const normalizeText = (text: string) => text.trim().replace(/[\s\.,!?~]/g, "");
 const downsampleBuffer = (
   buffer: Float32Array,
   inputSampleRate: number,
-  outputSampleRate: number
+  outputSampleRate: number,
 ) => {
   if (outputSampleRate === inputSampleRate) return buffer;
   const sampleRateRatio = inputSampleRate / outputSampleRate;
@@ -86,7 +93,11 @@ const downsampleBuffer = (
     const nextOffsetBuffer = Math.round((offsetResult + 1) * sampleRateRatio);
     let sum = 0;
     let count = 0;
-    for (let i = offsetBuffer; i < nextOffsetBuffer && i < buffer.length; i += 1) {
+    for (
+      let i = offsetBuffer;
+      i < nextOffsetBuffer && i < buffer.length;
+      i += 1
+    ) {
       sum += buffer[i];
       count += 1;
     }
@@ -134,12 +145,15 @@ const ParentChatPage = () => {
     setStatusText(PHASE_LABELS[nextPhase]);
   }, []);
 
-  const addChatMessage = useCallback((role: ChatMessage["role"], text: string) => {
-    const trimmed = text.trim();
-    if (!trimmed) return;
-    const id = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-    setChatMessages((prev) => [...prev, { id, role, text: trimmed }]);
-  }, []);
+  const addChatMessage = useCallback(
+    (role: ChatMessage["role"], text: string) => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      const id = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      setChatMessages((prev) => [...prev, { id, role, text: trimmed }]);
+    },
+    [],
+  );
 
   const startMeter = useCallback(() => {
     if (meterRafRef.current !== null) return;
@@ -223,11 +237,17 @@ const ParentChatPage = () => {
               continue;
             }
             const audioData = await resp.arrayBuffer();
-            if (!playbackContextRef.current || playbackContextRef.current.state === "closed") {
+            if (
+              !playbackContextRef.current ||
+              playbackContextRef.current.state === "closed"
+            ) {
               const AudioContextCtor =
                 window.AudioContext ||
-                (window as typeof window & { webkitAudioContext?: typeof AudioContext })
-                  .webkitAudioContext;
+                (
+                  window as typeof window & {
+                    webkitAudioContext?: typeof AudioContext;
+                  }
+                ).webkitAudioContext;
               if (!AudioContextCtor) {
                 console.error("AudioContext not supported");
                 return;
@@ -235,9 +255,10 @@ const ParentChatPage = () => {
               playbackContextRef.current = new AudioContextCtor();
             }
             await playbackContextRef.current.resume();
-            const audioBuffer = await playbackContextRef.current.decodeAudioData(
-              audioData.slice(0)
-            );
+            const audioBuffer =
+              await playbackContextRef.current.decodeAudioData(
+                audioData.slice(0),
+              );
             const sourceNode = playbackContextRef.current.createBufferSource();
             sourceNode.buffer = audioBuffer;
             sourceNode.connect(playbackContextRef.current.destination);
@@ -257,7 +278,7 @@ const ParentChatPage = () => {
         }
       }
     },
-    [setPhaseStatus]
+    [setPhaseStatus],
   );
 
   const processLlmQueue = useCallback(async () => {
@@ -315,7 +336,7 @@ const ParentChatPage = () => {
       llmQueueRef.current.push(text);
       void processLlmQueue();
     },
-    [processLlmQueue]
+    [processLlmQueue],
   );
 
   const buildOptions = useCallback(() => {
@@ -375,7 +396,8 @@ const ParentChatPage = () => {
             if (!normalized) continue;
             if (segment.text.trim().length < PARTIAL_SEND_MIN_LENGTH) continue;
             const now = Date.now();
-            if (now - lastPartialSentAtRef.current < PARTIAL_SEND_INTERVAL_MS) continue;
+            if (now - lastPartialSentAtRef.current < PARTIAL_SEND_INTERVAL_MS)
+              continue;
             if (normalized === lastFinalTextRef.current) continue;
             lastPartialSentAtRef.current = now;
             addChatMessage("user", segment.text);
@@ -394,7 +416,7 @@ const ParentChatPage = () => {
         }
       }
     },
-    [addChatMessage, enqueueLlm, setPhaseStatus]
+    [addChatMessage, enqueueLlm, setPhaseStatus],
   );
 
   const startMicStream = useCallback(async () => {
@@ -451,7 +473,11 @@ const ParentChatPage = () => {
       const rms = Math.sqrt(sum / input.length);
       const normalized = Math.min(1, rms * 3.2);
       inputLevelRef.current = inputLevelRef.current * 0.75 + normalized * 0.25;
-      const downsampled = downsampleBuffer(input, inputSampleRate, OUTPUT_SAMPLE_RATE);
+      const downsampled = downsampleBuffer(
+        input,
+        inputSampleRate,
+        OUTPUT_SAMPLE_RATE,
+      );
       ws.send(downsampled.buffer);
     };
     setPhaseStatus("listening");
@@ -496,7 +522,10 @@ const ParentChatPage = () => {
         const endMsg = new TextEncoder().encode("END_OF_AUDIO");
         ws.send(endMsg);
       }
-      if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+      if (
+        ws.readyState === WebSocket.OPEN ||
+        ws.readyState === WebSocket.CONNECTING
+      ) {
         ws.close();
       }
     }
@@ -551,7 +580,14 @@ const ParentChatPage = () => {
         setIsRecording(false);
       }
     };
-  }, [buildOptions, handleMessage, resetSession, setPhaseStatus, startMicStream, stopPipeline]);
+  }, [
+    buildOptions,
+    handleMessage,
+    resetSession,
+    setPhaseStatus,
+    startMicStream,
+    stopPipeline,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -575,7 +611,9 @@ const ParentChatPage = () => {
   };
 
   const previewMessages = chatMessages.slice(-2);
-  const chatPreviewTitle = previewMessages.length ? "최근 대화" : "대화 시작하기";
+  const chatPreviewTitle = previewMessages.length
+    ? "최근 대화"
+    : "대화 시작하기";
   const micScale = isRecording ? 1 + inputLevel * 0.25 : 1;
   const micShadow = isRecording
     ? `0 12px ${18 + inputLevel * 22}px rgba(88, 160, 110, ${0.25 + inputLevel * 0.4})`
@@ -586,7 +624,10 @@ const ParentChatPage = () => {
 
   return (
     <div style={styles.container}>
-      <button style={styles.backButton} onClick={() => navigate("/main/parent")}>
+      <button
+        style={styles.backButton}
+        onClick={() => navigate("/main/parent")}
+      >
         <ArrowLeft size={28} color="#FFFFFF" strokeWidth={3} />
       </button>
 
@@ -623,7 +664,9 @@ const ParentChatPage = () => {
         </div>
         {previewMessages.length === 0 ? (
           <div style={styles.chatPreviewHint}>
-            {showLiveTranscript ? `듣는 중: ${liveTranscript}` : "탭해서 대화를 시작해요."}
+            {showLiveTranscript
+              ? `듣는 중: ${liveTranscript}`
+              : "탭해서 대화를 시작해요."}
           </div>
         ) : (
           <div style={styles.chatPreviewList}>
@@ -679,8 +722,18 @@ const ParentChatPage = () => {
             )}
           </AnimatePresence>
 
-          <div style={{ ...styles.rippleOuter, transform: `scale(${rippleOuterScale})` }}>
-            <div style={{ ...styles.rippleInner, transform: `scale(${rippleInnerScale})` }}>
+          <div
+            style={{
+              ...styles.rippleOuter,
+              transform: `scale(${rippleOuterScale})`,
+            }}
+          >
+            <div
+              style={{
+                ...styles.rippleInner,
+                transform: `scale(${rippleInnerScale})`,
+              }}
+            >
               <button
                 style={{
                   ...styles.micButton,
@@ -707,8 +760,14 @@ const ParentChatPage = () => {
       </div>
 
       {isChatExpanded && (
-        <div style={styles.chatOverlay} onClick={() => setIsChatExpanded(false)}>
-          <div style={styles.chatPanel} onClick={(event) => event.stopPropagation()}>
+        <div
+          style={styles.chatOverlay}
+          onClick={() => setIsChatExpanded(false)}
+        >
+          <div
+            style={styles.chatPanel}
+            onClick={(event) => event.stopPropagation()}
+          >
             <div style={styles.chatPanelHeader}>
               <span style={styles.chatPanelTitle}>대화 기록</span>
               <button
@@ -785,7 +844,7 @@ const styles = {
     color: "#A5B68D",
     marginTop: "5px",
     marginBottom: "5px",
-    fontFamily: "NanumSquare",
+    fontFamily: "NanumBarunGothic",
     flexShrink: 0,
   },
   imageContainer: {
@@ -913,7 +972,7 @@ const styles = {
     width: "100px",
     height: "100px",
     borderRadius: "50%",
-    backgroundColor: "#87BD94",
+    backgroundColor: "#52C41A",
     zIndex: 0,
   },
   rippleOuter: {
