@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import BottomNav from "../../../widgets/BottomNav/ui/BottomNav";
 import { eventApi, type Event } from "../../../shared/api/event";
 import { useAuthStore } from "../../../entities/user/model/store";
 
@@ -468,8 +467,6 @@ const CalendarPage = () => {
           </div>
         </div>
       )}
-
-      <BottomNav />
     </div>
   );
 };

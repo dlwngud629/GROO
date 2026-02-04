@@ -49,7 +49,7 @@ const PolicyPage = () => {
   const fetchPolicies = useCallback(
     async (page: number = 0, customFilters?: FilterValues) => {
       try {
-        const activeFilters = customFilters || filters;
+        const activeFilters = customFilters || { region: "", category: "" };
         const params: {
           page: number;
           size: number;
@@ -86,7 +86,7 @@ const PolicyPage = () => {
         throw err;
       }
     },
-    [filters],
+    [],
   );
 
   // 초기 데이터 로드
@@ -114,7 +114,10 @@ const PolicyPage = () => {
       }
     };
 
-    fetchInitialData();
+    // 맞춤 모드가 아닐 때만 초기 로드
+    if (!isCustomMode) {
+      fetchInitialData();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // 초기에 한 번만 실행
 
@@ -152,16 +155,33 @@ const PolicyPage = () => {
     const newMode = !isCustomMode;
     setIsCustomMode(newMode);
 
-    if (newMode) {
-      await fetchCustomPolicies();
-    } else {
-      const policies = await fetchPolicies(0);
-      setDisplayedPolicies(policies);
+    try {
+      setLoading(true);
+      if (newMode) {
+        // 맞춤 모드 ON: 맞춤 정책 가져오기
+        const response = await policyApi.getRecommendedPolicies(user.memberId);
+        setAllPolicies(response.data.content);
+        setDisplayedPolicies(response.data.content);
+      } else {
+        // 맞춤 모드 OFF: 일반 정책 가져오기
+        const policies = await fetchPolicies(0);
+        setDisplayedPolicies(policies);
+      }
+    } catch (err) {
+      console.error("정책 조회 실패:", err);
+      setError("정책을 불러오는데 실패했습니다.");
+    } finally {
+      setLoading(false);
     }
   };
 
   // 필터 변경
   const handleFilterChange = async (newFilters: FilterValues) => {
+    // 맞춤 모드일 때는 필터 변경 무시
+    if (isCustomMode) {
+      return;
+    }
+
     setFilters(newFilters);
     setCurrentPage(0);
     const policies = await fetchPolicies(0, newFilters);
@@ -170,7 +190,12 @@ const PolicyPage = () => {
 
   // 페이지 변경
   const handlePageChange = async (page: number) => {
-    const policies = await fetchPolicies(page);
+    // 맞춤 모드일 때는 페이지 변경 무시
+    if (isCustomMode) {
+      return;
+    }
+
+    const policies = await fetchPolicies(page, filters);
     setDisplayedPolicies(policies);
     // 스크롤을 상단으로 이동
     window.scrollTo({ top: 0, behavior: "smooth" });
