@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useBoardStore } from "../../../entities/board/model/store";
 import { boardApi } from "../../../shared/api/board";
 import type { Post } from "../../../entities/board/model/store";
+import Modal from "../../../shared/ui/Modal/Modal";
 
 const BoardPage = () => {
   const navigate = useNavigate();
@@ -11,6 +12,13 @@ const BoardPage = () => {
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Post[]>([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMessage, setModalMessage] = useState("");
+
+  const showAlert = (message: string) => {
+    setModalMessage(message);
+    setIsModalOpen(true);
+  };
 
   const {
     boards,
@@ -175,7 +183,7 @@ const BoardPage = () => {
       }
     } catch (error) {
       console.error("Failed to toggle like:", error);
-      alert("좋아요 처리 중 오류가 발생했습니다.");
+      showAlert("좋아요 처리 중 오류가 발생했습니다.");
     }
   };
 
@@ -395,6 +403,12 @@ const BoardPage = () => {
           </div>
         </div>
       )}
+
+      <Modal
+        isOpen={isModalOpen}
+        message={modalMessage}
+        onClose={() => setIsModalOpen(false)}
+      />
     </div>
   );
 };

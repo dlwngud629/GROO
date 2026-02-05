@@ -3,6 +3,7 @@ import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { childApi, type ChildDetail } from "../../../shared/api/child";
 import { memberApi } from "../../../shared/api/member";
+import Modal from "../../../shared/ui/Modal/Modal";
 
 const ChildEditPage = () => {
   const navigate = useNavigate();
@@ -16,6 +17,13 @@ const ChildEditPage = () => {
     null,
   );
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMessage, setModalMessage] = useState("");
+
+  const showAlert = (msg: string) => {
+    setModalMessage(msg);
+    setIsModalOpen(true);
+  };
 
   useEffect(() => {
     const fetchChildInfo = async () => {
@@ -45,13 +53,13 @@ const ChildEditPage = () => {
 
     // 파일 크기 체크 (5MB)
     if (file.size > 5 * 1024 * 1024) {
-      alert("파일 크기는 5MB 이하여야 합니다.");
+      showAlert("파일 크기는 5MB 이하여야 합니다.");
       return;
     }
 
     // 이미지 파일 체크
     if (!file.type.startsWith("image/")) {
-      alert("이미지 파일만 업로드 가능합니다.");
+      showAlert("이미지 파일만 업로드 가능합니다.");
       return;
     }
 
@@ -69,24 +77,24 @@ const ChildEditPage = () => {
         setProfileImageUrl(response.data.url);
       } else {
         console.error("프로필 이미지 업로드 실패:", response);
-        alert("프로필 이미지 업로드에 실패했습니다.");
+        showAlert("프로필 이미지 업로드에 실패했습니다.");
         setProfileImagePreview(null);
       }
     } catch (error) {
       console.error("프로필 이미지 업로드 실패:", error);
-      alert("프로필 이미지 업로드에 실패했습니다.");
+      showAlert("프로필 이미지 업로드에 실패했습니다.");
       setProfileImagePreview(null);
     }
   };
 
   const handleSave = async () => {
     if (!childName.trim()) {
-      alert("아기 이름을 입력해주세요.");
+      showAlert("아기 이름을 입력해주세요.");
       return;
     }
 
     if (!birthDate) {
-      alert("생일을 선택해주세요.");
+      showAlert("생일을 선택해주세요.");
       return;
     }
 
@@ -120,7 +128,7 @@ const ChildEditPage = () => {
       }
     } catch (error) {
       console.error("Failed to save child:", error);
-      alert(
+      showAlert(
         childId === "new"
           ? "아기 등록에 실패했습니다."
           : "아기 정보 수정에 실패했습니다.",
@@ -130,6 +138,11 @@ const ChildEditPage = () => {
 
   return (
     <div className="min-h-screen bg-[#F5F5F5] font-nanum max-w-[450px] mx-auto">
+      <Modal
+        isOpen={isModalOpen}
+        message={modalMessage}
+        onClose={() => setIsModalOpen(false)}
+      />
       {/* 헤더 */}
       <div className="bg-white p-5 flex items-center justify-between">
         <div className="flex items-center flex-1">

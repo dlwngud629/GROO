@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { Policy } from "../api/policy";
+import type { Policy } from "../../../shared/api/policy";
 
 interface PolicyStore {
   allPolicies: Policy[];

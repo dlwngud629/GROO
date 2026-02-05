@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { boardApi } from "../../../shared/api/board";
 import { useBoardStore } from "../../../entities/board/model/store";
 import { mileageApi } from "../../../shared/api/mileage";
+import Modal from "../../../shared/ui/Modal/Modal";
 
 const PostCreate = () => {
   const navigate = useNavigate();
@@ -10,6 +11,13 @@ const PostCreate = () => {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [selectedBoardId, setSelectedBoardId] = useState<number | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMessage, setModalMessage] = useState("");
+
+  const showAlert = (message: string) => {
+    setModalMessage(message);
+    setIsModalOpen(true);
+  };
 
   useEffect(() => {
     const fetchBoards = async () => {
@@ -35,12 +43,12 @@ const PostCreate = () => {
 
   const handleComplete = async () => {
     if (!title.trim() || !content.trim()) {
-      alert("제목과 내용을 입력해주세요.");
+      showAlert("제목과 내용을 입력해주세요.");
       return;
     }
 
     if (!selectedBoardId) {
-      alert("게시판을 선택해주세요.");
+      showAlert("게시판을 선택해주세요.");
       return;
     }
 
@@ -66,12 +74,12 @@ const PostCreate = () => {
     } catch (error: any) {
       const errorData = error.response?.data;
       if (errorData?.code === "INVALID_INPUT_VALUE") {
-        alert("입력값이 올바르지 않습니다.");
+        showAlert("입력값이 올바르지 않습니다.");
       } else if (errorData?.code === "BOARD_NOT_FOUND") {
-        alert("존재하지 않는 게시판입니다.");
+        showAlert("존재하지 않는 게시판입니다.");
       } else {
         console.error("게시글 작성 실패:", error);
-        alert("게시글 작성에 실패했습니다.");
+        showAlert("게시글 작성에 실패했습니다.");
       }
     }
   };
@@ -137,6 +145,12 @@ const PostCreate = () => {
           onChange={(e) => setContent(e.target.value)}
         />
       </div>
+
+      <Modal
+        isOpen={isModalOpen}
+        message={modalMessage}
+        onClose={() => setIsModalOpen(false)}
+      />
     </div>
   );
 };

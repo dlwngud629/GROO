@@ -5,7 +5,7 @@ import { authApi } from "../../../shared/api/auth";
 import { childApi } from "../../../shared/api/child";
 import { policyApi } from "../../../shared/api/policy";
 import { useAuthStore } from "../../../entities/user/model/store";
-import { usePolicyStore } from "../../../shared/store/policyStore";
+import { usePolicyStore } from "../../../entities/policy/model/store";
 import kakaoIcon from "../assets/kakao.png";
 import Modal from "../../../shared/ui/Modal/Modal";
 

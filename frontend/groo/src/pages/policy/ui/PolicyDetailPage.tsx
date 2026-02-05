@@ -187,7 +187,9 @@ const PolicyDetailPage = () => {
             </p>
             <p>
               <span className="font-semibold">등록일:</span>{" "}
-              {policy.createdAt ? new Date(policy.createdAt).toLocaleDateString("ko-KR") : "-"}
+              {policy.createdAt
+                ? new Date(policy.createdAt).toLocaleDateString("ko-KR")
+                : "-"}
             </p>
           </div>
         </div>
@@ -198,7 +200,7 @@ const PolicyDetailPage = () => {
             href={policy.detailUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="block w-full bg-[#A9B591] text-white text-center font-semibold py-4 rounded-lg hover:bg-[#8A9A6D] transition-colors"
+            className="block w-full bg-[#52C41A80] text-white text-center font-semibold py-4 rounded-lg hover:bg-[#8A9A6D] transition-colors"
           >
             복지로에서 자세히 보기
           </a>

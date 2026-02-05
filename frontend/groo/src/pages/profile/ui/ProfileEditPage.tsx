@@ -153,7 +153,7 @@ const ProfileEditPage = () => {
   // 1단계: 인증코드 발송
   const handleSendVerificationCode = async () => {
     if (!email.trim()) {
-      alert("이메일을 입력해주세요.");
+      showAlert("이메일을 입력해주세요.");
       return;
     }
 
@@ -164,14 +164,14 @@ const ProfileEditPage = () => {
       }
     } catch (error) {
       console.error("Failed to send verification code:", error);
-      alert("인증코드 발송에 실패했습니다.");
+      showAlert("인증코드 발송에 실패했습니다.");
     }
   };
 
   // 2단계: 인증코드 검증
   const handleVerifyCode = async () => {
     if (!verificationCode.trim()) {
-      alert("인증코드를 입력해주세요.");
+      showAlert("인증코드를 입력해주세요.");
       return;
     }
 
@@ -187,9 +187,9 @@ const ProfileEditPage = () => {
     } catch (error: any) {
       console.error("Failed to verify code:", error);
       if (error.response?.data?.code === "PASSWORD_RESET_CODE_INVALID") {
-        alert("유효하지 않은 인증 코드입니다.");
+        showAlert("유효하지 않은 인증 코드입니다.");
       } else {
-        alert("인증코드 검증에 실패했습니다.");
+        showAlert("인증코드 검증에 실패했습니다.");
       }
     }
   };
@@ -197,12 +197,12 @@ const ProfileEditPage = () => {
   // 3단계: 새 비밀번호 설정
   const handleUpdatePassword = async () => {
     if (!newPassword.trim()) {
-      alert("새 비밀번호를 입력해주세요.");
+      showAlert("새 비밀번호를 입력해주세요.");
       return;
     }
 
     if (newPassword.length < 8) {
-      alert("비밀번호는 8자 이상이어야 합니다.");
+      showAlert("비밀번호는 8자 이상이어야 합니다.");
       return;
     }
 
@@ -241,12 +241,12 @@ const ProfileEditPage = () => {
     try {
       const response = await memberApi.withdraw();
       if (response.code === "SUCCESS") {
-        alert("회원 탈퇴가 완료되었습니다.");
+        showAlert("회원 탈퇴가 완료되었습니다.");
         navigate("/login");
       }
     } catch (error) {
       console.error("Failed to withdraw:", error);
-      alert("회원 탈퇴에 실패했습니다.");
+      showAlert("회원 탈퇴에 실패했습니다.");
     }
   };
 
@@ -264,13 +264,13 @@ const ProfileEditPage = () => {
 
     // 파일 크기 체크 (5MB)
     if (file.size > 5 * 1024 * 1024) {
-      alert("파일 크기는 5MB 이하여야 합니다.");
+      showAlert("파일 크기는 5MB 이하여야 합니다.");
       return;
     }
 
     // 이미지 파일 체크
     if (!file.type.startsWith("image/")) {
-      alert("이미지 파일만 업로드 가능합니다.");
+      showAlert("이미지 파일만 업로드 가능합니다.");
       return;
     }
 
@@ -292,14 +292,14 @@ const ProfileEditPage = () => {
             setUser({ ...user, profileImageUrl: newImageUrl });
           }
 
-          alert("프로필 사진이 변경되었습니다.");
+          showAlert("프로필 사진이 변경되었습니다.");
         } else {
           throw new Error("프로필 업데이트 실패");
         }
       }
     } catch (error) {
       console.error("Failed to upload profile image:", error);
-      alert("프로필 사진 업로드에 실패했습니다.");
+      showAlert("프로필 사진 업로드에 실패했습니다.");
     }
   };
 
@@ -532,7 +532,7 @@ const ProfileEditPage = () => {
 
       {/* 헤더 */}
       <div className="bg-white p-5 flex items-center">
-        <button onClick={() => navigate(-1)} className="mr-4">
+        <button onClick={() => navigate("/main/parent")} className="mr-4">
           <ArrowLeft className="w-6 h-6" />
         </button>
       </div>

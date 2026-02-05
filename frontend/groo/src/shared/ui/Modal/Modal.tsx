@@ -37,7 +37,7 @@ const Modal = ({ isOpen, message, onClose, type = "info" }: ModalProps) => {
             {/* 확인 버튼 */}
             <button
               onClick={onClose}
-              className="w-full h-12 bg-groo-green-1 text-white font-bold rounded-xl shadow-sm active:scale-95 transition-transform"
+              className="w-full h-12 bg-[#52C41A80] text-white font-bold rounded-xl shadow-sm active:scale-95 transition-transform"
             >
               확인
             </button>

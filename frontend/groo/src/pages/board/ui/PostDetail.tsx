@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { boardApi } from "../../../shared/api/board";
 import { mileageApi } from "../../../shared/api/mileage";
 import { useAuthStore } from "../../../entities/user/model/store";
+import Modal from "../../../shared/ui/Modal/Modal";
 
 interface PostDetail {
   postId: number;
@@ -39,6 +40,13 @@ const PostDetail = () => {
   const [likeCount, setLikeCount] = useState(0);
   const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
   const [editingCommentText, setEditingCommentText] = useState("");
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMessage, setModalMessage] = useState("");
+
+  const showAlert = (message: string) => {
+    setModalMessage(message);
+    setIsModalOpen(true);
+  };
 
   useEffect(() => {
     const fetchData = async () => {
@@ -88,13 +96,13 @@ const PostDetail = () => {
       }
     } catch (error) {
       console.error("좋아요 처리 실패:", error);
-      alert("좋아요 처리 중 오류가 발생했습니다.");
+      showAlert("좋아요 처리 중 오류가 발생했습니다.");
     }
   };
 
   const handleCommentSubmit = async () => {
     if (!commentText.trim()) {
-      alert("댓글을 입력해주세요.");
+      showAlert("댓글을 입력해주세요.");
       return;
     }
 
@@ -121,7 +129,7 @@ const PostDetail = () => {
       }
     } catch (error) {
       console.error("댓글 작성 실패:", error);
-      alert("댓글 작성에 실패했습니다.");
+      showAlert("댓글 작성에 실패했습니다.");
     }
   };
 
@@ -146,7 +154,7 @@ const PostDetail = () => {
       setEditingCommentText("");
     } catch (error) {
       console.error("댓글 수정 실패:", error);
-      alert("댓글 수정에 실패했습니다.");
+      showAlert("댓글 수정에 실패했습니다.");
     }
   };
 
@@ -166,7 +174,7 @@ const PostDetail = () => {
       }
     } catch (error) {
       console.error("댓글 삭제 실패:", error);
-      alert("댓글 삭제에 실패했습니다.");
+      showAlert("댓글 삭제에 실패했습니다.");
     }
   };
 
@@ -206,7 +214,7 @@ const PostDetail = () => {
           <div className="flex gap-3">
             <button
               className="text-sm text-[#666] px-3 py-1 border border-[#DDD] rounded"
-              onClick={() => alert("수정 기능은 추후 구현 예정입니다.")}
+              onClick={() => showAlert("수정 기능은 추후 구현 예정입니다.")}
             >
               수정
             </button>
@@ -214,7 +222,7 @@ const PostDetail = () => {
               className="text-sm text-[#FF6B6B] px-3 py-1 border border-[#FF6B6B] rounded"
               onClick={() => {
                 if (confirm("정말 삭제하시겠습니까?")) {
-                  alert("삭제 기능은 추후 구현 예정입니다.");
+                  showAlert("삭제 기능은 추후 구현 예정입니다.");
                 }
               }}
             >
@@ -425,6 +433,12 @@ const PostDetail = () => {
           </div>
         </div>
       )}
+
+      <Modal
+        isOpen={isModalOpen}
+        message={modalMessage}
+        onClose={() => setIsModalOpen(false)}
+      />
     </div>
   );
 };
