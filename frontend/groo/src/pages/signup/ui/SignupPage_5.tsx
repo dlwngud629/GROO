@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ChevronLeft } from "lucide-react";
+import Modal from "../../../shared/ui/Modal/Modal";
 
 const SignupPage_5 = () => {
   const navigate = useNavigate();
@@ -10,6 +11,16 @@ const SignupPage_5 = () => {
   const [nickname, setNickname] = useState("");
   const [profileImage, setProfileImage] = useState<string | null>(null);
   const [region, setRegion] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+
+  // 모달 관련 상태
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMessage, setModalMessage] = useState("");
+
+  const showAlert = (msg: string) => {
+    setModalMessage(msg);
+    setIsModalOpen(true);
+  };
 
   const [year, setYear] = useState("");
   const [month, setMonth] = useState("");
@@ -25,7 +36,7 @@ const SignupPage_5 = () => {
       setRegion(location.state.region || "");
     } else {
       // 정보가 없으면 다시 1단계로 이동
-      alert("회원가입 정보가 없습니다. 다시 시도해주세요.");
+      showAlert("회원가입 정보가 없습니다. 다시 시도해주세요.");
       navigate("/signup/1");
     }
   }, [location, navigate]);
@@ -42,10 +53,14 @@ const SignupPage_5 = () => {
 
   /** 확인 버튼 핸들러 */
   const handleSubmit = () => {
+    if (isLoading) return;
+
     if (!year || !month || !day || !gender) {
-      alert("생년월일과 성별을 모두 입력해주세요.");
+      showAlert("생년월일과 성별을 모두 입력해주세요.");
       return;
     }
+
+    setIsLoading(true);
 
     // 생년월일 포맷: YYYY-MM-DD
     const birthDate = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
@@ -71,6 +86,11 @@ const SignupPage_5 = () => {
 
   return (
     <div className="flex flex-col h-screen p-8 bg-white max-w-[450px] mx-auto font-nanum overflow-y-hidden">
+      <Modal 
+        isOpen={isModalOpen} 
+        message={modalMessage} 
+        onClose={() => setIsModalOpen(false)} 
+      />
       {/* 헤더: 뒤로가기 및 단계 표시 */}
       <header className="flex justify-between items-center mb-10">
         <button
@@ -196,19 +216,20 @@ const SignupPage_5 = () => {
         </div>
       </div>
 
-      {/* 하단 버튼 */}
-      <div className="flex-1"></div>
-      <button
-        onClick={handleSubmit}
-        disabled={!isFormValid}
-        className={`w-full h-16 rounded-full font-bold text-[18px] transition-all border shrink-0 ${
-          !isFormValid
-            ? "bg-gray-50 text-gray-300 border-gray-200"
-            : "border-groo-green-1 text-groo-green-1 active:bg-groo-green-1 active:text-white"
-        }`}
-      >
-        확인
-      </button>
+      {/* 하단 버튼 (여백 추가) */}
+      <div className="px-2">
+        <button
+          onClick={handleSubmit}
+          disabled={!isFormValid || isLoading}
+          className={`w-full h-16 rounded-full font-bold text-[18px] transition-all border shrink-0 shadow-sm ${
+            !isFormValid || isLoading
+              ? "bg-gray-50 text-gray-300 border-gray-200"
+              : "border-groo-green-1 text-groo-green-1 active:bg-groo-green-1 active:text-white"
+          }`}
+        >
+          {isLoading ? "확인 중..." : "확인"}
+        </button>
+      </div>
     </div>
   );
 };

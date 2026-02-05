@@ -101,7 +101,7 @@ const ChildrenChatPage = () => {
 
   // 캐릭터 이미지 순환 로직
   useEffect(() => {
-    let interval: NodeJS.Timeout;
+    let interval: ReturnType<typeof setInterval>;
 
     if (isRecording) {
       const images = [tree3, tree2, tree1];

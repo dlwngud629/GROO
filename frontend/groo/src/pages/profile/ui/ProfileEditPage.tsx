@@ -4,6 +4,7 @@ import { ArrowLeft, ChevronDown } from "lucide-react";
 import { useAuthStore } from "../../../entities/user/model/store";
 import { memberApi } from "../../../shared/api/member";
 import { childApi, type ChildData } from "../../../shared/api/child";
+import Modal from "../../../shared/ui/Modal/Modal";
 
 const REGIONS = [
   "서울특별시",
@@ -38,6 +39,15 @@ const ProfileEditPage = () => {
   const [password, setPassword] = useState("");
   const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // 모달 관련 상태
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMessage, setModalMessage] = useState("");
+
+  const showAlert = (msg: string) => {
+    setModalMessage(msg);
+    setIsModalOpen(true);
+  };
 
   // 비밀번호 변경 관련
   const [email, setEmail] = useState("");
@@ -98,7 +108,7 @@ const ProfileEditPage = () => {
   // 닉네임 수정
   const handleNicknameUpdate = async () => {
     if (!nickname.trim()) {
-      alert("닉네임을 입력해주세요.");
+      showAlert("닉네임을 입력해주세요.");
       return;
     }
 
@@ -109,14 +119,14 @@ const ProfileEditPage = () => {
       }
     } catch (error) {
       console.error("Failed to update nickname:", error);
-      alert("닉네임 수정에 실패했습니다.");
+      showAlert("닉네임 수정에 실패했습니다.");
     }
   };
 
   // 주소 수정
   const handleAddressUpdate = async () => {
     if (!region.trim()) {
-      alert("지역을 선택해주세요.");
+      showAlert("지역을 선택해주세요.");
       return;
     }
 
@@ -136,7 +146,7 @@ const ProfileEditPage = () => {
       }
     } catch (error) {
       console.error("Failed to update address:", error);
-      alert("주소 수정에 실패했습니다.");
+      showAlert("주소 수정에 실패했습니다.");
     }
   };
 
@@ -209,7 +219,7 @@ const ProfileEditPage = () => {
       }
     } catch (error) {
       console.error("Failed to update password:", error);
-      alert("비밀번호 변경에 실패했습니다.");
+      showAlert("비밀번호 변경에 실패했습니다.");
     }
   };
 
@@ -295,6 +305,12 @@ const ProfileEditPage = () => {
 
   return (
     <div className="min-h-screen bg-[#F5F5F5] font-nanum max-w-[450px] mx-auto">
+      {/* 모달 메시지 창 */}
+      <Modal
+        isOpen={isModalOpen}
+        message={modalMessage}
+        onClose={() => setIsModalOpen(false)}
+      />
       {/* 닉네임 수정 모달 */}
       {showNicknameModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-5 overflow-hidden">

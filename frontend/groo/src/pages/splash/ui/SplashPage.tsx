@@ -9,8 +9,8 @@ const SplashPage = () => {
   useEffect(() => {
     const timer = setTimeout(() => {
       const isLogin = localStorage.getItem("accessToken");
-      navigate(isLogin ? "/main/parent" : "/loginChoose");
-    }, 2000); // 테스트를 위해 2초로 조정 (필요시 10000으로 복구)
+      navigate(isLogin ? "/main/parent" : "/login");
+    }, 2000); // 2초 후 이동
 
     return () => clearTimeout(timer);
   }, [navigate]);

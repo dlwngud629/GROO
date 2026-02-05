@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ChevronLeft, ChevronDown } from "lucide-react";
+import Modal from "../../../shared/ui/Modal/Modal";
 
 const REGIONS = [
   "서울특별시",
@@ -31,6 +32,16 @@ const SignupPage_4 = () => {
   const [profileImage, setProfileImage] = useState<string | null>(null);
   const [selectedRegion, setSelectedRegion] = useState("");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+
+  // 모달 관련 상태
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMessage, setModalMessage] = useState("");
+
+  const showAlert = (msg: string) => {
+    setModalMessage(msg);
+    setIsModalOpen(true);
+  };
 
   useEffect(() => {
     // SignupPage_3에서 전달한 정보를 가져옴
@@ -40,7 +51,7 @@ const SignupPage_4 = () => {
       setProfileImage(location.state.profileImage || null);
     } else {
       // 정보가 없으면 다시 1단계로 이동
-      alert("회원가입 정보가 없습니다. 다시 시도해주세요.");
+      showAlert("회원가입 정보가 없습니다. 다시 시도해주세요.");
       navigate("/signup/1");
     }
   }, [location, navigate]);
@@ -74,6 +85,13 @@ const SignupPage_4 = () => {
 
   return (
     <div className="flex flex-col h-screen p-8 bg-white max-w-[450px] mx-auto font-nanum overflow-y-hidden">
+      {/* 모달 메시지 창 */}
+      <Modal
+        isOpen={isModalOpen}
+        message={modalMessage}
+        onClose={() => setIsModalOpen(false)}
+      />
+
       {/* 헤더: 뒤로가기 및 단계 표시 */}
       <header className="flex justify-between items-center mb-10">
         <button
@@ -135,18 +153,20 @@ const SignupPage_4 = () => {
         </div>
       </div>
 
-      {/* 하단 버튼 */}
-      <button
-        onClick={handleSubmit}
-        disabled={!selectedRegion}
-        className={`w-full h-16 rounded-full font-bold text-[18px] transition-all border shrink-0 ${
-          !selectedRegion
-            ? "bg-gray-50 text-gray-300 border-gray-200"
-            : "border-groo-green-1 text-groo-green-1 active:bg-groo-green-1 active:text-white"
-        }`}
-      >
-        확인
-      </button>
+      {/* 하단 버튼 (여백 추가) */}
+      <div className="px-2">
+        <button
+          onClick={handleSubmit}
+          disabled={!selectedRegion}
+          className={`w-full h-16 rounded-full font-bold text-[18px] transition-all border shrink-0 shadow-sm ${
+            !selectedRegion
+              ? "bg-gray-50 text-gray-300 border-gray-200"
+              : "border-groo-green-1 text-groo-green-1 active:bg-groo-green-1 active:text-white"
+          }`}
+        >
+          확인
+        </button>
+      </div>
     </div>
   );
 };
