@@ -40,11 +40,11 @@ export const memberApi = {
     return response.data;
   },
 
-  /** [카카오 회원가입] POST /api/v1/members/signup/kakao */
+  /** [카카오 회원가입] POST /api/v1/members/kakao */
   signupWithKakao: async (
-    signupData: SignupRequest & { accessToken: string },
+    signupData: Omit<SignupRequest, "password"> & { providerId: string },
   ): Promise<ApiResponse<any>> => {
-    const response = await api.post("/members/signup/kakao", signupData);
+    const response = await api.post("/members/kakao", signupData);
     return response.data;
   },
 

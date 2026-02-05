@@ -135,7 +135,7 @@ const PolicyDetailPage = () => {
               {policy.title}
             </h2>
             <span className="text-sm bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full whitespace-nowrap">
-              {getRegionName(policy.region)}
+              {getRegionName(policy.regionCode)}
             </span>
           </div>
 
@@ -187,7 +187,7 @@ const PolicyDetailPage = () => {
             </p>
             <p>
               <span className="font-semibold">등록일:</span>{" "}
-              {new Date(policy.createdAt).toLocaleDateString("ko-KR")}
+              {policy.createdAt ? new Date(policy.createdAt).toLocaleDateString("ko-KR") : "-"}
             </p>
           </div>
         </div>

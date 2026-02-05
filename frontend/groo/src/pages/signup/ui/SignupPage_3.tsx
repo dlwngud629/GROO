@@ -3,6 +3,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ChevronLeft } from "lucide-react";
 import { memberApi } from "../../../shared/api/member";
+import Modal from "../../../shared/ui/Modal/Modal";
 
 const SignupPage_3 = () => {
   const navigate = useNavigate();
@@ -10,6 +11,7 @@ const SignupPage_3 = () => {
   const [nickname, setNickname] = useState("");
   const [email, setEmail] = useState("");
   const [isChecking, setIsChecking] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [checkResult, setCheckResult] = useState<
     "none" | "available" | "duplicated"
   >("none");
@@ -18,14 +20,25 @@ const SignupPage_3 = () => {
     null,
   ); // 미리보기용
 
+  // 모달 관련 상태
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMessage, setModalMessage] = useState("");
+
+  const showAlert = (msg: string) => {
+    setModalMessage(msg);
+    setIsModalOpen(true);
+  };
+
   useEffect(() => {
-    // SignupPage_2에서 전달한 이메일 정보를 가져옴
+    // SignupPage_2 또는 카카오 로그인에서 전달한 이메일 정보를 가져옴
     if (location.state && location.state.email) {
       setEmail(location.state.email);
     } else {
-      // 이메일 정보가 없으면 다시 1단계로 이동
-      alert("이메일 정보가 없습니다. 다시 시도해주세요.");
-      navigate("/signup/1");
+      // 이메일 정보가 없으면 카카오 로그인이 아니면 1단계로 이동
+      if (!location.state?.isKakao) {
+        showAlert("이메일 정보가 없습니다. 다시 시도해주세요.");
+        navigate("/signup/1");
+      }
     }
   }, [location, navigate]);
 
@@ -33,18 +46,20 @@ const SignupPage_3 = () => {
   const handleImageSelect = async (
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
+    if (isLoading) return;
+
     const file = event.target.files?.[0];
     if (!file) return;
 
     // 파일 크기 체크 (5MB)
     if (file.size > 5 * 1024 * 1024) {
-      alert("파일 크기는 5MB 이하여야 합니다.");
+      showAlert("파일 크기는 5MB 이하여야 합니다.");
       return;
     }
 
     // 이미지 파일 체크
     if (!file.type.startsWith("image/")) {
-      alert("이미지 파일만 업로드 가능합니다.");
+      showAlert("이미지 파일만 업로드 가능합니다.");
       return;
     }
 
@@ -55,6 +70,7 @@ const SignupPage_3 = () => {
     };
     reader.readAsDataURL(file);
 
+    setIsLoading(true);
     try {
       // 서버에 이미지 업로드
       const response = await memberApi.uploadProfileImage(file);
@@ -65,8 +81,10 @@ const SignupPage_3 = () => {
       }
     } catch (error) {
       console.error("프로필 이미지 업로드 실패:", error);
-      alert("프로필 이미지 업로드에 실패했습니다.");
+      showAlert("프로필 이미지 업로드에 실패했습니다.");
       setProfileImagePreview(null); // 실패 시 미리보기도 제거
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -91,17 +109,17 @@ const SignupPage_3 = () => {
           setCheckResult("available");
         }
       } else {
-        alert(res?.message || "닉네임 확인에 실패했습니다.");
+        showAlert(res?.message || "닉네임 확인에 실패했습니다.");
         setCheckResult("none");
       }
     } catch (error: any) {
       console.error("닉네임 중복 확인 오류:", error);
       // 400 에러인 경우 (잘못된 닉네임 형식)
       if (error.response?.status === 400) {
-        alert(error.response?.data?.message || "잘못된 닉네임 형식입니다.");
+        showAlert(error.response?.data?.message || "잘못된 닉네임 형식입니다.");
         setCheckResult("none");
       } else {
-        alert("닉네임 확인 중 오류가 발생했습니다.");
+        showAlert("닉네임 확인 중 오류가 발생했습니다.");
         setCheckResult("none");
       }
     } finally {
@@ -111,18 +129,19 @@ const SignupPage_3 = () => {
 
   /** 확인 버튼 핸들러 */
   const handleSubmit = () => {
+    if (isLoading || isChecking) return;
+
     // [임시] 닉네임만 입력하면 넘어갈 수 있게 함
     if (!nickname.trim()) {
-      alert("닉네임을 입력해주세요.");
+      showAlert("닉네임을 입력해주세요.");
       return;
     }
 
-    // 실제로는 중복 확인 필요: checkResult !== "available" 체크
-    /*
+    // 닉네임 중복 확인 필수 체크
     if (checkResult !== "available") {
+      showAlert("닉네임 중복 확인을 해주세요.");
       return;
     }
-    */
 
     // 다음 단계로 이동 (닉네임과 이메일 정보 전달)
     navigate("/signup/4", {
@@ -130,16 +149,34 @@ const SignupPage_3 = () => {
         email,
         nickname,
         profileImage,
+        // 카카오 관련 정보 유지
+        providerId: location.state?.providerId,
+        isKakao: location.state?.isKakao,
+        kakaoAccessToken: location.state?.kakaoAccessToken,
       },
     });
   };
 
+  /** 뒤로가기 버튼 핸들러 */
+  const handleBack = () => {
+    if (location.state?.isKakao) {
+      navigate("/login"); // 카카오 가입 중 뒤로가면 로그인 선택지로
+    } else {
+      navigate("/signup/2");
+    }
+  };
+
   return (
     <div className="flex flex-col h-screen p-8 bg-white max-w-[450px] mx-auto font-nanum overflow-y-hidden">
+      <Modal 
+        isOpen={isModalOpen} 
+        message={modalMessage} 
+        onClose={() => setIsModalOpen(false)} 
+      />
       {/* 헤더: 뒤로가기 및 단계 표시 */}
       <header className="flex justify-between items-center mb-10">
         <button
-          onClick={() => navigate("/signup/2")}
+          onClick={handleBack}
           className="w-10 h-10 flex items-center justify-center bg-groo-green-1/20 rounded-full text-groo-green-1"
         >
           <ChevronLeft size={24} />
@@ -242,18 +279,20 @@ const SignupPage_3 = () => {
         </div>
       </div>
 
-      {/* 하단 버튼 */}
-      <button
-        onClick={handleSubmit}
-        disabled={!nickname.trim()} // [임시] 닉네임만 입력하면 활성화
-        className={`w-full h-16 rounded-full font-bold text-[18px] transition-all border shrink-0 ${
-          !nickname.trim() // [임시] 실제로는 checkResult !== "available" 체크
-            ? "bg-gray-50 text-gray-300 border-gray-200"
-            : "border-groo-green-1 text-groo-green-1 active:bg-groo-green-1 active:text-white"
-        }`}
-      >
-        확인
-      </button>
+      {/* 하단 버튼 (여백 추가) */}
+      <div className="px-2">
+        <button
+          onClick={handleSubmit}
+          disabled={!nickname.trim() || isLoading || isChecking} // [임시] 닉네임만 입력하면 활성화
+          className={`w-full h-16 rounded-full font-bold text-[18px] transition-all border shrink-0 shadow-sm ${
+            !nickname.trim() || isLoading || isChecking // [임시] 실제로는 checkResult !== "available" 체크
+              ? "bg-gray-50 text-gray-300 border-gray-200"
+              : "border-groo-green-1 text-groo-green-1 active:bg-groo-green-1 active:text-white"
+          }`}
+        >
+          {isLoading ? "처리 중..." : "확인"}
+        </button>
+      </div>
     </div>
   );
 };

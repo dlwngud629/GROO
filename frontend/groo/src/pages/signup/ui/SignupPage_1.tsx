@@ -5,12 +5,23 @@ import { useNavigate } from "react-router-dom";
 import { ChevronLeft } from "lucide-react";
 import { memberApi } from "../../../shared/api/member";
 import { authApi } from "../../../shared/api/auth";
+import Modal from "../../../shared/ui/Modal/Modal";
 
 const SignupPage_1 = () => {
   const navigate = useNavigate();
   const [emailId, setEmailId] = useState("");
   const [domain, setDomain] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  
+  // 모달 관련 상태
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMessage, setModalMessage] = useState("");
+
+  const showAlert = (msg: string) => {
+    setModalMessage(msg);
+    setIsModalOpen(true);
+  };
+
   const TEST_MODE = import.meta.env.VITE_TEST_MODE === "true";
 
   // 이메일 전체 주소 조합
@@ -18,29 +29,31 @@ const SignupPage_1 = () => {
 
   /** 인증코드 받기 버튼 핸들러 */
   const handleSendAuthCode = async () => {
+    if (isLoading) return; // 연타 방지
+    
     if (!emailId || !domain) {
-      alert("이메일 주소를 모두 입력해주세요.");
+      showAlert("이메일 주소를 모두 입력해주세요.");
       return;
     }
 
     setIsLoading(true);
     try {
       if (TEST_MODE) {
-        // 테스트 모드: 성공 시 알림 없이 자연스럽게 다음 페이지로 이동
+        // 테스트 모드
         setTimeout(() => {
-          // 다음 단계(SignupPage_2)로 이동하며 이메일 정보 전달
           navigate("/signup/2", { state: { email: fullEmail } });
           setIsLoading(false);
         }, 800);
         return;
       }
+      // ... (기존 로직 동일)
 
       // 1. 이메일 중복 확인 (GET /api/v1/members/check-email)
       const checkRes = await memberApi.checkEmail(fullEmail);
 
       if (checkRes?.data?.isDuplicated) {
         // 중복된 경우: 가입된 이메일 알림
-        alert("이미 가입된 이메일입니다.");
+        showAlert("이미 가입된 이메일입니다.");
         setIsLoading(false);
         return;
       }
@@ -53,7 +66,7 @@ const SignupPage_1 = () => {
         navigate("/signup/2", { state: { email: fullEmail } });
       } else {
         const msg = sendRes?.message || "인증 코드 전송에 실패했습니다.";
-        alert(msg);
+        showAlert(msg);
       }
     } catch (error: any) {
       // 개발 환경에서 백엔드가 내려가 연결 거부(ECONNREFUSED) 등 네트워크 오류가 발생하면
@@ -87,13 +100,20 @@ const SignupPage_1 = () => {
       }
 
       const errorMsg = error.response?.data?.message || "오류가 발생했습니다.";
-      alert(errorMsg);
+      showAlert(errorMsg);
       setIsLoading(false);
     }
   };
 
   return (
     <div className="flex flex-col h-screen p-8 bg-white max-w-[450px] mx-auto font-nanum overflow-y-hidden">
+      {/* 모달 메시지 창 */}
+      <Modal
+        isOpen={isModalOpen}
+        message={modalMessage}
+        onClose={() => setIsModalOpen(false)}
+      />
+
       {/* 헤더: 뒤로가기 및 단계 표시 */}
       <header className="flex justify-between items-center mb-10">
         <button
@@ -152,18 +172,20 @@ const SignupPage_1 = () => {
         </div>
       </div>
 
-      {/* 하단 버튼 */}
-      <button
-        onClick={handleSendAuthCode}
-        disabled={isLoading || !emailId || !domain}
-        className={`w-full h-16 rounded-full font-bold text-[18px] transition-all border shrink-0 ${
-          isLoading || !emailId || !domain
-            ? "bg-gray-50 text-gray-300 border-gray-200"
-            : "border-groo-green-1 text-groo-green-1 active:bg-groo-green-1 active:text-white"
-        }`}
-      >
-        {isLoading ? "확인 중..." : "인증코드 받기"}
-      </button>
+      {/* 하단 버튼 (여백 추가) */}
+      <div className="px-2">
+        <button
+          onClick={handleSendAuthCode}
+          disabled={isLoading || !emailId || !domain}
+          className={`w-full h-16 rounded-full font-bold text-[18px] transition-all border shrink-0 shadow-sm ${
+            isLoading || !emailId || !domain
+              ? "bg-gray-50 text-gray-300 border-gray-200"
+              : "border-groo-green-1 text-groo-green-1 active:bg-groo-green-1 active:text-white"
+          }`}
+        >
+          {isLoading ? "확인 중..." : "인증코드 받기"}
+        </button>
+      </div>
     </div>
   );
 };
