@@ -14,7 +14,7 @@ const SignupPage_2 = () => {
   const [email, setEmail] = useState("");
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [verified, setVerified] = useState(false);
-  
+
   // 모달 관련 상태
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMessage, setModalMessage] = useState("");
@@ -23,7 +23,7 @@ const SignupPage_2 = () => {
     setModalMessage(msg);
     setIsModalOpen(true);
   };
-  
+
   // 타이머 관련 상태
   const [timeLeft, setTimeLeft] = useState(180); // 3분 (180초)
   const [isTimeOver, setIsTimeOver] = useState(false);
@@ -61,7 +61,7 @@ const SignupPage_2 = () => {
   /** 인증코드 확인 버튼 핸들러 */
   const handleVerifyCode = async () => {
     if (isLoading) return;
-    
+
     if (isTimeOver) {
       showAlert("인증 시간이 만료되었습니다. 코드를 재발송해주세요.");
       return;
@@ -84,7 +84,9 @@ const SignupPage_2 = () => {
         showAlert(res?.message || "인증번호가 일치하지 않거나 만료되었습니다.");
       }
     } catch (error: any) {
-      showAlert(error.response?.data?.message || "인증번호가 일치하지 않습니다.");
+      showAlert(
+        error.response?.data?.message || "인증번호가 일치하지 않습니다.",
+      );
     } finally {
       setIsLoading(false);
     }
@@ -93,7 +95,7 @@ const SignupPage_2 = () => {
   /** 인증코드 재발송 핸들러 */
   const handleResendCode = async () => {
     if (isLoading) return;
-    
+
     setIsLoading(true);
     try {
       const res = await authApi.sendEmailCode(email);
@@ -112,18 +114,18 @@ const SignupPage_2 = () => {
 
   return (
     <div className="flex flex-col h-screen p-8 bg-white max-w-[450px] mx-auto font-nanum overflow-y-hidden">
-      <Modal 
-        isOpen={isModalOpen} 
-        message={modalMessage} 
-        onClose={() => setIsModalOpen(false)} 
+      <Modal
+        isOpen={isModalOpen}
+        message={modalMessage}
+        onClose={() => setIsModalOpen(false)}
       />
       {/* 헤더 */}
       <header className="flex justify-between items-center mb-10">
         <button
           onClick={() => navigate("/signup/1")}
-          className="w-10 h-10 flex items-center justify-center bg-groo-green-1/20 rounded-full text-groo-green-1"
+          className="w-10 h-10 flex items-center justify-center bg-[#52C41A] rounded-full text-white shadow-md"
         >
-          <ChevronLeft size={24} />
+          <ChevronLeft size={24} strokeWidth={2.5} />
         </button>
         <span className="text-gray-400 font-medium text-[18px]">2 / 6</span>
       </header>
@@ -131,7 +133,7 @@ const SignupPage_2 = () => {
       {/* 타이틀 */}
       <div className="mb-12">
         <h2 className="text-[26px] font-bold leading-tight text-gray-800">
-          <span className="text-groo-green-1">인증코드</span>를 입력하세요.
+          <span className="text-[#52C41A]">인증코드</span>를 입력하세요.
         </h2>
         <p className="text-gray-500 mt-2 text-[14px]">
           {email} 주소로 보낸 코드를 입력해주세요.
@@ -147,13 +149,17 @@ const SignupPage_2 = () => {
               placeholder="인증코드 입력"
               maxLength={6}
               value={authCode}
-              onChange={(e) => setAuthCode(e.target.value.replace(/[^0-9]/g, ""))}
+              onChange={(e) =>
+                setAuthCode(e.target.value.replace(/[^0-9]/g, ""))
+              }
               className={`w-full h-14 px-4 border rounded-xl outline-none transition-all text-lg font-medium ${
-                isTimeOver ? "border-red-300 bg-red-50" : "border-gray-300 focus:border-groo-green-1"
+                isTimeOver
+                  ? "border-red-300 bg-red-50"
+                  : "border-gray-300 focus:border-[#52C41A]"
               }`}
             />
             {/* 타이머 표시 */}
-            <div className="absolute right-4 top-1/2 -translate-y-1/2 font-medium text-groo-green-1">
+            <div className="absolute right-4 top-1/2 -translate-y-1/2 font-medium text-[#52C41A]">
               {isTimeOver ? (
                 <span className="text-red-500">만료</span>
               ) : (
@@ -167,7 +173,7 @@ const SignupPage_2 = () => {
             <button
               onClick={handleResendCode}
               disabled={isLoading}
-              className="text-xs font-bold text-groo-green-1 hover:underline decoration-2 underline-offset-4"
+              className="text-xs font-bold text-[#52C41A] hover:underline decoration-2 underline-offset-4"
             >
               코드 재발송
             </button>
@@ -180,10 +186,10 @@ const SignupPage_2 = () => {
         <button
           onClick={handleVerifyCode}
           disabled={isLoading || authCode.length !== 6 || isTimeOver}
-          className={`w-full h-16 rounded-full font-bold text-[18px] transition-all border shrink-0 shadow-sm ${
+          className={`w-full h-16 rounded-full font-bold text-[18px] transition-all shrink-0 shadow-md ${
             isLoading || authCode.length !== 6 || isTimeOver
-              ? "bg-gray-50 text-gray-300 border-gray-200"
-              : "border-groo-green-1 text-groo-green-1 active:bg-groo-green-1 active:text-white"
+              ? "bg-gray-200 text-gray-400"
+              : "bg-[#52C41A] text-white hover:bg-[#4AB818]"
           }`}
         >
           {isLoading ? "확인 중..." : "인증코드 확인"}

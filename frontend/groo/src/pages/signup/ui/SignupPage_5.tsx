@@ -86,18 +86,18 @@ const SignupPage_5 = () => {
 
   return (
     <div className="flex flex-col h-screen p-8 bg-white max-w-[450px] mx-auto font-nanum overflow-y-hidden">
-      <Modal 
-        isOpen={isModalOpen} 
-        message={modalMessage} 
-        onClose={() => setIsModalOpen(false)} 
+      <Modal
+        isOpen={isModalOpen}
+        message={modalMessage}
+        onClose={() => setIsModalOpen(false)}
       />
       {/* 헤더: 뒤로가기 및 단계 표시 */}
       <header className="flex justify-between items-center mb-10">
         <button
           onClick={() => navigate("/signup/4")}
-          className="w-10 h-10 flex items-center justify-center bg-groo-green-1/20 rounded-full text-groo-green-1"
+          className="w-10 h-10 flex items-center justify-center bg-[#52C41A] rounded-full text-white shadow-md"
         >
-          <ChevronLeft size={24} />
+          <ChevronLeft size={24} strokeWidth={2.5} />
         </button>
         <span className="text-gray-400 font-medium text-[18px]">5 / 6</span>
       </header>
@@ -105,7 +105,7 @@ const SignupPage_5 = () => {
       {/* 타이틀 섹션 */}
       <div className="mb-12">
         <h2 className="text-[26px] font-bold leading-tight text-gray-800">
-          <span className="text-groo-green-1">생년월일</span>을 입력하세요.
+          <span className="text-[#52C41A]">생년월일</span>을 입력하세요.
         </h2>
       </div>
 
@@ -115,7 +115,7 @@ const SignupPage_5 = () => {
           <select
             value={year}
             onChange={(e) => setYear(e.target.value)}
-            className="flex-1 h-14 px-4 pr-8 border border-gray-300 rounded-xl focus:border-groo-green-1 outline-none text-lg font-medium bg-white appearance-none"
+            className="flex-1 h-14 px-4 pr-8 border border-gray-300 rounded-xl focus:border-[#52C41A] outline-none text-lg font-medium bg-white appearance-none"
             style={{
               backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`,
               backgroundRepeat: "no-repeat",
@@ -134,7 +134,7 @@ const SignupPage_5 = () => {
           <select
             value={month}
             onChange={(e) => setMonth(e.target.value)}
-            className="flex-1 h-14 px-4 pr-8 border border-gray-300 rounded-xl focus:border-groo-green-1 outline-none text-lg font-medium bg-white appearance-none"
+            className="flex-1 h-14 px-4 pr-8 border border-gray-300 rounded-xl focus:border-[#52C41A] outline-none text-lg font-medium bg-white appearance-none"
             style={{
               backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`,
               backgroundRepeat: "no-repeat",
@@ -153,7 +153,7 @@ const SignupPage_5 = () => {
           <select
             value={day}
             onChange={(e) => setDay(e.target.value)}
-            className="flex-1 h-14 px-4 pr-8 border border-gray-300 rounded-xl focus:border-groo-green-1 outline-none text-lg font-medium bg-white appearance-none"
+            className="flex-1 h-14 px-4 pr-8 border border-gray-300 rounded-xl focus:border-[#52C41A] outline-none text-lg font-medium bg-white appearance-none"
             style={{
               backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`,
               backgroundRepeat: "no-repeat",
@@ -174,14 +174,14 @@ const SignupPage_5 = () => {
       {/* 성별 선택 섹션 */}
       <div className="mb-12">
         <h2 className="text-[26px] font-bold leading-tight text-gray-800 mb-6">
-          <span className="text-groo-green-1">성별</span>을 입력하세요.
+          <span className="text-[#52C41A]">성별</span>을 입력하세요.
         </h2>
 
         <div className="flex gap-4">
           <label
             className={`flex-1 h-14 flex items-center justify-center border-2 rounded-xl cursor-pointer transition-all ${
               gender === "M"
-                ? "border-groo-green-1 bg-groo-green-1/10 text-groo-green-1 font-bold"
+                ? "border-[#52C41A] bg-[#52C41A]/10 text-[#52C41A] font-bold"
                 : "border-gray-300 text-gray-600"
             }`}
           >
@@ -199,7 +199,7 @@ const SignupPage_5 = () => {
           <label
             className={`flex-1 h-14 flex items-center justify-center border-2 rounded-xl cursor-pointer transition-all ${
               gender === "F"
-                ? "border-groo-green-1 bg-groo-green-1/10 text-groo-green-1 font-bold"
+                ? "border-[#52C41A] bg-[#52C41A]/10 text-[#52C41A] font-bold"
                 : "border-gray-300 text-gray-600"
             }`}
           >
@@ -221,10 +221,10 @@ const SignupPage_5 = () => {
         <button
           onClick={handleSubmit}
           disabled={!isFormValid || isLoading}
-          className={`w-full h-16 rounded-full font-bold text-[18px] transition-all border shrink-0 shadow-sm ${
+          className={`w-full h-16 rounded-full font-bold text-[18px] transition-all shrink-0 shadow-md ${
             !isFormValid || isLoading
-              ? "bg-gray-50 text-gray-300 border-gray-200"
-              : "border-groo-green-1 text-groo-green-1 active:bg-groo-green-1 active:text-white"
+              ? "bg-gray-200 text-gray-400"
+              : "bg-[#52C41A] text-white hover:bg-[#4AB818]"
           }`}
         >
           {isLoading ? "확인 중..." : "확인"}

@@ -50,21 +50,24 @@ const LoginPage = () => {
   /** [함수] 일반 이메일 로그인 */
   const handleLogin = async () => {
     if (isLoading) return; // 연타 방지 (최상단 가드)
-    
+
     if (!email || !password) {
       showAlert("이메일과 비밀번호를 입력해주세요.");
       return;
     }
-    
+
     setIsLoading(true);
     try {
       const response = await authApi.loginWithEmail(email, password);
       if (response.code === "SUCCESS") {
         setAccessToken(response.data.accessToken);
         // 정책 데이터 Prefetch
-        policyApi.getPolicies({ page: 0, size: 1000, sort: "latest" })
-          .then(res => res.code === "SUCCESS" && setPolicies(res.data.content))
-          .catch(err => console.error("Policy prefetch failed", err));
+        policyApi
+          .getPolicies({ page: 0, size: 1000, sort: "latest" })
+          .then(
+            (res) => res.code === "SUCCESS" && setPolicies(res.data.content),
+          )
+          .catch((err) => console.error("Policy prefetch failed", err));
 
         navigate("/main/parent");
       }
@@ -79,7 +82,7 @@ const LoginPage = () => {
   /** [함수] 카카오 로그인 */
   const handleKakaoLogin = () => {
     if (isLoading || !isSdkReady) return; // 연타 방지 및 SDK 로딩 체크
-    
+
     setIsLoading(true);
 
     window.Kakao.Auth.login({
@@ -95,7 +98,12 @@ const LoginPage = () => {
           if (error.response?.status === 409) {
             const { email, providerId } = error.response.data.data;
             navigate("/signup/3", {
-              state: { email, providerId, isKakao: true, kakaoAccessToken: authObj.access_token }
+              state: {
+                email,
+                providerId,
+                isKakao: true,
+                kakaoAccessToken: authObj.access_token,
+              },
             });
           } else {
             showAlert("카카오 로그인 중 오류가 발생했습니다.");
@@ -107,7 +115,7 @@ const LoginPage = () => {
       fail: () => {
         setIsLoading(false);
         showAlert("카카오 로그인을 취소했습니다.");
-      }
+      },
     });
   };
 
@@ -123,8 +131,12 @@ const LoginPage = () => {
       {/* 상단 여백 */}
       <div className="mt-12 mb-10 text-center">
         <img src="/Logo.png" alt="Groo" className="w-[70px] mx-auto mb-4" />
-        <h1 className="text-xl font-bold text-gray-800">그루에 오신 것을 환영합니다</h1>
-        <p className="text-gray-400 text-sm mt-1">부모와 아이가 함께 성장하는 공간</p>
+        <h1 className="text-xl font-bold text-gray-800">
+          그루에 오신 것을 환영합니다
+        </h1>
+        <p className="text-gray-400 text-sm mt-1">
+          부모와 아이가 함께 성장하는 공간
+        </p>
       </div>
 
       {/* 입력 필드 (좌우 여백 확보를 위해 내부 컨테이너 px-2 추가) */}
@@ -158,7 +170,7 @@ const LoginPage = () => {
         <button
           onClick={handleLogin}
           disabled={isLoading}
-          className="w-full h-14 rounded-full font-bold bg-groo-green-1 text-white active:opacity-90 disabled:bg-gray-200 shadow-sm"
+          className="w-full h-14 rounded-full font-bold bg-[#52C41A] text-white active:opacity-90 disabled:bg-gray-200 shadow-sm"
         >
           {isLoading ? "로그인 중..." : "로그인"}
         </button>
