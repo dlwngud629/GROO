@@ -138,7 +138,7 @@ const ChildListPage = () => {
       });
 
       if (response.code === "SUCCESS") {
-        await fetchChildren();
+        await fetchChildren(); // 서버에서 최신 데이터 재조회
         setIsAdding(false);
         // 필드 초기화
         setNewName("");
@@ -177,27 +177,40 @@ const ChildListPage = () => {
         profileImageUrl: editProfileImageUrl,
       };
 
+      console.log("PATCH payload:", payload);
       const response = await childApi.updateChild(childId, payload);
+      console.log("PATCH response:", response);
 
-      if (response.code === "SUCCESS") {
-        // 성공 시 로컬 목록 즉시 업데이트
-        setChildren((prev) =>
-          prev.map((c) =>
-            c.childId === childId
-              ? {
-                  ...c,
-                  nickname: editName,
-                  birthDate: editBirthDate,
-                  gender: editGender || "M",
-                  profileImageUrl: editProfileImageUrl,
-                }
-              : c,
-          ),
-        );
-        // 수정 완료 후 카드 접기
+      // 즉시 단건 조회로 서버 반영 상태를 확인하고 로컬 상태를 갱신
+      try {
+        const childRes = await childApi.getChild(childId);
+        console.log("GET child after PATCH:", childRes);
+
+        if (response.code === "SUCCESS") {
+          if (childRes && childRes.code === "SUCCESS" && childRes.data) {
+            const updated = {
+              ...childRes.data,
+              gender: (childRes.data.gender
+                ? childRes.data.gender.toUpperCase()
+                : "M") as "M" | "F",
+            };
+            setChildren((prev) =>
+              prev.map((c) => (c.childId === childId ? updated : c)),
+            );
+          } else {
+            // 단건 조회가 실패하면 전체 목록을 재조회해서 보수적으로 동기화
+            await fetchChildren();
+          }
+
+          setEditingChildId(null);
+        } else {
+          showAlert(response.message || "수정에 실패했습니다.");
+        }
+      } catch (err) {
+        console.error("Failed to GET child after PATCH:", err);
+        // 조회 실패 시에도 전체 목록 재조회로 상태를 맞춘다
+        await fetchChildren();
         setEditingChildId(null);
-      } else {
-        showAlert(response.message || "수정에 실패했습니다.");
       }
     } catch (error) {
       console.error("Update failed:", error);
