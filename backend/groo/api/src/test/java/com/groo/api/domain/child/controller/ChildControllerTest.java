@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.groo.api.domain.child.dto.ChildCreateRequest;
 import com.groo.api.domain.child.dto.ChildUpdateRequest;
 import com.groo.api.domain.child.dto.ChildResponse;
-import com.groo.api.domain.child.dto.ChildDetailResponse;
 import com.groo.api.domain.child.service.ChildApiService;
 import com.groo.api.global.security.context.AuthUser;
 import com.groo.api.global.security.jwt.JwtTokenProvider;
@@ -123,7 +122,7 @@ class ChildControllerTest {
         );
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
-        ChildDetailResponse response = ChildDetailResponse.builder()
+        ChildResponse response = ChildResponse.builder()
                 .childId(childId)
                 .nickname("그루아이")
                 .age(5)
