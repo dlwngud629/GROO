@@ -91,7 +91,7 @@ const SignupPage_3 = () => {
   /** 닉네임 중복 확인 핸들러 */
   const handleCheckNickname = async () => {
     if (!nickname.trim()) {
-      alert("닉네임을 입력해주세요.");
+      showAlert("닉네임을 입력해주세요.");
       return;
     }
 

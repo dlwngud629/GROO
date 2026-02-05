@@ -32,7 +32,7 @@ const SignupPage_2 = () => {
     if (location.state && location.state.email) {
       setEmail(location.state.email);
     } else {
-      alert("이메일 정보가 없습니다. 다시 시도해주세요.");
+      showAlert("이메일 정보가 없습니다. 다시 시도해주세요.");
       navigate("/signup/1");
     }
   }, [location, navigate]);

@@ -10,7 +10,8 @@ import type { Policy } from "../../../shared/api/policy";
 import { childApi } from "../../../shared/api/child";
 import type { ChildData } from "../../../shared/api/child";
 import { useAuthStore } from "../../../entities/user/model/store";
-import { usePolicyStore } from "../../../shared/store/policyStore";
+import { usePolicyStore } from "../../../entities/policy/model/store";
+import Modal from "../../../shared/ui/Modal/Modal";
 
 const ITEMS_PER_PAGE = 20;
 
@@ -28,6 +29,13 @@ const PolicyPage = () => {
   const [displayedPolicies, setDisplayedPolicies] = useState<Policy[]>([]);
   const [children, setChildren] = useState<ChildData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMessage, setModalMessage] = useState("");
+
+  const showAlert = (msg: string) => {
+    setModalMessage(msg);
+    setIsModalOpen(true);
+  };
   const [error, setError] = useState<string | null>(null);
 
   const [isCustomMode, setIsCustomMode] = useState(false);
@@ -186,11 +194,11 @@ const PolicyPage = () => {
   // 맞춤 토글 변경
   const handleToggleCustomMode = async () => {
     if (!user) {
-      alert("로그인이 필요합니다.");
+      showAlert("로그인이 필요합니다.");
       return;
     }
     if (children.length === 0) {
-      alert("자녀 정보를 먼저 등록해주세요.");
+      showAlert("자녀 정보를 먼저 등록해주세요.");
       return;
     }
 
@@ -432,6 +440,11 @@ const PolicyPage = () => {
       </div>
 
       <BottomNav />
+      <Modal
+        isOpen={isModalOpen}
+        message={modalMessage}
+        onClose={() => setIsModalOpen(false)}
+      />
     </div>
   );
 };

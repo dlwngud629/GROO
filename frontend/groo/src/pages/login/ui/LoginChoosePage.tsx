@@ -6,7 +6,8 @@ import emailIcon from "../assets/email.png";
 import { authApi } from "../../../shared/api/auth";
 import { useAuthStore } from "../../../entities/user/model/store";
 import { policyApi } from "../../../shared/api/policy";
-import { usePolicyStore } from "../../../shared/store/policyStore";
+import { usePolicyStore } from "../../../entities/policy/model/store";
+import Modal from "../../../shared/ui/Modal/Modal";
 
 const LoginChoosePage = () => {
   const navigate = useNavigate();
@@ -14,6 +15,13 @@ const LoginChoosePage = () => {
   const [isSdkReady, setIsSdkReady] = useState(false);
   const setAccessToken = useAuthStore((state) => state.setAccessToken);
   const setPolicies = usePolicyStore((state) => state.setPolicies);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMessage, setModalMessage] = useState("");
+
+  const showAlert = (msg: string) => {
+    setModalMessage(msg);
+    setIsModalOpen(true);
+  };
 
   useEffect(() => {
     // 카카오 SDK 로드 확인 및 초기화
@@ -45,7 +53,7 @@ const LoginChoosePage = () => {
 
     // SDK 준비 확인
     if (!isSdkReady || !window.Kakao) {
-      alert("카카오 SDK를 불러오는 중입니다. 잠시 후 다시 시도해주세요.");
+      showAlert("카카오 SDK를 불러오는 중입니다. 잠시 후 다시 시도해주세요.");
       return;
     }
 
@@ -99,7 +107,7 @@ const LoginChoosePage = () => {
                   },
                 });
               } else {
-                alert(
+                showAlert(
                   error.response?.data?.message ||
                     "로그인 처리 중 오류가 발생했습니다.",
                 );
@@ -109,59 +117,66 @@ const LoginChoosePage = () => {
         },
         fail: (err: any) => {
           console.error("Kakao login failed:", err);
-          alert("카카오 로그인에 실패했습니다.");
+          showAlert("카카오 로그인에 실패했습니다.");
           setIsLoading(false);
         },
       });
     } catch (error) {
       console.error("Kakao login error:", error);
-      alert("카카오 로그인 중 오류가 발생했습니다.");
+      showAlert("카카오 로그인 중 오류가 발생했습니다.");
       setIsLoading(false);
     }
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="fixed inset-0 bg-white flex flex-col items-center justify-center font-nanum"
-    >
-      <div className="relative w-full max-w-[450px] h-full flex flex-col items-center justify-center">
-        <img src="/Logo.png" alt="Groo" className="w-[89px]" />
+    <>
+      <Modal
+        isOpen={isModalOpen}
+        message={modalMessage}
+        onClose={() => setIsModalOpen(false)}
+      />
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        className="fixed inset-0 bg-white flex flex-col items-center justify-center font-nanum"
+      >
+        <div className="relative w-full max-w-[450px] h-full flex flex-col items-center justify-center">
+          <img src="/Logo.png" alt="Groo" className="w-[89px]" />
 
-        {/* 버튼 배치 영역 */}
-        <div className="absolute w-full px-8 flex flex-col items-center gap-3 transform translate-y-[120px]">
-          {/* 카카오 로그인 버튼 */}
-          <button
-            onClick={handleKakaoLogin}
-            disabled={isLoading || !isSdkReady}
-            className="w-full max-w-[225px] h-[44px] rounded-[8px] bg-groo-brown-1 text-white text-[14px] flex items-center justify-center disabled:opacity-50"
-          >
-            <div className="flex items-center w-[180px]">
-              <img src={kakaoIcon} alt="K" className="w-[18px] mr-5" />
-              <span className="flex-1 text-left">
-                {isLoading
-                  ? "인증 중..."
-                  : !isSdkReady
-                    ? "로딩 중..."
-                    : "카카오톡으로 시작하기"}
-              </span>
-            </div>
-          </button>
+          {/* 버튼 배치 영역 */}
+          <div className="absolute w-full px-8 flex flex-col items-center gap-3 transform translate-y-[120px]">
+            {/* 카카오 로그인 버튼 */}
+            <button
+              onClick={handleKakaoLogin}
+              disabled={isLoading || !isSdkReady}
+              className="w-full max-w-[225px] h-[44px] rounded-[8px] bg-groo-brown-1 text-white text-[14px] flex items-center justify-center disabled:opacity-50"
+            >
+              <div className="flex items-center w-[180px]">
+                <img src={kakaoIcon} alt="K" className="w-[18px] mr-5" />
+                <span className="flex-1 text-left">
+                  {isLoading
+                    ? "인증 중..."
+                    : !isSdkReady
+                      ? "로딩 중..."
+                      : "카카오톡으로 시작하기"}
+                </span>
+              </div>
+            </button>
 
-          {/* 일반 이메일 로그인 페이지 이동 버튼 */}
-          <button
-            onClick={() => navigate("/login")}
-            className="w-full max-w-[225px] h-[44px] rounded-[8px] bg-groo-brown-1 text-white text-[14px] flex items-center justify-center"
-          >
-            <div className="flex items-center w-[180px]">
-              <img src={emailIcon} alt="E" className="w-[20px] mr-5" />
-              <span className="flex-1 text-left">이메일로 시작하기</span>
-            </div>
-          </button>
+            {/* 일반 이메일 로그인 페이지 이동 버튼 */}
+            <button
+              onClick={() => navigate("/login")}
+              className="w-full max-w-[225px] h-[44px] rounded-[8px] bg-groo-brown-1 text-white text-[14px] flex items-center justify-center"
+            >
+              <div className="flex items-center w-[180px]">
+                <img src={emailIcon} alt="E" className="w-[20px] mr-5" />
+                <span className="flex-1 text-left">이메일로 시작하기</span>
+              </div>
+            </button>
+          </div>
         </div>
-      </div>
-    </motion.div>
+      </motion.div>
+    </>
   );
 };
 

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import {
   ArrowLeft,
   User,
@@ -16,6 +16,7 @@ import Modal from "../../../shared/ui/Modal/Modal";
 
 const ChildListPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [children, setChildren] = useState<ChildData[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -48,6 +49,13 @@ const ChildListPage = () => {
   const [modalMessage, setModalMessage] = useState("");
   const [childToDelete, setChildToDelete] = useState<number | null>(null);
   const [isDeleteAgreed, setIsDeleteAgreed] = useState(false);
+  const [isAlertModal, setIsAlertModal] = useState(false);
+  const [alertMessage, setAlertMessage] = useState("");
+
+  const showAlert = (msg: string) => {
+    setAlertMessage(msg);
+    setIsAlertModal(true);
+  };
 
   const fetchChildren = async () => {
     setLoading(true);
@@ -58,7 +66,9 @@ const ChildListPage = () => {
         // 대소문자 통일을 위해 toUpperCase() 처리
         const list = response.data.map((child) => ({
           ...child,
-          gender: (child.gender ? child.gender.toUpperCase() : "M") as "M" | "F",
+          gender: (child.gender ? child.gender.toUpperCase() : "M") as
+            | "M"
+            | "F",
         }));
         setChildren(list);
       }
@@ -71,7 +81,7 @@ const ChildListPage = () => {
 
   useEffect(() => {
     fetchChildren();
-  }, []);
+  }, [location]);
 
   const handleEditClick = (child: ChildData) => {
     if (editingChildId === child.childId) {
@@ -104,17 +114,17 @@ const ChildListPage = () => {
       }
     } catch (error) {
       console.error("Image upload failed:", error);
-      alert("이미지 업로드에 실패했습니다.");
+      showAlert("이미지 업로드에 실패했습니다.");
     }
   };
 
   const handleCreate = async () => {
     if (!newName.trim()) {
-      alert("이름을 입력해주세요.");
+      showAlert("이름을 입력해주세요.");
       return;
     }
     if (!newBirthDate) {
-      alert("생일을 입력해주세요.");
+      showAlert("생일을 입력해주세요.");
       return;
     }
 
@@ -136,11 +146,11 @@ const ChildListPage = () => {
         setNewGender("M");
         setNewProfileImageUrl(null);
       } else {
-        alert("등록에 실패했습니다.");
+        showAlert("등록에 실패했습니다.");
       }
     } catch (error) {
       console.error("Create failed:", error);
-      alert("등록 중 오류가 발생했습니다.");
+      showAlert("등록 중 오류가 발생했습니다.");
     } finally {
       setIsCreating(false);
     }
@@ -148,11 +158,11 @@ const ChildListPage = () => {
 
   const handleUpdate = async (childId: number) => {
     if (!editName.trim()) {
-      alert("이름을 입력해주세요.");
+      showAlert("이름을 입력해주세요.");
       return;
     }
     if (!editBirthDate) {
-      alert("생일을 입력해주세요.");
+      showAlert("생일을 입력해주세요.");
       return;
     }
 
@@ -187,11 +197,11 @@ const ChildListPage = () => {
         // 수정 완료 후 카드 접기
         setEditingChildId(null);
       } else {
-        alert(response.message || "수정에 실패했습니다.");
+        showAlert(response.message || "수정에 실패했습니다.");
       }
     } catch (error) {
       console.error("Update failed:", error);
-      alert("수정 중 오류가 발생했습니다. 입력을 확인해주세요.");
+      showAlert("수정 중 오류가 발생했습니다. 입력을 확인해주세요.");
     } finally {
       setIsUpdating(false);
     }
@@ -214,11 +224,11 @@ const ChildListPage = () => {
           children.filter((child) => child.childId !== childToDelete),
         );
       } else {
-        alert("삭제에 실패했습니다.");
+        showAlert("삭제에 실패했습니다.");
       }
     } catch (error) {
       console.error("Failed to delete child:", error);
-      alert("삭제 중 오류가 발생했습니다.");
+      showAlert("삭제 중 오류가 발생했습니다.");
     } finally {
       setIsModalOpen(false);
       setChildToDelete(null);
@@ -228,6 +238,12 @@ const ChildListPage = () => {
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] font-nanum max-w-[450px] mx-auto flex flex-col">
+      {/* Alert 모달 */}
+      <Modal
+        isOpen={isAlertModal}
+        message={alertMessage}
+        onClose={() => setIsAlertModal(false)}
+      />
       {/* 헤더 */}
       <div className="bg-white px-5 py-4 flex items-center shadow-sm sticky top-0 z-10">
         <button

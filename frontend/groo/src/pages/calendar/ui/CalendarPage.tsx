@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { eventApi, type Event } from "../../../shared/api/event";
 import { useAuthStore } from "../../../entities/user/model/store";
+import Modal from "../../../shared/ui/Modal/Modal";
 
 // 스케줄 타입 정의 (API Event 확장)
 interface Schedule extends Event {
@@ -23,6 +24,13 @@ const CalendarPage = () => {
   const [editTitle, setEditTitle] = useState("");
   const [editingSchedule, setEditingSchedule] = useState<Schedule | null>(null); // 수정 중인 일정
   const [addTitle, setAddTitle] = useState("");
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMessage, setModalMessage] = useState("");
+
+  const showAlert = (message: string) => {
+    setModalMessage(message);
+    setIsModalOpen(true);
+  };
 
   // 일정 목록 조회
   const fetchEvents = useCallback(async () => {
@@ -150,12 +158,12 @@ const CalendarPage = () => {
   // 일정 추가 저장
   const handleSaveAdd = async () => {
     if (!addTitle.trim()) {
-      alert("일정을 입력해주세요.");
+      showAlert("일정을 입력해주세요.");
       return;
     }
 
     if (!user?.memberId) {
-      alert("로그인이 필요합니다.");
+      showAlert("로그인이 필요합니다.");
       return;
     }
 
@@ -172,14 +180,14 @@ const CalendarPage = () => {
       }
     } catch (error) {
       console.error("Failed to create event:", error);
-      alert("일정 등록에 실패했습니다.");
+      showAlert("일정 등록에 실패했습니다.");
     }
   };
 
   // 일정 수정 저장
   const handleSaveEdit = async () => {
     if (!editTitle.trim()) {
-      alert("일정을 입력해주세요.");
+      showAlert("일정을 입력해주세요.");
       return;
     }
 
@@ -199,7 +207,7 @@ const CalendarPage = () => {
       }
     } catch (error) {
       console.error("Failed to update event:", error);
-      alert("일정 수정에 실패했습니다.");
+      showAlert("일정 수정에 실패했습니다.");
     }
   };
   // 이전 달로 이동
@@ -290,7 +298,7 @@ const CalendarPage = () => {
                     }
                   } catch (error) {
                     console.error("Failed to delete event:", error);
-                    alert("일정 삭제에 실패했습니다.");
+                    showAlert("일정 삭제에 실패했습니다.");
                   }
                 }}
               >
@@ -467,6 +475,12 @@ const CalendarPage = () => {
           </div>
         </div>
       )}
+
+      <Modal
+        isOpen={isModalOpen}
+        message={modalMessage}
+        onClose={() => setIsModalOpen(false)}
+      />
     </div>
   );
 };
