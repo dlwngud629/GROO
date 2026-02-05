@@ -6,6 +6,7 @@ import treeBasic from "../assets/tree_basic.png";
 import tree1 from "../assets/tree_1.png";
 import tree2 from "../assets/tree_2.png";
 import tree3 from "../assets/tree_3.png";
+import treeSpeaking from "../assets/tree_speaking.png";
 
 type WhisperSegment = {
   start?: number;
@@ -43,6 +44,7 @@ const DEDUPE_WINDOW_MS = 7000;
 const DEDUPE_CACHE_LIMIT = 60;
 const SENTENCE_MIN_CHARS = 6;
 const SENTENCE_MAX_CHARS = 80;
+const STREAM_FIRST_CHUNK_TIMEOUT_MS = 5000;
 const PHASE_LABELS: Record<Phase, string> = {
   idle: "대기 중",
   connecting: "연결 중...",
@@ -213,7 +215,7 @@ const ParentChatPage = () => {
   useEffect(() => {
     switch (phase) {
       case "speaking":
-        setCurrentTree(tree3);
+        setCurrentTree(treeSpeaking);
         break;
       case "thinking":
         setCurrentTree(tree2);
@@ -352,6 +354,7 @@ const ParentChatPage = () => {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
+              persona: "parent",
               messages: [{ role: "user", content: text }],
               temperature: LLM_TEMPERATURE,
               max_tokens: LLM_MAX_TOKENS,
@@ -360,7 +363,13 @@ const ParentChatPage = () => {
             signal: controller.signal,
           });
 
-          if (!streamResp.ok || !streamResp.body) {
+          const streamContentType =
+            streamResp.headers.get("content-type") ?? "";
+          if (
+            !streamResp.ok ||
+            !streamResp.body ||
+            !streamContentType.includes("text/event-stream")
+          ) {
             throw new Error(`stream failed: ${streamResp.status}`);
           }
 
@@ -370,13 +379,25 @@ const ParentChatPage = () => {
           let reply = "";
           let ttsBuffer = "";
           const botId = addChatMessageAllowEmpty("bot", "");
+          let firstChunk = true;
 
           while (true) {
             if (shouldStopRef.current) {
               controller.abort();
               break;
             }
-            const { value, done } = await reader.read();
+            const { value, done } = await (firstChunk
+              ? Promise.race([
+                  reader.read(),
+                  new Promise<never>((_, reject) =>
+                    setTimeout(
+                      () => reject(new Error("stream timeout")),
+                      STREAM_FIRST_CHUNK_TIMEOUT_MS
+                    )
+                  ),
+                ])
+              : reader.read());
+            firstChunk = false;
             if (done) break;
             buffer += decoder.decode(value, { stream: true });
             const lines = buffer.split("\n");
@@ -439,6 +460,7 @@ const ParentChatPage = () => {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
+                persona: "parent",
                 messages: [{ role: "user", content: text }],
                 temperature: LLM_TEMPERATURE,
                 max_tokens: LLM_MAX_TOKENS,
@@ -501,6 +523,7 @@ const ParentChatPage = () => {
       same_output_threshold: 7,
       enable_translation: false,
       target_language: "fr",
+      persona: "parent",
     };
   }, []);
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+﻿import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Mic } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -6,6 +6,7 @@ import treeBasic from "../assets/tree_basic.png";
 import tree1 from "../assets/tree_1.png";
 import tree2 from "../assets/tree_2.png";
 import tree3 from "../assets/tree_3.png";
+import treeSpeaking from "../assets/tree_speaking.png";
 
 type WhisperSegment = {
   start?: number;
@@ -25,6 +26,7 @@ const LLM_TEMPERATURE = 0.5;
 const LLM_MAX_TOKENS = 120;
 const SENTENCE_MIN_CHARS = 6;
 const SENTENCE_MAX_CHARS = 80;
+const STREAM_FIRST_CHUNK_TIMEOUT_MS = 5000;
 const DEDUPE_WINDOW_MS = 7000;
 const DEDUPE_CACHE_LIMIT = 60;
 
@@ -98,6 +100,7 @@ const ChildrenChatPage = () => {
   const navigate = useNavigate();
   const [isRecording, setIsRecording] = useState(false);
   const [currentTree, setCurrentTree] = useState(treeBasic);
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const isRecordingRef = useRef(false);
   const wsRef = useRef<WebSocket | null>(null);
   const serverReadyRef = useRef(false);
@@ -123,17 +126,24 @@ const ChildrenChatPage = () => {
   useEffect(() => {
     let interval: ReturnType<typeof setInterval>;
 
+    if (isSpeaking) {
+      setCurrentTree(treeSpeaking);
+      return () => {
+        if (interval) clearInterval(interval);
+      };
+    }
+
     if (isRecording) {
       const images = [tree3, tree2, tree1];
       let index = 0;
 
-      // 즉시 첫 번째 이미지로 변경
+      // ?? ? ?? ???? ??
       setCurrentTree(images[0]);
 
       interval = setInterval(() => {
         index = (index + 1) % images.length;
         setCurrentTree(images[index]);
-      }, 500); // 0.5초 간격
+      }, 500); // 0.5? ??
     } else {
       setCurrentTree(treeBasic);
     }
@@ -141,7 +151,7 @@ const ChildrenChatPage = () => {
     return () => {
       if (interval) clearInterval(interval);
     };
-  }, [isRecording]);
+  }, [isRecording, isSpeaking]);
 
   useEffect(() => {
     isRecordingRef.current = isRecording;
@@ -178,6 +188,7 @@ const ChildrenChatPage = () => {
     if (ttsBusyRef.current) return;
     ttsBusyRef.current = true;
     ttsSpeakingRef.current = true;
+    setIsSpeaking(true);
     try {
       while (ttsQueueRef.current.length) {
         if (shouldStopRef.current) {
@@ -234,6 +245,7 @@ const ChildrenChatPage = () => {
     } finally {
       ttsBusyRef.current = false;
       ttsSpeakingRef.current = false;
+      setIsSpeaking(false);
     }
   }, []);
 
@@ -256,6 +268,7 @@ const ChildrenChatPage = () => {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
+              persona: "child",
               messages: [{ role: "user", content: text }],
               temperature: LLM_TEMPERATURE,
               max_tokens: LLM_MAX_TOKENS,
@@ -264,7 +277,13 @@ const ChildrenChatPage = () => {
             signal: controller.signal,
           });
 
-          if (!streamResp.ok || !streamResp.body) {
+          const streamContentType =
+            streamResp.headers.get("content-type") ?? "";
+          if (
+            !streamResp.ok ||
+            !streamResp.body ||
+            !streamContentType.includes("text/event-stream")
+          ) {
             throw new Error(`stream failed: ${streamResp.status}`);
           }
 
@@ -273,13 +292,25 @@ const ChildrenChatPage = () => {
           let buffer = "";
           let reply = "";
           let ttsBuffer = "";
+          let firstChunk = true;
 
           while (true) {
             if (shouldStopRef.current) {
               controller.abort();
               break;
             }
-            const { value, done } = await reader.read();
+            const { value, done } = await (firstChunk
+              ? Promise.race([
+                  reader.read(),
+                  new Promise<never>((_, reject) =>
+                    setTimeout(
+                      () => reject(new Error("stream timeout")),
+                      STREAM_FIRST_CHUNK_TIMEOUT_MS
+                    )
+                  ),
+                ])
+              : reader.read());
+            firstChunk = false;
             if (done) break;
             buffer += decoder.decode(value, { stream: true });
             const lines = buffer.split("\n");
@@ -341,6 +372,7 @@ const ChildrenChatPage = () => {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
+                persona: "child",
                 messages: [{ role: "user", content: text }],
                 temperature: LLM_TEMPERATURE,
                 max_tokens: LLM_MAX_TOKENS,
@@ -399,6 +431,7 @@ const ChildrenChatPage = () => {
       same_output_threshold: 7,
       enable_translation: false,
       target_language: "fr",
+      persona: "child",
     };
   }, []);
 
