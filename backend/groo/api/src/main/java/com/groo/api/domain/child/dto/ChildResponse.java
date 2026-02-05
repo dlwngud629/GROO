@@ -32,6 +32,9 @@ public class ChildResponse {
     @Schema(description = "만 나이", example = "4")
     private Integer age;
 
+    @Schema(description = "성별 (M: 남성, F: 여성)", example = "M")
+    private String gender;
+
     public static ChildResponse from(Member child) {
         return ChildResponse.builder()
                 .childId(child.getMemberId())
@@ -39,6 +42,7 @@ public class ChildResponse {
                 .birthDate(child.getBirthDate())
                 .profileImageUrl(child.getProfileImageUrl())
                 .age(child.getAge())
+                .gender(child.getGender())
                 .build();
     }
 }
