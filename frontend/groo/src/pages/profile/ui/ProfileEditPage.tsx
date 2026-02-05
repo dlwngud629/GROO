@@ -333,13 +333,13 @@ const ProfileEditPage = () => {
                     }
                   });
                 }}
-                className="flex-1 py-2 text-[#A5B68D] font-medium"
+                className="flex-1 py-2 text-[#52C41A] font-medium"
               >
                 취소
               </button>
               <button
                 onClick={handleNicknameUpdate}
-                className="flex-1 py-2 bg-[#A5B68D] text-white rounded-lg font-medium"
+                className="flex-1 py-2 bg-[#52C41A] text-white rounded-lg font-medium hover:bg-[#4AB818]"
               >
                 Ok
               </button>
@@ -368,13 +368,13 @@ const ProfileEditPage = () => {
                 <div className="flex gap-2">
                   <button
                     onClick={handleClosePasswordModal}
-                    className="flex-1 py-2 text-[#A5B68D] font-medium"
+                    className="flex-1 py-2 text-[#52C41A] font-medium"
                   >
                     취소
                   </button>
                   <button
                     onClick={handleSendVerificationCode}
-                    className="flex-1 py-2 bg-[#A5B68D] text-white rounded-lg font-medium"
+                    className="flex-1 py-2 bg-[#52C41A] text-white rounded-lg font-medium hover:bg-[#4AB818]"
                   >
                     인증코드 발송
                   </button>
@@ -401,13 +401,13 @@ const ProfileEditPage = () => {
                 <div className="flex gap-2">
                   <button
                     onClick={handleClosePasswordModal}
-                    className="flex-1 py-2 text-[#A5B68D] font-medium"
+                    className="flex-1 py-2 text-[#52C41A] font-medium"
                   >
                     취소
                   </button>
                   <button
                     onClick={handleVerifyCode}
-                    className="flex-1 py-2 bg-[#5D5FEF] text-white rounded-lg font-medium"
+                    className="flex-1 py-2 bg-[#52C41A] text-white rounded-lg font-medium hover:bg-[#4AB818]"
                   >
                     확인
                   </button>
@@ -430,13 +430,13 @@ const ProfileEditPage = () => {
                 <div className="flex gap-2">
                   <button
                     onClick={handleClosePasswordModal}
-                    className="flex-1 py-2 text-[#A5B68D] font-medium"
+                    className="flex-1 py-2 text-[#52C41A] font-medium"
                   >
                     취소
                   </button>
                   <button
                     onClick={handleUpdatePassword}
-                    className="flex-1 py-2 bg-[#A5B68D] text-white rounded-lg font-medium"
+                    className="flex-1 py-2 bg-[#52C41A] text-white rounded-lg font-medium hover:bg-[#4AB818]"
                   >
                     변경
                   </button>
@@ -457,7 +457,7 @@ const ProfileEditPage = () => {
             <div className="relative mb-6">
               <button
                 onClick={() => setIsRegionDropdownOpen(!isRegionDropdownOpen)}
-                className="w-full h-14 px-4 border border-gray-300 rounded-xl flex items-center justify-between text-left transition-all focus:border-[#A5B68D] outline-none"
+                className="w-full h-14 px-4 border border-gray-300 rounded-xl flex items-center justify-between text-left transition-all focus:border-[#52C41A] outline-none"
               >
                 <span
                   className={`text-base font-medium ${
@@ -486,7 +486,7 @@ const ProfileEditPage = () => {
                       }}
                       className={`w-full px-4 py-3 text-left text-base hover:bg-gray-50 transition-colors ${
                         region === regionOption
-                          ? "bg-[#A5B68D]/10 text-[#A5B68D] font-medium"
+                          ? "bg-[#52C41A]/10 text-[#52C41A] font-medium"
                           : "text-gray-700"
                       }`}
                     >
@@ -510,7 +510,7 @@ const ProfileEditPage = () => {
                     }
                   });
                 }}
-                className="flex-1 py-3 text-[#A5B68D] font-medium border border-gray-300 rounded-lg"
+                className="flex-1 py-3 text-[#52C41A] font-medium border border-gray-300 rounded-lg"
               >
                 취소
               </button>
@@ -520,7 +520,7 @@ const ProfileEditPage = () => {
                 className={`flex-1 py-3 rounded-lg font-medium ${
                   !region
                     ? "bg-gray-200 text-gray-400"
-                    : "bg-[#A5B68D] text-white"
+                    : "bg-[#52C41A] text-white hover:bg-[#4AB818]"
                 }`}
               >
                 확인
@@ -570,7 +570,7 @@ const ProfileEditPage = () => {
           />
           <button
             onClick={handleProfileImageClick}
-            className="bg-[#A5B68D] text-white px-6 py-2 rounded-lg text-sm"
+            className="bg-[#53c41a7d] text-white px-6 py-2 rounded-lg text-sm hover:bg-[#4AB818]"
           >
             프로필 사진 수정하기
           </button>
@@ -630,33 +630,9 @@ const ProfileEditPage = () => {
             </div>
             <div
               className="flex items-center justify-between py-3 cursor-pointer"
-              onClick={() => {
-                if (children.length > 0) {
-                  const childId =
-                    selectedChildIdFromParent || children[0].childId;
-                  navigate(`/profile/child/${childId}`);
-                } else {
-                  alert("등록된 아기 정보가 없습니다.");
-                }
-              }}
+              onClick={() => navigate("/profile/children")}
             >
-              <span className="text-sm">아기 정보 수정</span>
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#999"
-                strokeWidth="2"
-              >
-                <polyline points="9 18 15 12 9 6"></polyline>
-              </svg>
-            </div>
-            <div
-              className="flex items-center justify-between py-3 cursor-pointer"
-              onClick={() => navigate("/profile/child/new")}
-            >
-              <span className="text-sm">막내 추가</span>
+              <span className="text-sm">아기 정보</span>
               <svg
                 width="20"
                 height="20"

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 import { mileageApi } from "../../../shared/api/mileage";
 import { useAuthStore } from "../../../entities/user/model/store";
 import { memberApi } from "../../../shared/api/member";
@@ -22,14 +22,14 @@ const AvatarPage = () => {
 
   // 임시 아이템 데이터 (추후 API로 교체 가능)
   const avatarItems: AvatarItem[] = [
-    { id: 1, name: "모자1", icon: "🎩", cost: 50 },
-    { id: 2, name: "모자2", icon: "🧢", cost: 50 },
-    { id: 3, name: "안경1", icon: "👓", cost: 50 },
-    { id: 4, name: "안경2", icon: "🕶️", cost: 50 },
-    { id: 5, name: "옷1", icon: "👕", cost: 50 },
-    { id: 6, name: "옷2", icon: "👔", cost: 50 },
-    { id: 7, name: "신발1", icon: "👟", cost: 50 },
-    { id: 8, name: "신발2", icon: "👠", cost: 50 },
+    { id: 1, name: "모자1", icon: "🎩", cost: 1 },
+    { id: 2, name: "모자2", icon: "🧢", cost: 1 },
+    { id: 3, name: "안경1", icon: "👓", cost: 1 },
+    { id: 4, name: "안경2", icon: "🕶️", cost: 1 },
+    { id: 5, name: "옷1", icon: "👕", cost: 1 },
+    { id: 6, name: "옷2", icon: "👔", cost: 1 },
+    { id: 7, name: "신발1", icon: "👟", cost: 1 },
+    { id: 8, name: "신발2", icon: "", cost: 1 },
   ];
 
   // 아이템 선택/해제 토글
@@ -90,7 +90,7 @@ const AvatarPage = () => {
 
       {/* 마일리지 표시 */}
       <div className="flex justify-center mb-5 mt-8">
-        <div className="w-64 bg-[#E4EFE7] border-2 border-[#52C41A] rounded-full px-4 py-2 flex items-center justify-center">
+        <div className="w-64 bg-[#52C41A20] border-2 border-[#52C41A90] rounded-full px-4 py-2 flex items-center justify-center">
           <span className="text-lg font-bold text-[#5D8E6C]">
             마일리지: {user?.mileage || 0} M
           </span>
@@ -109,13 +109,13 @@ const AvatarPage = () => {
         </div>
       </div>
 
-      {/* 화살표 버튼 (다음 아바타 보기 - 추후 구현) */}
+      {/* 미리 보기 버튼 */}
       <div className="flex justify-center mb-6">
         <button
           onClick={() => setShowConfirmModal(true)}
           className="w-12 h-12 rounded-full bg-[#52C41A] flex items-center justify-center shadow-md"
         >
-          <span className="text-xl text-white">→</span>
+          <Check size={28} color="#FFFFFF" strokeWidth={3} />
         </button>
       </div>
 
@@ -128,8 +128,8 @@ const AvatarPage = () => {
               onClick={() => toggleItem(item.id)}
               className={`aspect-square rounded-2xl flex flex-col items-center justify-center transition-all ${
                 selectedItems.includes(item.id)
-                  ? "bg-[#5D8E6C] text-white shadow-lg"
-                  : "bg-[#E4EFE7] text-gray-600 border-2 border-[#C8DED0]"
+                  ? "bg-[#52C41A] text-white shadow-lg"
+                  : "bg-[#52C41A20] text-gray-600 border-2 border-[#C8DED0]"
               }`}
             >
               <span className="text-3xl">{item.icon}</span>
@@ -164,7 +164,7 @@ const AvatarPage = () => {
               </button>
               <button
                 onClick={handleConfirm}
-                className="flex-1 w-14 h-14 rounded-full bg-[#5D8E6C] flex items-center justify-center shadow-lg hover:bg-[#4A7355] transition-colors"
+                className="flex-1 w-14 h-14 rounded-full bg-[#52C41A] flex items-center justify-center shadow-lg hover:bg-[#4A7355] transition-colors"
               >
                 <span className="text-white text-2xl">✓</span>
               </button>

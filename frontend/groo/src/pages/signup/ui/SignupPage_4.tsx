@@ -96,9 +96,9 @@ const SignupPage_4 = () => {
       <header className="flex justify-between items-center mb-10">
         <button
           onClick={() => navigate("/signup/3")}
-          className="w-10 h-10 flex items-center justify-center bg-groo-green-1/20 rounded-full text-groo-green-1"
+          className="w-10 h-10 flex items-center justify-center bg-[#52C41A] rounded-full text-white shadow-md"
         >
-          <ChevronLeft size={24} />
+          <ChevronLeft size={24} strokeWidth={2.5} />
         </button>
         <span className="text-gray-400 font-medium text-[18px]">4 / 6</span>
       </header>
@@ -106,7 +106,7 @@ const SignupPage_4 = () => {
       {/* 타이틀 섹션 */}
       <div className="mb-12">
         <h2 className="text-[26px] font-bold leading-tight text-gray-800">
-          <span className="text-groo-green-1">주소</span>를 입력하세요.
+          <span className="text-[#52C41A]">주소</span>를 입력하세요.
         </h2>
       </div>
 
@@ -115,7 +115,7 @@ const SignupPage_4 = () => {
         <div className="relative">
           <button
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-            className="w-full h-14 px-4 border border-gray-300 rounded-xl flex items-center justify-between text-left transition-all focus:border-groo-green-1 outline-none"
+            className="w-full h-14 px-4 border border-gray-300 rounded-xl flex items-center justify-between text-left transition-all focus:border-[#52C41A] outline-none"
           >
             <span
               className={`text-lg font-medium ${
@@ -141,7 +141,7 @@ const SignupPage_4 = () => {
                   onClick={() => handleSelectRegion(region)}
                   className={`w-full px-4 py-3 text-left text-base hover:bg-gray-50 transition-colors ${
                     selectedRegion === region
-                      ? "bg-groo-green-1/10 text-groo-green-1 font-medium"
+                      ? "bg-[#52C41A]/10 text-[#52C41A] font-medium"
                       : "text-gray-700"
                   }`}
                 >
@@ -158,10 +158,10 @@ const SignupPage_4 = () => {
         <button
           onClick={handleSubmit}
           disabled={!selectedRegion}
-          className={`w-full h-16 rounded-full font-bold text-[18px] transition-all border shrink-0 shadow-sm ${
+          className={`w-full h-16 rounded-full font-bold text-[18px] transition-all shrink-0 shadow-md ${
             !selectedRegion
-              ? "bg-gray-50 text-gray-300 border-gray-200"
-              : "border-groo-green-1 text-groo-green-1 active:bg-groo-green-1 active:text-white"
+              ? "bg-gray-200 text-gray-400"
+              : "bg-[#52C41A] text-white hover:bg-[#4AB818]"
           }`}
         >
           확인

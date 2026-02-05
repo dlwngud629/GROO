@@ -26,13 +26,13 @@ const SignupPage_finish = () => {
         <div className="mb-12">
           <CheckCircle
             size={120}
-            className="text-groo-green-1"
+            className="text-[#52C41A]"
             strokeWidth={1.5}
           />
         </div>
 
         {/* 완료 메시지 */}
-        <h2 className="text-[24px] font-bold text-groo-green-1 text-center mb-2">
+        <h2 className="text-[24px] font-bold text-[#52C41A] text-center mb-2">
           회원가입이 완료되었습니다.
         </h2>
         {isKakao && (
@@ -45,7 +45,7 @@ const SignupPage_finish = () => {
       {/* 하단 버튼 */}
       <button
         onClick={handleConfirm}
-        className="w-full h-16 rounded-full font-bold text-[18px] border border-groo-green-1 text-groo-green-1 active:bg-groo-green-1 active:text-white transition-all"
+        className="w-full h-16 rounded-full font-bold text-[18px] bg-[#52C41A] text-white hover:bg-[#4AB818] transition-all shadow-md"
       >
         {isKakao ? "Groo 시작하기" : "로그인 하러 가기"}
       </button>

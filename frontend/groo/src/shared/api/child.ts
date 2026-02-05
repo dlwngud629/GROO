@@ -5,6 +5,7 @@ export interface ChildData {
   childId: number;
   nickname: string;
   birthDate: string;
+  gender: "M" | "F";
   profileImageUrl: string | null; // 가이드 명세에 맞게 변경
 }
 
@@ -18,6 +19,14 @@ export interface CreateChildRequest {
   birthDate: string;
   gender: "M" | "F";
   profileImageUrl: string | null; // 가이드 명세에 맞게 변경
+}
+
+export interface UpdateChildRequest {
+  nickname?: string;
+  birthDate?: string;
+  gender?: "M" | "F";
+  profileImageUrl?: string | null;
+  avatarUrl?: string | null;
 }
 
 export const childApi = {
@@ -44,7 +53,7 @@ export const childApi = {
   /** [아이 정보 수정] PATCH /api/v1/children/{childId} */
   updateChild: async (
     childId: number,
-    data: Partial<CreateChildRequest>,
+    data: UpdateChildRequest,
   ): Promise<ApiResponse<null>> => {
     const response = await api.patch(`/children/${childId}`, data);
     return response.data;

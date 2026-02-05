@@ -12,7 +12,7 @@ const SignupPage_1 = () => {
   const [emailId, setEmailId] = useState("");
   const [domain, setDomain] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  
+
   // 모달 관련 상태
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMessage, setModalMessage] = useState("");
@@ -30,7 +30,7 @@ const SignupPage_1 = () => {
   /** 인증코드 받기 버튼 핸들러 */
   const handleSendAuthCode = async () => {
     if (isLoading) return; // 연타 방지
-    
+
     if (!emailId || !domain) {
       showAlert("이메일 주소를 모두 입력해주세요.");
       return;
@@ -118,9 +118,9 @@ const SignupPage_1 = () => {
       <header className="flex justify-between items-center mb-10">
         <button
           onClick={() => navigate("/login")}
-          className="w-10 h-10 flex items-center justify-center bg-groo-green-1/20 rounded-full text-groo-green-1"
+          className="w-10 h-10 flex items-center justify-center bg-[#52C41A] rounded-full text-white shadow-md"
         >
-          <ChevronLeft size={24} />
+          <ChevronLeft size={24} strokeWidth={2.5} />
         </button>
         <span className="text-gray-400 font-medium text-[18px]">1 / 6</span>
       </header>
@@ -130,7 +130,7 @@ const SignupPage_1 = () => {
         <h2 className="text-[26px] font-bold leading-tight text-gray-800">
           본인 확인을 위해
           <br />
-          <span className="text-groo-green-1">이메일</span>을 입력해주세요.
+          <span className="text-[#52C41A]">이메일</span>을 입력해주세요.
         </h2>
       </div>
 
@@ -142,7 +142,7 @@ const SignupPage_1 = () => {
             placeholder="이메일"
             value={emailId}
             onChange={(e) => setEmailId(e.target.value)}
-            className="w-full h-14 px-4 border border-gray-300 rounded-xl focus:border-groo-green-1 outline-none transition-all"
+            className="w-full h-14 px-4 border border-gray-300 rounded-xl focus:border-[#52C41A] outline-none transition-all"
           />
 
           <div className="flex items-center gap-3">
@@ -150,7 +150,7 @@ const SignupPage_1 = () => {
             <select
               value={domain}
               onChange={(e) => setDomain(e.target.value)}
-              className="w-full h-14 px-4 border border-gray-300 rounded-xl focus:border-groo-green-1 outline-none bg-white appearance-none"
+              className="w-full h-14 px-4 border border-gray-300 rounded-xl focus:border-[#52C41A] outline-none bg-white appearance-none"
               style={{
                 backgroundImage:
                   'url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%239CA3AF%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpolyline points=%276 9 12 15 18 9%27%3E%3C/polyline%3E%3C/svg%3E")',
@@ -177,10 +177,10 @@ const SignupPage_1 = () => {
         <button
           onClick={handleSendAuthCode}
           disabled={isLoading || !emailId || !domain}
-          className={`w-full h-16 rounded-full font-bold text-[18px] transition-all border shrink-0 shadow-sm ${
+          className={`w-full h-16 rounded-full font-bold text-[18px] transition-all shrink-0 shadow-md ${
             isLoading || !emailId || !domain
-              ? "bg-gray-50 text-gray-300 border-gray-200"
-              : "border-groo-green-1 text-groo-green-1 active:bg-groo-green-1 active:text-white"
+              ? "bg-gray-200 text-gray-400"
+              : "bg-[#52C41A] text-white hover:bg-[#4AB818]"
           }`}
         >
           {isLoading ? "확인 중..." : "인증코드 받기"}

@@ -349,16 +349,25 @@ const ParentMainPage = () => {
         </div>
       </div>
 
-      {/* 데일리 리포트 버튼 */}
-      <div className="flex justify-center flex-shrink-0 mt-auto pb-3">
+      {/* 리포트 버튼 */}
+      <div className="flex justify-center gap-3 flex-shrink-0 mt-auto pb-3 px-5">
+        {/* 아이 리포트 버튼 */}
         <button
-          className="bg-[#52C41A80] text-[#ffffff] border-none rounded-[40px] py-[15px] px-[45px] text-2xl font-semibold flex items-center gap-5 cursor-pointer shadow-md"
-          onClick={() => navigate("/reports")}
+          className="flex-1 bg-[#52C41A80] text-[#ffffff] border-none rounded-[40px] py-[15px] px-[20px] text-lg font-semibold flex items-center justify-center gap-3 cursor-pointer shadow-md"
+          onClick={() => {
+            if (!selectedChild) {
+              alert("자녀를 선택해주세요.");
+              return;
+            }
+            navigate("/report/child", {
+              state: { childId: selectedChild.childId },
+            });
+          }}
         >
-          <span className="text-[32px]">
+          <span className="text-[24px]">
             <svg
-              width="28"
-              height="28"
+              width="24"
+              height="24"
               viewBox="0 0 24 24"
               fill="none"
               stroke="white"
@@ -372,7 +381,32 @@ const ParentMainPage = () => {
               <line x1="8" y1="16" x2="16" y2="16"></line>
             </svg>
           </span>
-          데일리 리포트
+          아이 리포트
+        </button>
+
+        {/* 부모 리포트 버튼 */}
+        <button
+          className="flex-1 bg-[#52C41A80] text-[#ffffff] border-none rounded-[40px] py-[15px] px-[20px] text-lg font-semibold flex items-center justify-center gap-3 cursor-pointer shadow-md"
+          onClick={() => navigate("/report/parent")}
+        >
+          <span className="text-[24px]">
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="white"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+              <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+              <line x1="8" y1="11" x2="16" y2="11"></line>
+              <line x1="8" y1="16" x2="16" y2="16"></line>
+            </svg>
+          </span>
+          부모 리포트
         </button>
       </div>
     </div>

@@ -15,12 +15,14 @@ import SignupPage_5 from "../../pages/signup/ui/SignupPage_5";
 import SignupPage_6 from "../../pages/signup/ui/SignupPage_6";
 import SignupPage_finish from "../../pages/signup/ui/SignupPage_finish";
 import ProfileEditPage from "../../pages/profile/ui/ProfileEditPage";
+import ChildListPage from "../../pages/profile/ui/ChildListPage";
 import ChildEditPage from "../../pages/profile/ui/ChildEditPage";
 import MyCommunityPage from "../../pages/profile/ui/MyCommunityPage";
 import SettingsPage from "../../pages/profile/ui/SettingsPage";
 import AvatarPage from "../../pages/avatar/ui/avatar";
-import DailyReportPage from "../../pages/report/ui/DailyReportPage";
 import MonthlyReportPage from "../../pages/report/ui/MonthlyReportPage";
+import ChildReportPage from "../../pages/report/ui/ChildReportPage";
+import ParentReportPage from "../../pages/report/ui/ParentReportPage";
 import CalendarPage from "../../pages/calendar/ui/CalendarPage";
 import PolicyPage from "../../pages/policy/ui/PolicyPage";
 import PolicyDetailPage from "../../pages/policy/ui/PolicyDetailPage";
@@ -67,6 +69,10 @@ export const router = createBrowserRouter([
         element: <ProfileEditPage />,
       },
       {
+        path: "/profile/children",
+        element: <ChildListPage />,
+      },
+      {
         path: "/profile/child/:childId",
         element: <ChildEditPage />,
       },
@@ -79,8 +85,12 @@ export const router = createBrowserRouter([
         element: <SettingsPage />,
       },
       {
-        path: "/reports",
-        element: <DailyReportPage />,
+        path: "/report/child",
+        element: <ChildReportPage />,
+      },
+      {
+        path: "/report/parent",
+        element: <ParentReportPage />,
       },
       {
         path: "/report/monthly",

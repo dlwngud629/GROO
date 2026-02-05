@@ -168,18 +168,18 @@ const SignupPage_3 = () => {
 
   return (
     <div className="flex flex-col h-screen p-8 bg-white max-w-[450px] mx-auto font-nanum overflow-y-hidden">
-      <Modal 
-        isOpen={isModalOpen} 
-        message={modalMessage} 
-        onClose={() => setIsModalOpen(false)} 
+      <Modal
+        isOpen={isModalOpen}
+        message={modalMessage}
+        onClose={() => setIsModalOpen(false)}
       />
       {/* 헤더: 뒤로가기 및 단계 표시 */}
       <header className="flex justify-between items-center mb-10">
         <button
           onClick={handleBack}
-          className="w-10 h-10 flex items-center justify-center bg-groo-green-1/20 rounded-full text-groo-green-1"
+          className="w-10 h-10 flex items-center justify-center bg-[#52C41A] rounded-full text-white shadow-md"
         >
-          <ChevronLeft size={24} />
+          <ChevronLeft size={24} strokeWidth={2.5} />
         </button>
         <span className="text-gray-400 font-medium text-[18px]">3 / 6</span>
       </header>
@@ -187,9 +187,9 @@ const SignupPage_3 = () => {
       {/* 타이틀 섹션 */}
       <div className="mb-8">
         <h2 className="text-[26px] font-bold leading-tight text-gray-800">
-          <span className="text-groo-green-1">닉네임</span>과
+          <span className="text-[#52C41A]">닉네임</span>과
           <br />
-          <span className="text-groo-green-1">프로필 사진</span>을 입력해주세요.
+          <span className="text-[#52C41A]">프로필 사진</span>을 입력해주세요.
         </h2>
       </div>
 
@@ -230,7 +230,7 @@ const SignupPage_3 = () => {
           onClick={() =>
             document.getElementById("profile-image-input")?.click()
           }
-          className="px-6 py-2 bg-groo-green-1/20 text-groo-green-1 rounded-full font-medium text-sm"
+          className="px-6 py-2 bg-[#52C41A]/20 text-[#52C41A] rounded-full font-medium text-sm"
         >
           프로필 사진 수정하기
         </button>
@@ -248,7 +248,7 @@ const SignupPage_3 = () => {
                 setNickname(e.target.value);
                 setCheckResult("none"); // 닉네임이 변경되면 확인 결과 초기화
               }}
-              className="w-full h-14 px-4 pr-24 border border-gray-300 rounded-xl focus:border-groo-green-1 outline-none transition-all text-left text-lg font-medium"
+              className="w-full h-14 px-4 pr-24 border border-gray-300 rounded-xl focus:border-[#52C41A] outline-none transition-all text-left text-lg font-medium"
             />
             <button
               onClick={handleCheckNickname}
@@ -266,7 +266,7 @@ const SignupPage_3 = () => {
           {/* 상태 메시지 */}
           <div className="flex justify-start min-h-[20px]">
             {checkResult === "available" && (
-              <span className="text-groo-green-1 text-sm">
+              <span className="text-[#52C41A] text-sm">
                 사용 가능한 닉네임입니다.
               </span>
             )}
@@ -284,10 +284,10 @@ const SignupPage_3 = () => {
         <button
           onClick={handleSubmit}
           disabled={!nickname.trim() || isLoading || isChecking} // [임시] 닉네임만 입력하면 활성화
-          className={`w-full h-16 rounded-full font-bold text-[18px] transition-all border shrink-0 shadow-sm ${
+          className={`w-full h-16 rounded-full font-bold text-[18px] transition-all shrink-0 shadow-md ${
             !nickname.trim() || isLoading || isChecking // [임시] 실제로는 checkResult !== "available" 체크
-              ? "bg-gray-50 text-gray-300 border-gray-200"
-              : "border-groo-green-1 text-groo-green-1 active:bg-groo-green-1 active:text-white"
+              ? "bg-gray-200 text-gray-400"
+              : "bg-[#52C41A] text-white hover:bg-[#4AB818]"
           }`}
         >
           {isLoading ? "처리 중..." : "확인"}

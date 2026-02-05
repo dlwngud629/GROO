@@ -138,9 +138,9 @@ const SignupPage_6 = () => {
       <header className="flex justify-between items-center mb-10">
         <button
           onClick={() => navigate("/signup/5")}
-          className="w-10 h-10 flex items-center justify-center bg-groo-green-1/20 rounded-full text-groo-green-1"
+          className="w-10 h-10 flex items-center justify-center bg-[#52C41A] rounded-full text-white shadow-md"
         >
-          <ChevronLeft size={24} />
+          <ChevronLeft size={24} strokeWidth={2.5} />
         </button>
         <span className="text-gray-400 font-medium text-[18px]">6 / 6</span>
       </header>
@@ -150,11 +150,11 @@ const SignupPage_6 = () => {
         <h2 className="text-[26px] font-bold leading-tight text-gray-800">
           {location.state?.isKakao ? (
             <>
-              <span className="text-groo-green-1">가입</span>을 완료하세요.
+              <span className="text-[#52C41A]">가입</span>을 완료하세요.
             </>
           ) : (
             <>
-              <span className="text-groo-green-1">비밀번호</span>를 입력하세요.
+              <span className="text-[#52C41A]">비밀번호</span>를 입력하세요.
             </>
           )}
         </h2>
@@ -171,7 +171,7 @@ const SignupPage_6 = () => {
                 placeholder="비밀번호"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full h-14 px-4 pr-12 border border-gray-300 rounded-xl focus:border-groo-green-1 outline-none text-lg text-gray-800 font-sans"
+                className="w-full h-14 px-4 pr-12 border border-gray-300 rounded-xl focus:border-[#52C41A] outline-none text-lg text-gray-800 font-sans"
                 style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
               />
               <button
@@ -190,7 +190,7 @@ const SignupPage_6 = () => {
                 placeholder="비밀번호 확인"
                 value={passwordConfirm}
                 onChange={(e) => setPasswordConfirm(e.target.value)}
-                className="w-full h-14 px-4 pr-12 border border-gray-300 rounded-xl focus:border-groo-green-1 outline-none text-lg text-gray-800 font-sans"
+                className="w-full h-14 px-4 pr-12 border border-gray-300 rounded-xl focus:border-[#52C41A] outline-none text-lg text-gray-800 font-sans"
                 style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}
               />
               <button
@@ -230,10 +230,10 @@ const SignupPage_6 = () => {
         <button
           onClick={handleSignup}
           disabled={(!location.state?.isKakao && !isPasswordMatch) || isLoading}
-          className={`w-full h-16 rounded-full font-bold text-[18px] transition-all border shrink-0 shadow-sm ${
+          className={`w-full h-16 rounded-full font-bold text-[18px] transition-all shrink-0 shadow-md ${
             (!location.state?.isKakao && !isPasswordMatch) || isLoading
-              ? "bg-gray-50 text-gray-300 border-gray-200"
-              : "border-groo-green-1 text-groo-green-1 active:bg-groo-green-1 active:text-white"
+              ? "bg-gray-200 text-gray-400"
+              : "bg-[#52C41A] text-white hover:bg-[#4AB818]"
           }`}
         >
           {isLoading ? "가입 중..." : "회원가입 하기"}
