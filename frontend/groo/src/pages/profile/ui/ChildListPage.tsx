@@ -58,7 +58,7 @@ const ChildListPage = () => {
         // 대소문자 통일을 위해 toUpperCase() 처리
         const list = response.data.map((child) => ({
           ...child,
-          gender: child.gender ? child.gender.toUpperCase() : null,
+          gender: (child.gender ? child.gender.toUpperCase() : "M") as "M" | "F",
         }));
         setChildren(list);
       }
