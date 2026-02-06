@@ -212,7 +212,9 @@ pipeline {
             withCredentials([
                 string(credentialsId: 'ORACLE_USERNAME', variable: 'INJECTED_ORACLE_USERNAME'),
                 string(credentialsId: 'ORACLE_PASSWORD', variable: 'INJECTED_ORACLE_PASSWORD'),
-                string(credentialsId: 'OPENAPI_BOKJIRO_KEY', variable: 'INJECTED_OPENAPI_BOKJIRO_KEY')
+                string(credentialsId: 'OPENAPI_BOKJIRO_KEY', variable: 'INJECTED_OPENAPI_BOKJIRO_KEY'),
+                string(credentialsId: 'GMS_KEY', variable: 'INJECTED_GMS_KEY'),
+                string(credentialsId: 'BATCH_AI_PROVIDER', variable: 'INJECTED_BATCH_AI_PROVIDER')
             ]) {
                 sh '''
                     set -e
@@ -223,6 +225,8 @@ pipeline {
                     ORACLE_USERNAME="$INJECTED_ORACLE_USERNAME" \
                     ORACLE_PASSWORD="$INJECTED_ORACLE_PASSWORD" \
                     OPENAPI_BOKJIRO_KEY="$INJECTED_OPENAPI_BOKJIRO_KEY" \
+                    GMS_KEY="$INJECTED_GMS_KEY" \
+                    BATCH_AI_PROVIDER="$INJECTED_BATCH_AI_PROVIDER" \
                     docker compose -f "$APP_COMPOSE" up -d backend-batch
 
                     docker ps --filter "name=backend-batch"
