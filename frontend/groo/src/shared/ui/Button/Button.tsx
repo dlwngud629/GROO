@@ -2,7 +2,7 @@ import React from "react";
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "primary" | "secondary" | "outline" | "ghost" | "gradient-green" | "gradient-teal" | "gradient-mixed" | "kakao";
-  size?: "sm" | "md" | "lg" | "xl" | "full";
+  size?: "sm" | "md" | "lg" | "xl" | "full" | "none";
   children: React.ReactNode;
   className?: string;
   leftIcon?: React.ReactNode;
@@ -37,6 +37,7 @@ const Button = ({
     lg: "px-8 py-4 text-base rounded-full",
     xl: "p-6 text-lg rounded-full",
     full: "w-full py-4 text-[15px] rounded-full",
+    none: "",
   };
 
   return (

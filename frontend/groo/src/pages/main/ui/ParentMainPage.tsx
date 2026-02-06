@@ -154,7 +154,7 @@ const ParentMainPage = () => {
             >
               {uploadedImage || selectedChild?.profileImageUrl ? (
                 <img
-                  src={uploadedImage || selectedChild?.profileImageUrl}
+                  src={(uploadedImage || selectedChild?.profileImageUrl) ?? undefined}
                   alt="child"
                   className="w-full h-full object-cover"
                 />
