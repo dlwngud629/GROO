@@ -2,6 +2,7 @@
 import React from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { CheckCircle } from "lucide-react";
+import Button from "../../../shared/ui/Button/Button";
 
 const SignupPage_finish = () => {
   const navigate = useNavigate();
@@ -9,46 +10,38 @@ const SignupPage_finish = () => {
   const isKakao = location.state?.isKakao;
 
   const handleConfirm = () => {
-    if (isKakao) {
-      // 카카오 가입자는 이미 로그인 상태이므로 메인으로 이동
-      navigate("/main/parent");
-    } else {
-      // 일반 가입자는 로그인 페이지로 이동하여 로그인 유도
-      navigate("/login");
-    }
+    navigate(isKakao ? "/main/parent" : "/login");
   };
 
   return (
     <div className="flex flex-col h-screen p-8 bg-white max-w-[450px] mx-auto font-nanum">
-      {/* 중앙 컨텐츠 */}
       <div className="flex-1 flex flex-col items-center justify-center">
-        {/* 체크 아이콘 */}
-        <div className="mb-12">
-          <CheckCircle
-            size={120}
-            className="text-[#52C41A]"
-            strokeWidth={1.5}
-          />
+        <div className="mb-10 animate-bounce">
+          <CheckCircle size={100} className="text-green-500" strokeWidth={2} />
         </div>
 
-        {/* 완료 메시지 */}
-        <h2 className="text-[24px] font-bold text-[#52C41A] text-center mb-2">
-          회원가입이 완료되었습니다.
+        <h2 className="text-3xl font-extrabold text-gray-800 text-center mb-4">
+          축하합니다!
         </h2>
-        {isKakao && (
-          <p className="text-gray-500 text-center">
-            카카오 계정으로 자동 로그인되었습니다.
-          </p>
-        )}
+        <p className="text-lg font-bold text-green-500 text-center mb-2">
+          회원가입이 완료되었습니다.
+        </p>
+        <p className="text-gray-500 text-center text-sm font-medium">
+          {isKakao 
+            ? "카카오 계정으로 자동 로그인되었습니다.\n지금 바로 서비스를 이용해보세요." 
+            : "가입하신 이메일로 로그인을 진행해주세요."}
+        </p>
       </div>
 
-      {/* 하단 버튼 */}
-      <button
-        onClick={handleConfirm}
-        className="w-full h-16 rounded-full font-bold text-[18px] bg-[#52C41A] text-white hover:bg-[#4AB818] transition-all shadow-md"
-      >
-        {isKakao ? "Groo 시작하기" : "로그인 하러 가기"}
-      </button>
+      <div className="pt-4">
+        <Button
+          variant="primary"
+          size="full"
+          onClick={handleConfirm}
+        >
+          {isKakao ? "Groo 시작하기" : "로그인 하러 가기"}
+        </Button>
+      </div>
     </div>
   );
 };

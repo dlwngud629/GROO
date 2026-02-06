@@ -1,134 +1,28 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { childApi, type ChildData } from "../../../shared/api/child";
-import { memberApi } from "../../../shared/api/member";
-import { useAuthStore } from "../../../entities/user/model/store";
 import Modal from "../../../shared/ui/Modal/Modal";
+import Button from "../../../shared/ui/Button/Button";
+import Card from "../../../shared/ui/Card/Card";
+import { useParentMain } from "../../../features/main/model/useParentMain";
+import { calculateAge, getCurrentDateInfo } from "../../../shared/lib/dateUtils";
 
 const ParentMainPage = () => {
-  const navigate = useNavigate();
-  const { user, setUser } = useAuthStore();
+  const {
+    user,
+    children,
+    selectedChild,
+    isDropdownOpen,
+    setIsDropdownOpen,
+    uploadedImage,
+    isModalOpen,
+    setIsModalOpen,
+    modalMessage,
+    handleChildSelect,
+    handlePhotoSelect,
+    showAlert,
+    navigate,
+  } = useParentMain();
 
-  const [children, setChildren] = useState<ChildData[]>([]);
-  const [selectedChild, setSelectedChild] = useState<ChildData | null>(null);
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalMessage, setModalMessage] = useState("");
-
-  // const showAlert = (msg: string) => {
-  //   setModalMessage(msg);
-  //   setIsModalOpen(true);
-  // };
-
-  // 데이터 로드 및 401 체크
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const childRes = await childApi.getChildren();
-        if (childRes.code === "SUCCESS") {
-          setChildren(childRes.data);
-          if (childRes.data.length > 0) {
-            // 선택된 아이가 없을 때만 초기 선택: 가장 나이 어린(최신 birthDate) 아이를 선택
-            const youngest = childRes.data.reduce((a, b) =>
-              new Date(a.birthDate) > new Date(b.birthDate) ? a : b,
-            );
-            setSelectedChild((prev) => prev ?? youngest);
-          }
-        }
-
-        const memberRes = await memberApi.getMe();
-        if (memberRes.code === "SUCCESS") {
-          setUser(memberRes.data);
-        }
-      } catch (error: any) {
-        console.error("Failed to fetch data", error);
-        if (error.response?.status === 401) {
-          // 토큰 만료 시 로그인 페이지로 유도
-          showAlert("인증이 만료되었습니다. 다시 로그인해주세요.");
-          setTimeout(() => navigate("/login"), 2000);
-        }
-      }
-    };
-    fetchData();
-  }, [setUser, navigate]);
-
-  const calculateAge = (birthDate: string) => {
-    const birth = new Date(birthDate);
-    const today = new Date();
-    let age = today.getFullYear() - birth.getFullYear();
-    const m = today.getMonth() - birth.getMonth();
-    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
-      age--;
-    }
-    return age;
-  };
-
-  const today = new Date();
-  const dayNames = ["일", "월", "화", "수", "목", "금", "토"];
-  const currentMonth = today.getMonth() + 1;
-  const currentDay = today.getDate();
-  const currentDayName = dayNames[today.getDay()];
-
-  const handleChildSelect = (child: ChildData) => {
-    setSelectedChild(child);
-    setIsDropdownOpen(false);
-    setUploadedImage(null);
-  };
-
-  // 사진 업로드 및 즉시 반영 로직
-  const handlePhotoSelect = async (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    if (!selectedChild) {
-      showAlert("자녀를 선택해주세요.");
-      return;
-    }
-
-    // 1. 미리보기 즉시 적용
-    const previewUrl = URL.createObjectURL(file);
-    setUploadedImage(previewUrl);
-
-    try {
-      // 2. 서버 업로드
-      const uploadResponse = await memberApi.uploadProfileImage(file);
-      if (uploadResponse.code === "SUCCESS") {
-        const newImageUrl = uploadResponse.data.url;
-
-        // 3. 자녀 정보 업데이트
-        const updateRes = await childApi.updateChild(selectedChild.childId, {
-          profileImageUrl: newImageUrl,
-        });
-
-        if (updateRes.code === "SUCCESS") {
-          // 4. 로컬 상태 업데이트 (중요: 그래야 새로고침 없이 바뀜)
-          const updatedChild = {
-            ...selectedChild,
-            profileImageUrl: newImageUrl,
-          };
-          setSelectedChild(updatedChild);
-          setChildren((prev) =>
-            prev.map((c) =>
-              c.childId === selectedChild.childId ? updatedChild : c,
-            ),
-          );
-
-          setUploadedImage(null);
-          showAlert("사진이 저장되었습니다.");
-        }
-      }
-    } catch (error: any) {
-      setUploadedImage(null);
-      if (error.response?.status === 401) {
-        showAlert("인증이 만료되어 사진을 저장할 수 없습니다.");
-      } else {
-        showAlert("사진 업로드 중 오류가 발생했습니다.");
-      }
-    }
-  };
+  const { month, day, dayName } = getCurrentDateInfo();
 
   return (
     <>
@@ -143,10 +37,10 @@ const ParentMainPage = () => {
         <div className="z-[70] flex items-center justify-between px-5 h-[60px] relative flex-shrink-0">
           <div className="flex flex-col items-start leading-tight">
             <span className="text-[17px] font-extrabold text-gray-900">
-              {currentMonth}월 {currentDay}일
+              {month}월 {day}일
             </span>
             <span className="text-[12px] text-gray-500 font-bold">
-              {currentDayName}요일
+              {dayName}요일
             </span>
           </div>
 
@@ -180,9 +74,11 @@ const ParentMainPage = () => {
         {/* 아기 선택 드롭다운 */}
         <div className="z-[60] flex flex-col w-full px-5 mb-4 pt-7 relative">
           <div className="relative w-full">
-            <button
-              onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+            <Button
+              variant="ghost"
+              size="none"
               className="w-full bg-white/60 backdrop-blur-md shadow-sm h-14 rounded-[20px] px-5 flex items-center justify-between border border-white/50 active:scale-[0.99]"
+              onClick={() => setIsDropdownOpen(!isDropdownOpen)}
             >
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-full bg-white flex items-center justify-center border border-green-100 shadow-sm">
@@ -226,7 +122,7 @@ const ParentMainPage = () => {
                   d="M19 9l-7 7-7-7"
                 />
               </svg>
-            </button>
+            </Button>
 
             {isDropdownOpen && (
               <div className="absolute top-[110%] left-0 right-0 bg-white/95 backdrop-blur-lg rounded-2xl shadow-2xl overflow-hidden z-[100] border border-gray-100">
@@ -251,7 +147,7 @@ const ParentMainPage = () => {
 
         {/* 사진 카드 영역 (비율 aspect-[5/6]) */}
         <div className="z-10 px-5 mb-4 flex-shrink-0 relative">
-          <div className="aspect-[5/6] rounded-[30px] overflow-hidden bg-white shadow-lg border border-white/50 relative">
+          <Card padding="none" className="aspect-[5/6] relative">
             <label
               htmlFor="child-photo-upload"
               className="w-full h-full block cursor-pointer"
@@ -281,7 +177,7 @@ const ParentMainPage = () => {
                 </div>
               )}
             </label>
-          </div>
+          </Card>
         </div>
 
         <input
@@ -295,8 +191,9 @@ const ParentMainPage = () => {
         {/* 하단 버튼 섹션 */}
         <div className="z-20 px-5 space-y-3 mt-auto mb-10">
           <div className="grid grid-cols-2 gap-3">
-            <button
-              className="bg-gradient-to-br from-green-500 to-emerald-500 p-5 rounded-2xl shadow-lg active:scale-95 transition-all text-left"
+            <Button
+              variant="gradient-green"
+              className="p-5 flex-col items-start text-left"
               onClick={() =>
                 selectedChild
                   ? navigate("/report/child", {
@@ -322,10 +219,11 @@ const ParentMainPage = () => {
                 우리 아이 속마음
               </div>
               <div className="text-white font-bold text-base">아기 리포트</div>
-            </button>
+            </Button>
 
-            <button
-              className="bg-gradient-to-br from-teal-500 to-cyan-500 p-5 rounded-2xl shadow-lg active:scale-95 transition-all text-left"
+            <Button
+              variant="gradient-teal"
+              className="p-5 flex-col items-start text-left"
               onClick={() => navigate("/report/parent")}
             >
               <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center mb-3">
@@ -344,28 +242,29 @@ const ParentMainPage = () => {
                 부모님의 마음도 알아봐요
               </div>
               <div className="text-white font-bold text-base">부모 리포트</div>
-            </button>
+            </Button>
           </div>
 
-          <button
-            className="w-full bg-gradient-to-r from-green-500 via-emerald-500 to-teal-500 p-5 rounded-2xl shadow-lg flex items-center justify-center gap-3 active:scale-[0.98] transition-all"
+          <Button
+            variant="gradient-mixed"
+            size="full"
+            leftIcon={
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="10" stroke="white" strokeWidth="2" />
+                <path
+                  d="M8 14c1.5 2 6.5 2 8 0"
+                  stroke="white"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+                <circle cx="9" cy="10" r="1.2" fill="white" />
+                <circle cx="15" cy="10" r="1.2" fill="white" />
+              </svg>
+            }
             onClick={() => navigate("/main/children")}
           >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="12" r="10" stroke="white" strokeWidth="2" />
-              <path
-                d="M8 14c1.5 2 6.5 2 8 0"
-                stroke="white"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-              <circle cx="9" cy="10" r="1.2" fill="white" />
-              <circle cx="15" cy="10" r="1.2" fill="white" />
-            </svg>
-            <span className="text-white font-bold text-lg">
-              아이 모드로 전환
-            </span>
-          </button>
+            아이 모드로 전환
+          </Button>
         </div>
       </div>
     </>
