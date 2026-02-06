@@ -3,7 +3,6 @@ import { createBrowserRouter } from "react-router-dom";
 import ParentLayout from "../layout/ParentLayout";
 import PageTransition from "../layout/PageTransition";
 import SplashPage from "../../pages/splash/ui/SplashPage";
-import LoginChoosePage from "../../pages/login/ui/LoginChoosePage";
 import LoginPage from "../../pages/login/ui/LoginPage";
 import ChildrenMainPage from "../../pages/main/ui/ChildrenMainPage";
 import ParentMainPage from "../../pages/main/ui/ParentMainPage";
@@ -143,14 +142,6 @@ export const router = createBrowserRouter([
     element: (
       <PageTransition>
         <PostDetail />
-      </PageTransition>
-    ),
-  },
-  {
-    path: "/loginChoose",
-    element: (
-      <PageTransition>
-        <LoginChoosePage />
       </PageTransition>
     ),
   },

@@ -53,92 +53,51 @@ const BottomNav = () => {
   ];
 
   return (
-    <div style={styles.navContainer}>
-      {navItems.map((item) => (
-        <div
-          key={item.path}
-          style={styles.navItem}
-          onClick={() => navigate(item.path)}
-        >
-          <div style={styles.iconWrapper}>
-            <img
-              src={isActive(item.path) ? item.activeIcon : item.inactiveIcon}
-              alt={item.label}
-              style={{
-                width:
-                  item.label === "HOME"
-                    ? !isActive(item.path)
-                      ? "37px"
-                      : "32px"
-                    : !isActive(item.path)
-                      ? "34px"
-                      : "32px",
-                height:
-                  item.label === "HOME"
-                    ? !isActive(item.path)
-                      ? "37px"
-                      : "32px"
-                    : !isActive(item.path)
-                      ? "34px"
-                      : "32px",
-                objectFit: "contain",
-              }}
-            />
-          </div>
-          <span
-            style={{
-              ...styles.label,
-              color: isActive(item.path) ? "#5D5A54" : "#8E8E8E",
-              fontWeight: isActive(item.path) ? "bold" : "600",
-            }}
+    <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[450px] h-[70px] bg-white flex justify-around items-center pb-1 z-[1000] border-t border-gray-100 shadow-md">
+      {navItems.map((item) => {
+        const active = isActive(item.path);
+        const isHome = item.label === "HOME";
+
+        // 아이콘 크기 동적 계산 (Tailwind 클래스로 대체하기엔 복잡한 조건부 로직이라 인라인 스타일 유지하되 간소화)
+        // HOME: active ? 32 : 37
+        // Others: active ? 32 : 34
+        const iconSize = isHome
+          ? active
+            ? "32px"
+            : "37px"
+          : active
+            ? "32px"
+            : "34px";
+
+        return (
+          <div
+            key={item.path}
+            className="flex-1 flex flex-col items-center justify-center cursor-pointer gap-0.5"
+            onClick={() => navigate(item.path)}
           >
-            {item.label}
-          </span>
-        </div>
-      ))}
+            <div className="w-8 h-8 flex items-center justify-center mb-1">
+              <img
+                src={active ? item.activeIcon : item.inactiveIcon}
+                alt={item.label}
+                style={{
+                  width: iconSize,
+                  height: iconSize,
+                  objectFit: "contain",
+                }}
+              />
+            </div>
+            <span
+              className={`text-[11px] font-nanum ${
+                active ? "text-[#5D5A54] font-bold" : "text-[#8E8E8E] font-semibold"
+              }`}
+            >
+              {item.label}
+            </span>
+          </div>
+        );
+      })}
     </div>
   );
-};
-
-const styles = {
-  navContainer: {
-    position: "fixed" as const,
-    bottom: 0,
-    left: "50%",
-    transform: "translateX(-50%)",
-    width: "100%",
-    maxWidth: "450px",
-    height: "70px",
-    backgroundColor: "#ffffff",
-    display: "flex",
-    justifyContent: "space-around",
-    alignItems: "center",
-    paddingBottom: "5px",
-    zIndex: 1000,
-  },
-  navItem: {
-    flex: 1, // 모든 아이템이 동일한 너비를 갖도록 설정
-    display: "flex",
-    flexDirection: "column" as const,
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: "14px",
-    color: "#5D5A54",
-    cursor: "pointer",
-    gap: "2px",
-  },
-  iconWrapper: {
-    width: "32px",
-    height: "32px",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: "4px",
-  },
-  label: {
-    fontWeight: "600",
-    fontFamily: "'NanumBarunGothic', sans-serif",
-  },
 };
 
 export default BottomNav;
