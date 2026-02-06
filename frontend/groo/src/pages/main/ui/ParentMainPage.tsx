@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 import { childApi, type ChildData } from "../../../shared/api/child";
 import { memberApi } from "../../../shared/api/member";
 import { useAuthStore } from "../../../entities/user/model/store";
@@ -16,42 +17,43 @@ const ParentMainPage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMessage, setModalMessage] = useState("");
 
-  const showAlert = (msg: string) => {
-    setModalMessage(msg);
-    setIsModalOpen(true);
-  };
+  // const showAlert = (msg: string) => {
+  //   setModalMessage(msg);
+  //   setIsModalOpen(true);
+  // };
 
+  // 데이터 로드 및 401 체크
   useEffect(() => {
     const fetchData = async () => {
       try {
-        // 자녀 목록 조회 (GET /api/v1/children)
         const childRes = await childApi.getChildren();
         if (childRes.code === "SUCCESS") {
           setChildren(childRes.data);
           if (childRes.data.length > 0) {
-            setSelectedChild(childRes.data[0]);
+            // 선택된 아이가 없을 때만 초기 선택: 가장 나이 어린(최신 birthDate) 아이를 선택
+            const youngest = childRes.data.reduce((a, b) =>
+              new Date(a.birthDate) > new Date(b.birthDate) ? a : b,
+            );
+            setSelectedChild((prev) => prev ?? youngest);
           }
         }
 
-        // 내 상세 정보 조회 (GET /api/v1/members/me) - 마일리지 등 포함
         const memberRes = await memberApi.getMe();
         if (memberRes.code === "SUCCESS") {
-          console.log("ParentMainPage - User data:", memberRes.data);
-          console.log(
-            "ParentMainPage - Profile Image URL:",
-            memberRes.data.profileImageUrl,
-          );
           setUser(memberRes.data);
         }
-      } catch (error) {
+      } catch (error: any) {
         console.error("Failed to fetch data", error);
-        // 토큰 만료 등의 에러 처리는 api interceptor에서 수행됨
+        if (error.response?.status === 401) {
+          // 토큰 만료 시 로그인 페이지로 유도
+          showAlert("인증이 만료되었습니다. 다시 로그인해주세요.");
+          setTimeout(() => navigate("/login"), 2000);
+        }
       }
     };
     fetchData();
-  }, [setUser]);
+  }, [setUser, navigate]);
 
-  // 나이 계산 함수
   const calculateAge = (birthDate: string) => {
     const birth = new Date(birthDate);
     const today = new Date();
@@ -63,114 +65,68 @@ const ParentMainPage = () => {
     return age;
   };
 
-  // 오늘 날짜 정보 가져오기
   const today = new Date();
-  const monthNames = [
-    "JAN",
-    "FEB",
-    "MAR",
-    "APR",
-    "MAY",
-    "JUN",
-    "JUL",
-    "AUG",
-    "SEP",
-    "OCT",
-    "NOV",
-    "DEC",
-  ];
-  const currentMonth = monthNames[today.getMonth()];
+  const dayNames = ["일", "월", "화", "수", "목", "금", "토"];
+  const currentMonth = today.getMonth() + 1;
   const currentDay = today.getDate();
+  const currentDayName = dayNames[today.getDay()];
 
   const handleChildSelect = (child: ChildData) => {
     setSelectedChild(child);
     setIsDropdownOpen(false);
-    setUploadedImage(null); // 자녀 변경 시 업로드 이미지 초기화
+    setUploadedImage(null);
   };
 
+  // 사진 업로드 및 즉시 반영 로직
   const handlePhotoSelect = async (
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
     const file = event.target.files?.[0];
     if (!file) return;
-
     if (!selectedChild) {
       showAlert("자녀를 선택해주세요.");
       return;
     }
 
-    // 파일 크기 체크 (5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      showAlert("파일 크기는 5MB 이하여야 합니다.");
-      return;
-    }
-
-    // 이미지 파일 체크
-    if (!file.type.startsWith("image/")) {
-      showAlert("이미지 파일만 업로드 가능합니다.");
-      return;
-    }
-
-    // 로컬 미리보기 생성
+    // 1. 미리보기 즉시 적용
     const previewUrl = URL.createObjectURL(file);
     setUploadedImage(previewUrl);
 
     try {
-      // S3에 파일 업로드
-      console.log("Uploading file to S3...");
+      // 2. 서버 업로드
       const uploadResponse = await memberApi.uploadProfileImage(file);
-      console.log("Upload response:", uploadResponse);
-
       if (uploadResponse.code === "SUCCESS") {
         const newImageUrl = uploadResponse.data.url;
-        console.log("Uploaded image URL:", newImageUrl);
 
-        // 자녀 정보 업데이트
-        console.log(
-          "Updating child profile with childId:",
-          selectedChild.childId,
-        );
-        const updateResponse = await childApi.updateChild(
-          selectedChild.childId,
-          {
+        // 3. 자녀 정보 업데이트
+        const updateRes = await childApi.updateChild(selectedChild.childId, {
+          profileImageUrl: newImageUrl,
+        });
+
+        if (updateRes.code === "SUCCESS") {
+          // 4. 로컬 상태 업데이트 (중요: 그래야 새로고침 없이 바뀜)
+          const updatedChild = {
+            ...selectedChild,
             profileImageUrl: newImageUrl,
-          },
-        );
-        console.log("Update response:", updateResponse);
-
-        if (updateResponse.code === "SUCCESS") {
-          // 자녀 목록 다시 조회하여 상태 업데이트
-          const childRes = await childApi.getChildren();
-          if (childRes.code === "SUCCESS") {
-            setChildren(childRes.data);
-            const updatedChild = childRes.data.find(
-              (c) => c.childId === selectedChild.childId,
-            );
-            if (updatedChild) {
-              setSelectedChild(updatedChild);
-            }
-          }
-          setUploadedImage(null); // 미리보기 초기화 (실제 URL 사용)
-          showAlert("사진이 업로드되었습니다.");
-        } else {
-          throw new Error(
-            `Update failed: ${updateResponse.message || "Unknown error"}`,
+          };
+          setSelectedChild(updatedChild);
+          setChildren((prev) =>
+            prev.map((c) =>
+              c.childId === selectedChild.childId ? updatedChild : c,
+            ),
           );
+
+          setUploadedImage(null);
+          showAlert("사진이 저장되었습니다.");
         }
-      } else {
-        throw new Error(
-          `Upload failed: ${uploadResponse.message || "Unknown error"}`,
-        );
       }
     } catch (error: any) {
-      console.error("Failed to upload child photo:", error);
-      console.error("Error details:", error.response?.data);
-      const errorMessage =
-        error.response?.data?.message ||
-        error.message ||
-        "사진 업로드에 실패했습니다.";
-      showAlert(`사진 업로드 실패: ${errorMessage}`);
-      setUploadedImage(null); // 실패 시 미리보기 제거
+      setUploadedImage(null);
+      if (error.response?.status === 401) {
+        showAlert("인증이 만료되어 사진을 저장할 수 없습니다.");
+      } else {
+        showAlert("사진 업로드 중 오류가 발생했습니다.");
+      }
     }
   };
 
@@ -181,138 +137,153 @@ const ParentMainPage = () => {
         message={modalMessage}
         onClose={() => setIsModalOpen(false)}
       />
-      <div className="bg-white h-full overflow-hidden px-5 pb-0 font-nanum w-full max-w-[450px] mx-auto relative box-border flex flex-col">
-        {/* 상단 헤더 */}
-        <div className="flex items-center justify-between mt-5 mb-9 h-[50px] relative flex-shrink-0">
-          <div
-            className="flex flex-col items-center justify-center cursor-pointer gap-0.5 h-full"
-            onClick={() =>
-              navigate("/main/children", {
-                state: { selectedChildId: selectedChild?.childId },
-              })
-            }
-          >
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#5D5A54"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-              <path d="M9 7a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"></path>
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-            </svg>
-            <span className="text-[10px] font-bold text-[#5D5A54] leading-none">
-              아이모드
+
+      <div className="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 overflow-hidden font-nanum w-full max-w-[450px] mx-auto relative box-border flex flex-col pt-2">
+        {/* 헤더 섹션: 날짜(좌) - 로고(중) - 프로필(우) */}
+        <div className="z-[70] flex items-center justify-between px-5 h-[60px] relative flex-shrink-0">
+          <div className="flex flex-col items-start leading-tight">
+            <span className="text-[17px] font-extrabold text-gray-900">
+              {currentMonth}월 {currentDay}일
+            </span>
+            <span className="text-[12px] text-gray-500 font-bold">
+              {currentDayName}요일
             </span>
           </div>
+
           <img
             src="/Logo_groo.png"
             alt="Groo"
-            className="h-[35px] object-contain block absolute left-1/2 -translate-x-1/2"
+            className="h-[28px] absolute left-1/2 -translate-x-1/2"
           />
+
           <div
-            className="flex items-center justify-center h-full cursor-pointer"
+            className="flex items-center gap-2 bg-white/70 backdrop-blur-md px-3 py-1.5 rounded-full cursor-pointer shadow-sm border border-white/50 active:scale-95"
             onClick={() =>
               navigate("/profile", {
                 state: { selectedChildId: selectedChild?.childId },
               })
             }
           >
-            <span className="text-sm font-bold text-[#6B9672] mr-2">
-              {user?.mileage != null ? user.mileage : 0} M
+            <span className="text-sm font-bold text-[#6B9672]">
+              {user?.mileage != null ? user.mileage.toLocaleString() : 0}P
             </span>
-            <div className="w-[35px] h-[35px] rounded-full bg-[#E8F3E8] flex items-center justify-center text-xl">
-              {user?.profileImageUrl ? (
-                <img
-                  src={user.profileImageUrl}
-                  alt="Profile"
-                  className="w-full h-full rounded-full object-cover"
-                />
-              ) : (
-                <svg
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#5D5A54"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                  <circle cx="12" cy="7" r="4"></circle>
-                </svg>
-              )}
+            <div className="w-7 h-7 rounded-full bg-white overflow-hidden border border-[#DDEADD]">
+              <img
+                src={user?.profileImageUrl || "/default_profile.png"}
+                alt="Profile"
+                className="w-full h-full object-cover"
+              />
             </div>
           </div>
         </div>
 
-        {/* 아이 선택 및 날짜 영역 */}
-        <div className="flex items-center justify-center gap-5 py-2.5 mb-5 relative flex-shrink-0">
-          <div className="bg-[#52C41A20] rounded-[22px_22px_6px_22px] w-[72px] h-[72px] flex flex-col items-center justify-center flex-shrink-0 shadow-sm">
-            <div className="text-xs font-bold text-[#6B9672]">
-              {currentMonth}
-            </div>
-            <div className="text-2xl font-bold text-[#5C8563]">
-              {currentDay}
-            </div>
-          </div>
-
-          <div className="relative cursor-pointer">
-            <div
-              className="flex items-center gap-3"
+        {/* 아기 선택 드롭다운 */}
+        <div className="z-[60] flex flex-col w-full px-5 mb-4 pt-7 relative">
+          <div className="relative w-full">
+            <button
               onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+              className="w-full bg-white/60 backdrop-blur-md shadow-sm h-14 rounded-[20px] px-5 flex items-center justify-between border border-white/50 active:scale-[0.99]"
             >
-              <div className="flex flex-col items-center">
-                <span className="text-[34px] font-bold text-[#6B9672]">
-                  {selectedChild ? selectedChild.nickname : "아이 선택"}
-                </span>
-                <div className="h-1 bg-[#52C41A80] rounded-full mt-1.5 w-[240px]"></div>
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-white flex items-center justify-center border border-green-100 shadow-sm">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <path
+                      d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"
+                      stroke="#4CAF50"
+                      strokeWidth="1.5"
+                    />
+                    <path
+                      d="M8 13C8.5 14.5 10 15.5 12 15.5C14 15.5 15.5 14.5 16 13"
+                      stroke="#4CAF50"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                    />
+                    <circle cx="9" cy="10" r="1.5" fill="#4CAF50" />
+                    <circle cx="15" cy="10" r="1.5" fill="#4CAF50" />
+                  </svg>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[16px] font-bold text-gray-800">
+                    {selectedChild ? selectedChild.nickname : "아이 선택"}
+                  </span>
+                  {selectedChild && (
+                    <span className="text-[13px] text-gray-500 font-medium">
+                      {calculateAge(selectedChild.birthDate)}세
+                    </span>
+                  )}
+                </div>
               </div>
-              <button className="text-sm text-[#5C8563]">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#4A4A4A"
-                  strokeWidth="3"
+              <svg
+                className={`w-5 h-5 text-gray-400 transition-transform ${isDropdownOpen ? "rotate-180" : ""}`}
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                >
-                  <path
-                    d={isDropdownOpen ? "M18 15l-6-6-6 6" : "M6 9l6 6 6-6"}
-                  />
-                </svg>
-              </button>
-            </div>
+                  strokeWidth="2.5"
+                  d="M19 9l-7 7-7-7"
+                />
+              </svg>
+            </button>
 
             {isDropdownOpen && (
-              <div className="absolute top-full left-0 w-full bg-[#F5F9F5] rounded-[10px] shadow-lg z-[100] mt-1.5 overflow-hidden">
+              <div className="absolute top-[110%] left-0 right-0 bg-white/95 backdrop-blur-lg rounded-2xl shadow-2xl overflow-hidden z-[100] border border-gray-100">
                 {children.map((child) => (
-                  <div
+                  <button
                     key={child.childId}
-                    className="p-3 text-lg text-center border-b border-[#E8F3E8] text-[#5C8563] transition-colors hover:bg-[#E8F3E8]"
                     onClick={() => handleChildSelect(child)}
+                    className="w-full px-6 py-4 flex flex-col items-start hover:bg-green-50 transition-colors border-b last:border-none border-gray-50"
                   >
-                    {child.nickname}
-                  </div>
+                    <span className="text-[15px] font-bold text-gray-800">
+                      {child.nickname}
+                    </span>
+                    <span className="text-[12px] text-gray-500">
+                      {calculateAge(child.birthDate)}세
+                    </span>
+                  </button>
                 ))}
               </div>
             )}
           </div>
-
-          {/* 날짜 배지와 대칭을 맞추기 위한 빈 공간 (중앙 정렬용) */}
-          <div className="w-[60px]"></div>
         </div>
 
-        {/* 사진 업로드 입력 (숨김) */}
+        {/* 사진 카드 영역 (비율 aspect-[5/6]) */}
+        <div className="z-10 px-5 mb-4 flex-shrink-0 relative">
+          <div className="aspect-[5/6] rounded-[30px] overflow-hidden bg-white shadow-lg border border-white/50 relative">
+            <label
+              htmlFor="child-photo-upload"
+              className="w-full h-full block cursor-pointer"
+            >
+              {uploadedImage || selectedChild?.profileImageUrl ? (
+                <img
+                  src={uploadedImage || selectedChild?.profileImageUrl}
+                  alt="child"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-green-50 to-emerald-100">
+                  <svg
+                    width="40"
+                    height="40"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#A0AEC0"
+                    strokeWidth="1.5"
+                  >
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3l2-3h8l2 3h3a2 2 0 0 1 2 2z"></path>
+                    <circle cx="12" cy="13" r="4"></circle>
+                  </svg>
+                  <div className="text-gray-400 font-bold text-sm">
+                    오늘의 우리 아이 사진
+                  </div>
+                </div>
+              )}
+            </label>
+          </div>
+        </div>
+
         <input
           id="child-photo-upload"
           type="file"
@@ -321,112 +292,79 @@ const ParentMainPage = () => {
           onChange={handlePhotoSelect}
         />
 
-        {/* 캐릭터 영역 */}
-        <div className="flex justify-center items-center mb-2.5 flex-1 min-h-0 overflow-hidden w-full">
-          <div className="w-[min(280px,85vw,45vh)] max-w-full max-h-[45vh] h-auto aspect-square bg-[#F0F8F0] rounded-full flex items-center justify-center">
-            {uploadedImage ? (
-              <label
-                htmlFor="child-photo-upload"
-                className="w-full h-full block rounded-full overflow-hidden cursor-pointer"
-              >
-                <img
-                  src={uploadedImage}
-                  alt={selectedChild?.nickname || "Uploaded"}
-                  className="w-full h-full rounded-full object-cover"
-                />
-              </label>
-            ) : selectedChild?.profileImageUrl ? (
-              <label
-                htmlFor="child-photo-upload"
-                className="w-full h-full block rounded-full overflow-hidden cursor-pointer"
-              >
-                <img
-                  src={selectedChild.profileImageUrl}
-                  alt={selectedChild.nickname}
-                  className="w-full h-full rounded-full object-cover"
-                />
-              </label>
-            ) : (
-              <label
-                htmlFor="child-photo-upload"
-                className="flex flex-col items-center justify-center gap-1.5 w-full h-full text-[#6B9672] border-2 border-dashed border-[#C4DCC7] rounded-full bg-[#52C41A5] cursor-pointer text-base font-semibold"
-              >
-                <span className="text-[28px]">📷</span>
-                사진 추가
-              </label>
-            )}
-          </div>
-        </div>
-
-        {/* 나이 정보 */}
-        <div className="flex justify-end -mt-6 mb-7 pr-5 flex-shrink-0">
-          <div className="bg-[#52C41A20] rounded-[4px_20px_20px_20px] py-2.5 px-5 flex items-baseline gap-1 shadow-sm">
-            <span className="text-base text-[#6B9672]">만</span>
-            <span className="text-2xl font-bold text-[#5C8563]">
-              {selectedChild ? calculateAge(selectedChild.birthDate) : "-"}
-            </span>
-            <span className="text-base text-[#6B9672]">세</span>
-          </div>
-        </div>
-
-        {/* 리포트 버튼 */}
-        <div className="flex justify-center gap-3 flex-shrink-0 mt-auto pb-3 px-5">
-          {/* 아이 리포트 버튼 */}
-          <button
-            className="flex-1 bg-[#52C41A80] text-[#ffffff] border-none rounded-[40px] py-[15px] px-[20px] text-lg font-semibold flex items-center justify-center gap-3 cursor-pointer shadow-md"
-            onClick={() => {
-              if (!selectedChild) {
-                showAlert("자녀를 선택해주세요.");
-                return;
+        {/* 하단 버튼 섹션 */}
+        <div className="z-20 px-5 space-y-3 mt-auto mb-10">
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              className="bg-gradient-to-br from-green-500 to-emerald-500 p-5 rounded-2xl shadow-lg active:scale-95 transition-all text-left"
+              onClick={() =>
+                selectedChild
+                  ? navigate("/report/child", {
+                      state: { childId: selectedChild.childId },
+                    })
+                  : showAlert("자녀를 선택해주세요.")
               }
-              navigate("/report/child", {
-                state: { childId: selectedChild.childId },
-              });
-            }}
-          >
-            <span className="text-[24px]">
-              <svg
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="white"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
-                <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
-                <line x1="8" y1="11" x2="16" y2="11"></line>
-                <line x1="8" y1="16" x2="16" y2="16"></line>
-              </svg>
-            </span>
-            아이 리포트
-          </button>
+            >
+              <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center mb-3">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="white"
+                  strokeWidth="2.5"
+                >
+                  <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+                  <polyline points="16 7 22 7 22 13"></polyline>
+                </svg>
+              </div>
+              <div className="text-white/80 text-[11px] font-medium">
+                우리 아이 속마음
+              </div>
+              <div className="text-white font-bold text-base">아기 리포트</div>
+            </button>
 
-          {/* 부모 리포트 버튼 */}
+            <button
+              className="bg-gradient-to-br from-teal-500 to-cyan-500 p-5 rounded-2xl shadow-lg active:scale-95 transition-all text-left"
+              onClick={() => navigate("/report/parent")}
+            >
+              <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center mb-3">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="white"
+                  strokeWidth="2.5"
+                >
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l8.72-8.72 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                </svg>
+              </div>
+              <div className="text-white/80 text-[11px] font-medium">
+                부모님의 마음도 알아봐요
+              </div>
+              <div className="text-white font-bold text-base">부모 리포트</div>
+            </button>
+          </div>
+
           <button
-            className="flex-1 bg-[#52C41A80] text-[#ffffff] border-none rounded-[40px] py-[15px] px-[20px] text-lg font-semibold flex items-center justify-center gap-3 cursor-pointer shadow-md"
-            onClick={() => navigate("/report/parent")}
+            className="w-full bg-gradient-to-r from-green-500 via-emerald-500 to-teal-500 p-5 rounded-2xl shadow-lg flex items-center justify-center gap-3 active:scale-[0.98] transition-all"
+            onClick={() => navigate("/main/children")}
           >
-            <span className="text-[24px]">
-              <svg
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="10" stroke="white" strokeWidth="2" />
+              <path
+                d="M8 14c1.5 2 6.5 2 8 0"
                 stroke="white"
-                strokeWidth="2.5"
+                strokeWidth="2"
                 strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
-                <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
-                <line x1="8" y1="11" x2="16" y2="11"></line>
-                <line x1="8" y1="16" x2="16" y2="16"></line>
-              </svg>
+              />
+              <circle cx="9" cy="10" r="1.2" fill="white" />
+              <circle cx="15" cy="10" r="1.2" fill="white" />
+            </svg>
+            <span className="text-white font-bold text-lg">
+              아이 모드로 전환
             </span>
-            부모 리포트
           </button>
         </div>
       </div>
