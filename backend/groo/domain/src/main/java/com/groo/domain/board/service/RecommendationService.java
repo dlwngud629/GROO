@@ -12,6 +12,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 @Service
 @RequiredArgsConstructor
 public class RecommendationService {
@@ -58,6 +63,16 @@ public class RecommendationService {
     public boolean isRecommended(Long postId, Long memberId) {
         getActivePost(postId);
         return recommendationRepository.existsByPostPostIdAndMemberMemberId(postId, memberId);
+    }
+
+    @Transactional(readOnly = true)
+    public Set<Long> getRecommendedPostIds(Long memberId, List<Long> postIds) {
+        if (memberId == null || postIds == null || postIds.isEmpty()) {
+            return Collections.emptySet();
+        }
+        return new HashSet<>(
+                recommendationRepository.findRecommendedPostIdsByMemberIdAndPostIds(memberId, postIds)
+        );
     }
 
     private Post getActivePost(Long postId) {

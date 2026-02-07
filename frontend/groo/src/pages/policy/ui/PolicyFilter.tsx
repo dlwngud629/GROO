@@ -69,8 +69,6 @@ const PolicyFilter = ({ onFilterChange }: PolicyFilterProps) => {
   const resetFilters = () => {
     const resetValues = { region: "", category: "" };
     setTempFilters(resetValues);
-    setFilters(resetValues);
-    onFilterChange(resetValues);
   };
 
   const activeFilterCount = Object.values(filters).filter(

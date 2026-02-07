@@ -59,6 +59,14 @@ const ChildListPage = () => {
     setIsAlertModal(true);
   };
 
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+      return;
+    }
+    navigate("/profile", { replace: true });
+  };
+
   const fetchChildren = async () => {
     setLoading(true);
     try {
@@ -258,14 +266,19 @@ const ChildListPage = () => {
       <Modal isOpen={isAlertModal} message={alertMessage} onClose={() => setIsAlertModal(false)} />
 
       {/* 헤더 */}
-      <header className="p-5 bg-white/50 backdrop-blur-md h-[60px] flex items-center shrink-0 border-b border-[#EADFC8]/30 sticky top-0 z-50">
+      <header className="p-5 bg-white/50 backdrop-blur-md h-[60px] flex items-center shrink-0 border-b border-[#EADFC8]/30 sticky top-0 z-50 relative">
         <button 
-          onClick={() => navigate("/profile")} 
-          className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/50 transition-colors active:scale-90"
+          type="button"
+          onClick={handleBack}
+          className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/50 transition-colors active:scale-90 z-10"
+          aria-label="뒤로가기"
         >
           <ArrowLeft size={24} className="text-gray-500" strokeWidth={2.5} />
         </button>
-        <h1 className="flex-1 text-center text-lg font-black text-[#50483d] -ml-10 tracking-tight">우리 아이들</h1>
+        <h1 className="absolute left-1/2 -translate-x-1/2 text-lg font-black text-[#50483d] tracking-tight pointer-events-none">
+          우리 아이들
+        </h1>
+        <div className="w-10 h-10" aria-hidden />
       </header>
 
       <div className="flex-1 p-6 overflow-y-auto animate-in fade-in duration-700">

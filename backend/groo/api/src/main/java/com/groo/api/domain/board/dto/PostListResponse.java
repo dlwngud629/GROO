@@ -20,7 +20,9 @@ public class PostListResponse {
         private final Long boardId;
         private final String title;
         private final Long memberId;
+        private final String nickname;
         private final String createdAt;
         private final Long recommendationCount;
+        private final boolean recommended;
     }
 }

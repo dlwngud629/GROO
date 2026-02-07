@@ -41,54 +41,69 @@ const SignupLayout = ({
   };
 
   return (
-    <div className="flex flex-col h-screen p-8 bg-white max-w-[450px] mx-auto font-nanum overflow-hidden">
+    <div className="flex flex-col min-h-[100dvh] bg-[#F9F5F0] max-w-[450px] mx-auto font-nanum overflow-hidden">
       {/* 헤더 */}
-      <header className="flex justify-between items-center mb-10 shrink-0">
-        <button
-          onClick={handleBack}
-          className="w-10 h-10 flex items-center justify-center bg-green-500 rounded-full text-white shadow-md active:scale-90 transition-transform"
-        >
-          <ChevronLeft size={24} strokeWidth={2.5} />
-        </button>
-        <span className="text-gray-400 font-bold text-lg">
-          {step} / {totalSteps}
-        </span>
+      <header
+        className="px-6 bg-white/50 backdrop-blur-md border-b border-[#EADFC8]/30 sticky top-0 z-20 h-[60px] flex items-center shrink-0"
+      >
+        <div className="flex justify-between items-center w-full">
+          <button
+            onClick={handleBack}
+            className="w-10 h-10 flex items-center justify-center bg-[#A3C68C] rounded-full text-white shadow-lg shadow-[#A3C68C]/20 active:scale-90 transition-all"
+          >
+            <ChevronLeft size={22} strokeWidth={3} />
+          </button>
+          <span className="text-[#8B7E74] font-black text-xs bg-white px-3 py-1 rounded-full border border-[#EADFC8]/50 shadow-sm">
+            {step} / {totalSteps}
+          </span>
+        </div>
       </header>
 
-      {/* 타이틀 섹션 */}
-      <div className="mb-10 shrink-0">
-        <h2 className="text-[26px] font-extrabold leading-tight text-gray-800">
-          {title}
-        </h2>
-        {description && (
-          <p className="text-gray-500 mt-2 text-sm font-medium">
-            {description}
-          </p>
-        )}
-      </div>
+      <div
+        className="flex-1 px-8 pt-10 pb-6 flex flex-col overflow-y-auto animate-in fade-in duration-500"
+      >
+        {/* 타이틀 섹션 */}
+        <div className="mb-10 shrink-0">
+          <div className="text-[26px] font-black leading-tight text-[#5D564E] tracking-tight">
+            {title}
+          </div>
+          {description && (
+            <p className="text-[#8B7E74] mt-3 text-[13px] font-bold leading-relaxed">
+              {description}
+            </p>
+          )}
+        </div>
 
-      {/* 본문 섹션 */}
-      <div className="flex-1 overflow-y-auto pb-6">
-        {children}
-      </div>
+        {/* 본문 섹션 */}
+        <div className="flex-1">
+          {children}
+        </div>
 
-      {/* 하단 섹션 */}
-      <div className="pt-4 shrink-0">
-        {footer}
-        {onNext && (
-          <Button
-            variant={isNextDisabled ? "ghost" : "primary"}
-            size="full"
-            onClick={onNext}
-            disabled={isNextDisabled || isLoading}
-            className={isNextDisabled ? "bg-gray-200 text-gray-400" : "bg-green-500 text-white"}
-          >
-            {isLoading ? "처리 중..." : nextButtonText}
-          </Button>
-        )}
+        {/* 하단 섹션 */}
+        <div className="pt-8 shrink-0">
+          {footer}
+          {onNext && (
+            <Button
+              variant="primary"
+              size="full"
+              onClick={onNext}
+              disabled={isNextDisabled || isLoading}
+              className={`h-[56px] rounded-[28px] font-black shadow-lg transition-all ${
+                isNextDisabled 
+                  ? "bg-gray-100 text-gray-300 shadow-none" 
+                  : "bg-[#5D564E] text-white shadow-[#5D564E]/20 active:scale-[0.98]"
+              }`}
+            >
+              {isLoading ? (
+                <div className="w-6 h-6 border-3 border-white/30 border-t-white rounded-full animate-spin mx-auto" />
+              ) : nextButtonText}
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );
 };
 
 export default SignupLayout;
+

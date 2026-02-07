@@ -47,7 +47,7 @@ const SignupPage_4 = () => {
   return (
     <SignupLayout
       step={4}
-      title={<><span className="text-green-500">주소</span>를 입력하세요.</>}
+      title={<><span className="text-[#A3C68C]">활동 지역</span>을<br />선택해주세요.</>}
       onBack={() => navigate("/signup/3", { state: location.state })}
       onNext={handleSubmit}
       isNextDisabled={!selectedRegion}
@@ -58,12 +58,24 @@ const SignupPage_4 = () => {
         onClose={() => setIsModalOpen(false)}
       />
 
-      <Select
-        label="활동 지역"
-        options={regionOptions}
-        value={selectedRegion}
-        onChange={(e) => setSelectedRegion(e.target.value)}
-      />
+      <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
+        <div className="bg-white rounded-[32px] p-8 shadow-sm border border-white">
+          <label className="text-[11px] font-black text-[#A3C68C] uppercase tracking-[0.2em] mb-4 block ml-1 opacity-70">
+            Select Your Region
+          </label>
+          <Select
+            options={regionOptions}
+            value={selectedRegion}
+            onChange={(e) => setSelectedRegion(e.target.value)}
+            className="text-lg font-black text-[#5D564E]"
+          />
+        </div>
+        
+        <p className="px-4 text-[12px] text-[#8B7E74] font-bold leading-relaxed opacity-60">
+          지역 정보를 입력하면 내 주변에서 받을 수 있는<br />
+          다양한 복지 혜택 소식을 알려드려요!
+        </p>
+      </div>
     </SignupLayout>
   );
 };

@@ -25,6 +25,7 @@ const PolicyPage = () => {
   } = usePolicyStore();
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const hasInitializedRef = useRef(false);
 
   const [displayedPolicies, setDisplayedPolicies] = useState<Policy[]>([]);
   const [children, setChildren] = useState<ChildData[]>([]);
@@ -72,17 +73,20 @@ const PolicyPage = () => {
     }
   }, []);
 
-  // 초기 로드 최적화
+  // 초기 로드: 캐시가 있으면 즉시 렌더링하고, 첫 페이지 메타(totalPages 등)는 항상 서버에서 갱신한다.
   useEffect(() => {
-    if (!isCacheLoaded) {
-      setLoading(true);
-      fetchGeneralPolicies(0, { region: "", category: "" }).finally(() => setLoading(false));
-    } else {
+    if (hasInitializedRef.current) return;
+    hasInitializedRef.current = true;
+
+    if (isCacheLoaded && cachedPolicies.length > 0) {
       setDisplayedPolicies(cachedPolicies);
     }
-    
+
+    setLoading(true);
+    fetchGeneralPolicies(0, { region: "", category: "" }).finally(() => setLoading(false));
+
     childApi.getChildren().then(res => setChildren(res.data)).catch(() => {});
-  }, [isCacheLoaded]);
+  }, [cachedPolicies, fetchGeneralPolicies, isCacheLoaded]);
 
   const handleToggleCustomMode = async () => {
     if (!user || children.length === 0) {
@@ -160,7 +164,7 @@ const PolicyPage = () => {
                 <div className="text-[13px] text-[#5D564E] font-bold leading-relaxed flex items-center gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#A3C68C] shrink-0" />
                   <span className="block">
-                    <strong>{children.map((c) => c.nickname).join(", ")}</strong> 자녀와 <br />
+                    <strong>우리 자녀</strong>와 <br />
                     <strong>{user?.region}</strong> 지역에 맞는 정책이에요!
                   </span>
                 </div>

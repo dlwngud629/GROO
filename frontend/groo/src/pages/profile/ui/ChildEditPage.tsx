@@ -25,6 +25,14 @@ const ChildEditPage = () => {
     setIsModalOpen(true);
   };
 
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+      return;
+    }
+    navigate("/profile/children", { replace: true });
+  };
+
   useEffect(() => {
     const fetchChildInfo = async () => {
       if (!childId || childId === "new") return;
@@ -105,7 +113,7 @@ const ChildEditPage = () => {
         if (location.state?.from === "login") {
           navigate("/main/parent");
         } else {
-          navigate(-1);
+          handleBack();
         }
       }
     } catch (error) {
@@ -124,7 +132,7 @@ const ChildEditPage = () => {
       />
       {/* 헤더 */}
       <div className="p-5 flex items-center justify-between border-b border-gray-50 shrink-0 h-[60px]">
-        <button onClick={() => navigate(-1)} className="text-gray-400 font-medium hover:text-gray-600" disabled={isLoading}>
+        <button type="button" onClick={handleBack} className="text-gray-400 font-medium hover:text-gray-600" disabled={isLoading} aria-label="뒤로가기">
           취소
         </button>
         <h1 className="text-lg font-bold text-[#50483d]">아기 정보</h1>
@@ -134,7 +142,7 @@ const ChildEditPage = () => {
           onClick={handleSave} 
           isLoading={isLoading}
           disabled={!childName || !birthDate}
-          className={`font-bold ${childName && birthDate ? "text-[#8A9A6D]" : "text-gray-300"}`}
+          className={`font-bold ${childName && birthDate ? "text-[#95B48A]" : "text-gray-300"}`}
         >
           완료
         </Button>
@@ -166,7 +174,7 @@ const ChildEditPage = () => {
           <button
             type="button"
             onClick={() => !isLoading && fileInputRef.current?.click()}
-            className="text-sm text-[#8A9A6D] font-bold underline decoration-2 underline-offset-4"
+            className="text-sm text-[#95B48A] font-bold underline decoration-2 underline-offset-4"
             disabled={isLoading}
           >
             프로필 사진 선택
@@ -200,11 +208,11 @@ const ChildEditPage = () => {
                   disabled={isLoading}
                   className={`flex-1 py-3.5 rounded-xl border-2 font-bold transition-all ${
                     gender === g
-                      ? "border-[#8A9A6D] bg-[#8A9A6D]/10 text-[#8A9A6D]"
+                      ? "border-[#95B48A] bg-[#95B48A]/10 text-[#95B48A]"
                       : "border-gray-100 text-gray-300 hover:border-gray-200"
                   }`}
                 >
-                  {g === 'M' ? '남자' : '여자'}
+                  {g === "M" ? "남자" : "여자"}
                 </button>
               ))}
             </div>
@@ -216,3 +224,4 @@ const ChildEditPage = () => {
 };
 
 export default ChildEditPage;
+

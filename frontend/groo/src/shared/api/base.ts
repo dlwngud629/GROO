@@ -1,5 +1,6 @@
 import axios from "axios";
 import { useAuthStore } from "../../entities/user/model/store";
+import { emitNetworkErrorEvent } from "../lib/networkEvents";
 
 // 환경 변수로 API 주소 동적 연결
 const BASE_URL =
@@ -61,6 +62,35 @@ const isPublicEndpoint = (url?: string) => {
   return PUBLIC_ENDPOINT_PATTERNS.some((pattern) => pattern.test(path));
 };
 
+let refreshAccessTokenPromise: Promise<string | null> | null = null;
+
+const requestNewAccessToken = async (): Promise<string | null> => {
+  if (refreshAccessTokenPromise) {
+    return refreshAccessTokenPromise;
+  }
+
+  refreshAccessTokenPromise = axios
+    .post(
+      `${BASE_URL.replace(/\/$/, "")}/auth/refresh`,
+      {},
+      { withCredentials: true },
+    )
+    .then(({ data }) => {
+      if (data?.code !== "SUCCESS" || !data?.data?.accessToken) {
+        return null;
+      }
+      const newAccessToken = data.data.accessToken as string;
+      useAuthStore.getState().setAccessToken(newAccessToken);
+      return newAccessToken;
+    })
+    .catch(() => null)
+    .finally(() => {
+      refreshAccessTokenPromise = null;
+    });
+
+  return refreshAccessTokenPromise;
+};
+
 // Request Interceptor: AccessToken 주입
 api.interceptors.request.use(
   (config) => {
@@ -82,6 +112,9 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error?.config;
+    if (!error?.response) {
+      emitNetworkErrorEvent();
+    }
     if (!originalRequest) {
       return Promise.reject(error);
     }
@@ -93,36 +126,24 @@ api.interceptors.response.use(
     if (
       error.response?.status === 401 &&
       !originalRequest._retry &&
-      !isRefreshRequest
+      !isRefreshRequest &&
+      !isPublicEndpoint(originalRequest.url)
     ) {
       originalRequest._retry = true;
 
-      try {
-        // 토큰 재발급 요청 (쿠키의 refreshToken 자동 전송됨)
-        const { data } = await axios.post(
-          `${BASE_URL.replace(/\/$/, "")}/auth/refresh`,
-          {}, // Body 없음
-          { withCredentials: true }, // 쿠키 전송 필수
-        );
+      const newAccessToken = await requestNewAccessToken();
 
-        if (data.code === "SUCCESS") {
-          const { accessToken: newAccessToken } = data.data;
-
-          // 새 Access Token 저장 (Refresh Token은 쿠키에 자동 갱신됨)
-          useAuthStore.getState().setAccessToken(newAccessToken);
-
-          // 실패했던 요청에 새 토큰 적용 후 재시도
-          if (!originalRequest.headers) {
-            originalRequest.headers = {};
-          }
-          originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-          return api(originalRequest);
+      if (newAccessToken) {
+        // 실패했던 요청에 새 토큰 적용 후 재시도
+        if (!originalRequest.headers) {
+          originalRequest.headers = {};
         }
-      } catch (refreshError) {
-        // 재발급 실패 시 로그아웃
-        useAuthStore.getState().logout();
-        return Promise.reject(refreshError);
+        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+        return api(originalRequest);
       }
+
+      // 재발급 실패 시 로그아웃
+      useAuthStore.getState().logout();
     }
     return Promise.reject(error);
   },

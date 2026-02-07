@@ -16,18 +16,30 @@ export const useAuth = () => {
 
   // 카카오 SDK 초기화
   useEffect(() => {
+    let cancelled = false;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
     const initKakao = () => {
+      if (cancelled) return;
       if (window.Kakao) {
         if (!window.Kakao.isInitialized()) {
           const kakaoKey = import.meta.env.VITE_KAKAO_JS_KEY || "1bf83ce2814cee9290fe14cb54574371";
           window.Kakao.init(kakaoKey);
         }
-        setIsSdkReady(true);
+        if (!cancelled) {
+          setIsSdkReady(true);
+        }
       } else {
-        setTimeout(initKakao, 100);
+        retryTimer = setTimeout(initKakao, 100);
       }
     };
     initKakao();
+    return () => {
+      cancelled = true;
+      if (retryTimer) {
+        clearTimeout(retryTimer);
+      }
+    };
   }, []);
 
   const prefetchPolicies = useCallback(async () => {
@@ -112,10 +124,12 @@ export const useAuth = () => {
 
   const handleEmailLogin = useCallback(async (email: string, password: string) => {
     if (isLoading) return;
+    const normalizedEmail = email.trim();
+    if (!normalizedEmail || !password) return;
     setIsLoading(true);
     isLoadingRef.current = true;
     try {
-      const response = await authApi.loginWithEmail(email, password);
+      const response = await authApi.loginWithEmail(normalizedEmail, password);
       if (response.code === "SUCCESS") {
         setAccessToken(response.data.accessToken);
         prefetchPolicies();

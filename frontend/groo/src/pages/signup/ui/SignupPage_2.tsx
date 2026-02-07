@@ -98,7 +98,7 @@ const SignupPage_2 = () => {
   return (
     <SignupLayout
       step={2}
-      title={<><span className="text-green-500">인증코드</span>를 입력하세요.</>}
+      title={<><span className="text-[#A3C68C]">인증코드</span>를 입력하세요.</>}
       description={`${email} 주소로 보낸 코드를 입력해주세요.`}
       onBack={() => navigate("/signup/1")}
       onNext={handleVerifyCode}
@@ -112,28 +112,29 @@ const SignupPage_2 = () => {
         onClose={() => setIsModalOpen(false)}
       />
 
-      <div className="space-y-4">
+      <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
         <Input
-          placeholder="인증코드 입력"
+          placeholder="인증코드 6자리"
           maxLength={6}
           value={authCode}
           onChange={(e) => setAuthCode(e.target.value.replace(/[^0-9]/g, ""))}
           error={isTimeOver ? "인증 시간이 만료되었습니다." : ""}
+          className="text-2xl font-black tracking-[0.2em] text-center"
           rightElement={
-            <span className={`font-bold ${isTimeOver ? "text-red-500" : "text-green-500"}`}>
+            <span className={`font-black text-sm ${isTimeOver ? "text-red-400" : "text-[#A3C68C]"}`}>
               {isTimeOver ? "만료" : formatTime(timeLeft)}
             </span>
           }
         />
 
-        <div className="flex justify-between items-center px-1">
-          <span className="text-xs text-gray-400 font-medium">코드가 오지 않았나요?</span>
+        <div className="flex justify-between items-center px-2">
+          <span className="text-xs text-[#8B7E74] font-bold">코드가 오지 않았나요?</span>
           <button
             onClick={handleResendCode}
             disabled={isLoading}
-            className="text-xs font-bold text-green-500 hover:text-green-600 active:scale-95 transition-all"
+            className="text-xs font-black text-[#A3C68C] hover:text-[#8FA374] active:scale-95 transition-all underline underline-offset-4"
           >
-            코드 재발송
+            코드 재발송하기
           </button>
         </div>
       </div>

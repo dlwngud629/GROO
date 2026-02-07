@@ -79,7 +79,7 @@ const SignupPage_1 = () => {
   return (
     <SignupLayout
       step={1}
-      title={<>본인 확인을 위해<br /><span className="text-green-500">이메일</span>을 입력해주세요.</>}
+      title={<>본인 확인을 위해<br /><span className="text-[#A3C68C]">이메일</span>을 입력해주세요.</>}
       onBack={() => navigate("/login")}
       onNext={handleSendAuthCode}
       nextButtonText="인증코드 받기"
@@ -92,15 +92,16 @@ const SignupPage_1 = () => {
         onClose={() => setIsModalOpen(false)}
       />
 
-      <div className="space-y-6">
+      <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
         <Input
-          placeholder="이메일"
+          placeholder="이메일 입력"
           value={emailId}
           onChange={(e) => setEmailId(e.target.value)}
+          className="text-lg font-bold"
         />
 
-        <div className="flex items-center gap-3">
-          <span className="text-gray-500 font-bold text-lg pt-1">@</span>
+        <div className="flex items-center gap-4 px-1">
+          <span className="text-[#8B7E74] font-black text-xl">@</span>
           <Select
             options={emailOptions}
             value={domain}

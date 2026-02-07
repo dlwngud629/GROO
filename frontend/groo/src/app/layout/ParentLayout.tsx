@@ -43,8 +43,11 @@ const ParentLayout = () => {
   }, [accessToken, childrenCount, hasHydrated, location.pathname, navigate]);
 
   return (
-    <div className="flex flex-col min-h-screen w-full bg-gray-50 relative max-w-[450px] mx-auto">
-      <div className="flex-1 pb-[80px]">
+    <div className="flex flex-col w-full bg-gray-50 relative max-w-[450px] mx-auto min-h-[100dvh]">
+      <div
+        className="flex-1"
+        style={{ paddingBottom: "calc(80px + var(--safe-area-bottom))" }}
+      >
         <PageTransition key={location.pathname}>
           <Outlet />
         </PageTransition>

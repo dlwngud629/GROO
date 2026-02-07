@@ -2,16 +2,36 @@ import React from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Calendar, Wallet, Home, Mic, Users } from "lucide-react";
 
+interface NavItemProps {
+  icon: React.ComponentType<{ size?: number; strokeWidth?: number }>;
+  label: string;
+  path: string;
+  isActive: boolean;
+  navigate: (path: string) => void;
+}
+
 const BottomNav = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const isActive = (path: string) => location.pathname === path;
+  const isActive = (path: string) => {
+    if (path === "/boards") return location.pathname.startsWith("/boards");
+    if (path === "/policy") return location.pathname.startsWith("/policy");
+    if (path === "/calendar") return location.pathname.startsWith("/calendar");
+    if (path === "/chat/parent") return location.pathname.startsWith("/chat/parent");
+    return location.pathname === path;
+  };
 
   return (
-    <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[450px] h-[80px] flex justify-around items-end pb-2 z-[1000]">
-      {/* Background with Blur */}
-      <div className="absolute inset-0 bg-white/70 backdrop-blur-xl border-t border-white/50 rounded-t-[20px] shadow-[0_-10px_40px_rgba(0,0,0,0.05)]"></div>
+    <div
+      className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[450px] flex justify-around items-end z-[1000]"
+      style={{
+        height: "calc(80px + var(--safe-area-bottom))",
+        paddingBottom: "calc(8px + var(--safe-area-bottom))",
+      }}
+    >
+      {/* Background with Blur - Glassmorphism style */}
+      <div className="absolute inset-0 bg-white/80 backdrop-blur-xl border-t border-[#EADFC8]/30 rounded-t-[32px] shadow-[0_-10px_40px_rgba(93,86,78,0.05)]"></div>
 
       <NavItem 
         icon={Calendar} 
@@ -29,17 +49,18 @@ const BottomNav = () => {
         navigate={navigate} 
       />
 
-      {/* Floating Home Button */}
-      <div className="relative z-10 mb-6">
+      {/* Floating Home Button - Brighter Sprout Green Gradient */}
+      <div className="relative z-10 mb-6 group">
+        <div className="absolute inset-0 bg-[#8B7E74]/16 rounded-full blur-xl scale-125 opacity-0 group-hover:opacity-100 transition-opacity" />
         <button
           onClick={() => navigate("/main/parent")}
-          className={`w-16 h-16 rounded-full flex flex-col items-center justify-center shadow-lg transition-transform active:scale-95 border-4 border-[#F0F7F2] ${
+          className={`w-16 h-16 rounded-full flex flex-col items-center justify-center shadow-lg transition-all active:scale-90 border-[6px] border-[#F9F5F0] relative z-10 ${
             isActive("/main/parent") 
-              ? "bg-gradient-to-b from-[#A5D6A7] to-[#81C784] text-white" 
-              : "bg-white text-slate-400"
+              ? "bg-white text-[#A3C68C] shadow-[#A3C68C]/20"
+              : "bg-white text-[#EADFC8] hover:text-[#8B7E74]"
           }`}
         >
-          <Home size={28} strokeWidth={2.5} />
+          <Home size={28} strokeWidth={3} />
         </button>
       </div>
 
@@ -62,15 +83,20 @@ const BottomNav = () => {
   );
 };
 
-const NavItem = ({ icon: Icon, label, path, isActive, navigate }: any) => (
+const NavItem = ({ icon: Icon, label, path, isActive, navigate }: NavItemProps) => (
   <button
     onClick={() => navigate(path)}
-    className={`relative z-10 flex flex-col items-center gap-1 pb-3 w-16 transition-colors ${
-      isActive ? "text-[#5C715E] font-bold" : "text-slate-400 font-medium hover:text-slate-500"
+    className={`relative z-10 flex flex-col items-center gap-1 pb-3 w-16 transition-all duration-300 active:scale-90 ${
+      isActive ? "text-[#A3C68C] font-black" : "text-[#EADFC8] font-bold hover:text-[#8B7E74]"
     }`}
   >
-    <Icon size={24} strokeWidth={isActive ? 2.5 : 2} />
-    <span className="text-[10px]">{label}</span>
+    <div className={`transition-transform duration-300 ${isActive ? "-translate-y-1" : "translate-y-0"}`}>
+      <Icon size={24} strokeWidth={isActive ? 3 : 2.5} />
+    </div>
+    <span className="text-[10px] tracking-tight">{label}</span>
+    {isActive && (
+      <div className="absolute bottom-1 w-1 h-1 rounded-full bg-[#A3C68C] animate-in zoom-in duration-300" />
+    )}
   </button>
 );
 
