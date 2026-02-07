@@ -1,4 +1,4 @@
-import { api } from "./base";
+﻿import { api } from "./base";
 import type { ApiResponse } from "./base"; //
 
 /** 일반 회원가입 요청 데이터 */
@@ -78,7 +78,6 @@ export const memberApi = {
   ): Promise<ApiResponse<{ url: string }>> => {
     const formData = new FormData();
     formData.append("file", file);
-    // axios가 자동으로 Content-Type을 설정하도록 헤더 명시적으로 제거
     const response = await api.post("/files/upload", formData, {
       headers: {
         "Content-Type": "multipart/form-data",
@@ -99,7 +98,7 @@ export const memberApi = {
   verifyPasswordResetCode: async (
     email: string,
     code: string,
-  ): Promise<ApiResponse<{ resetToken: string }>> => {
+  ): Promise<ApiResponse<null>> => {
     const response = await api.post("/members/password/reset/verify", {
       email,
       code,
@@ -107,12 +106,24 @@ export const memberApi = {
     return response.data;
   },
 
-  /** [비밀번호 변경 (로그인 상태)] PUT /api/v1/members/me/password */
+  /** [비밀번호 재설정 완료] PATCH /api/v1/members/password/reset */
+  resetPassword: async (
+    email: string,
+    newPassword: string,
+  ): Promise<ApiResponse<null>> => {
+    const response = await api.patch("/members/password/reset", {
+      email,
+      newPassword,
+    });
+    return response.data;
+  },
+
+  /** [비밀번호 변경 (로그인 상태)] PATCH /api/v1/members/me/password */
   changePassword: async (
     currentPassword: string,
     newPassword: string,
   ): Promise<ApiResponse<null>> => {
-    const response = await api.put("/members/me/password", {
+    const response = await api.patch("/members/me/password", {
       currentPassword,
       newPassword,
     });

@@ -38,11 +38,6 @@ export interface PolicyListResponse {
   number: number;
 }
 
-/** 마감 임박 정책 요청 파라미터 */
-export interface DeadlineParams {
-  days?: number;
-}
-
 export const policyApi = {
   /** [정책 전체 조회] GET /api/v1/policies */
   getPolicies: async (
@@ -60,19 +55,9 @@ export const policyApi = {
 
   /** [맞춤 정책 추천] GET /api/v1/policies/recommend */
   getRecommendedPolicies: async (
-    parentMemberId: number,
+    params: Pick<PolicyListParams, "page" | "size"> = { page: 0, size: 10 },
   ): Promise<ApiResponse<PolicyListResponse>> => {
-    const response = await api.get("/policies/recommend", {
-      params: { parent_member_id: parentMemberId },
-    });
-    return response.data;
-  },
-
-  /** [마감 임박 정책] GET /api/v1/policies/deadlines */
-  getDeadlinePolicies: async (
-    params: DeadlineParams = { days: 7 },
-  ): Promise<ApiResponse<PolicyListResponse>> => {
-    const response = await api.get("/policies/deadlines", { params });
+    const response = await api.get("/policies/recommend", { params });
     return response.data;
   },
 };

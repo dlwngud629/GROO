@@ -31,27 +31,41 @@ export interface ApiResponse<T> {
   data: T;
 }
 
+const getRequestPath = (url?: string) => {
+  if (!url) return "";
+  try {
+    const parsed = new URL(url, BASE_URL);
+    return parsed.pathname;
+  } catch {
+    return url;
+  }
+};
+
+const PUBLIC_ENDPOINT_PATTERNS = [
+  /^(\/api\/v1)?\/auth\/login$/,
+  /^(\/api\/v1)?\/auth\/login\/kakao$/,
+  /^(\/api\/v1)?\/auth\/refresh$/,
+  /^(\/api\/v1)?\/auth\/email\/send$/,
+  /^(\/api\/v1)?\/auth\/email\/verify$/,
+  /^(\/api\/v1)?\/members$/,
+  /^(\/api\/v1)?\/members\/kakao$/,
+  /^(\/api\/v1)?\/members\/check-email$/,
+  /^(\/api\/v1)?\/members\/check-nickname$/,
+  /^(\/api\/v1)?\/members\/password\/reset\/request$/,
+  /^(\/api\/v1)?\/members\/password\/reset\/verify$/,
+  /^(\/api\/v1)?\/members\/password\/reset$/,
+];
+
+const isPublicEndpoint = (url?: string) => {
+  const path = getRequestPath(url);
+  return PUBLIC_ENDPOINT_PATTERNS.some((pattern) => pattern.test(path));
+};
+
 // Request Interceptor: AccessToken 주입
 api.interceptors.request.use(
   (config) => {
-    // 인증이 필요 없는 엔드포인트 목록
-    const publicEndpoints = [
-      "/auth/login",
-      "/auth/login/kakao",
-      "/auth/email/send",
-      "/auth/email/verify",
-      "/members/check-email",
-      "/members/signup",
-      "/members/kakao",
-    ];
-
-    // 현재 요청 URL이 public 엔드포인트인지 확인
-    const isPublicEndpoint = publicEndpoints.some((endpoint) =>
-      config.url?.includes(endpoint),
-    );
-
     // public 엔드포인트가 아닌 경우에만 토큰 추가
-    if (!isPublicEndpoint) {
+    if (!isPublicEndpoint(config.url)) {
       const { accessToken } = useAuthStore.getState();
       if (accessToken) {
         config.headers.Authorization = `Bearer ${accessToken}`;
@@ -67,16 +81,26 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const originalRequest = error.config;
+    const originalRequest = error?.config;
+    if (!originalRequest) {
+      return Promise.reject(error);
+    }
+
+    const requestPath = getRequestPath(originalRequest.url);
+    const isRefreshRequest = /^(\/api\/v1)?\/auth\/refresh$/.test(requestPath);
 
     // 401 에러이고, 아직 재시도하지 않은 경우
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (
+      error.response?.status === 401 &&
+      !originalRequest._retry &&
+      !isRefreshRequest
+    ) {
       originalRequest._retry = true;
 
       try {
         // 토큰 재발급 요청 (쿠키의 refreshToken 자동 전송됨)
         const { data } = await axios.post(
-          "/api/v1/auth/refresh",
+          `${BASE_URL.replace(/\/$/, "")}/auth/refresh`,
           {}, // Body 없음
           { withCredentials: true }, // 쿠키 전송 필수
         );
@@ -88,6 +112,9 @@ api.interceptors.response.use(
           useAuthStore.getState().setAccessToken(newAccessToken);
 
           // 실패했던 요청에 새 토큰 적용 후 재시도
+          if (!originalRequest.headers) {
+            originalRequest.headers = {};
+          }
           originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
           return api(originalRequest);
         }

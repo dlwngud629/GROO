@@ -30,6 +30,7 @@ interface BoardState {
   setCurrentBoardId: (boardId: number | null) => void;
   setCurrentPost: (post: Post | null) => void;
   updatePostInList: (updatedPost: Post) => void;
+  clearBoardState: () => void;
 }
 
 export const useBoardStore = create<BoardState>((set) => ({
@@ -50,4 +51,12 @@ export const useBoardStore = create<BoardState>((set) => ({
         p.postId === updatedPost.postId ? updatedPost : p,
       ),
     })),
+  clearBoardState: () =>
+    set({
+      boards: [],
+      posts: [],
+      currentBoardId: null,
+      currentPost: null,
+      nextCursor: null,
+    }),
 }));

@@ -69,6 +69,7 @@ export const useParentMain = () => {
     if (!file) return;
     if (!selectedChild) {
       showAlert("자녀를 선택해주세요.");
+      event.target.value = ""; // 초기화
       return;
     }
 
@@ -111,6 +112,9 @@ export const useParentMain = () => {
       } else {
         showAlert("사진 업로드 중 오류가 발생했습니다.");
       }
+    } finally {
+      // 입력값 초기화 (중요)
+      event.target.value = "";
     }
   };
 

@@ -1,13 +1,50 @@
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import BottomNav from "../../widgets/BottomNav/ui/BottomNav";
 import PageTransition from "./PageTransition";
+import { useEffect, useState } from "react";
+import { childApi } from "../../shared/api/child";
+import { useAuthStore } from "../../entities/user/model/store";
 
 const ParentLayout = () => {
   const location = useLocation();
+  const navigate = useNavigate();
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const hasHydrated = useAuthStore((state) => state.hasHydrated);
+  const [childrenCount, setChildrenCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!hasHydrated || !accessToken) return;
+    let cancelled = false;
+
+    const fetchChildrenCount = async () => {
+      try {
+        const res = await childApi.getChildren();
+        if (!cancelled && res.code === "SUCCESS") {
+          setChildrenCount(res.data.length);
+        }
+      } catch {
+        if (!cancelled) {
+          setChildrenCount(null);
+        }
+      }
+    };
+
+    fetchChildrenCount();
+    return () => {
+      cancelled = true;
+    };
+  }, [accessToken, hasHydrated]);
+
+  useEffect(() => {
+    if (!hasHydrated || !accessToken) return;
+    if (childrenCount === 0 && location.pathname !== "/profile/child/new") {
+      navigate("/profile/child/new", { state: { from: "login" }, replace: true });
+    }
+  }, [accessToken, childrenCount, hasHydrated, location.pathname, navigate]);
 
   return (
-    <div style={styles.layoutContainer}>
-      <div style={styles.content}>
+    <div className="flex flex-col min-h-screen w-full bg-gray-50 relative max-w-[450px] mx-auto">
+      <div className="flex-1 pb-[80px]">
         <PageTransition key={location.pathname}>
           <Outlet />
         </PageTransition>
@@ -15,21 +52,6 @@ const ParentLayout = () => {
       <BottomNav />
     </div>
   );
-};
-
-const styles = {
-  layoutContainer: {
-    display: "flex",
-    flexDirection: "column" as const,
-    minHeight: "100vh",
-    width: "100%",
-    backgroundColor: "#FFFFFF",
-    position: "relative" as const,
-  },
-  content: {
-    flex: 1,
-    paddingBottom: "80px", // BottomNav(70px)보다 조금 더 여유를 줌
-  },
 };
 
 export default ParentLayout;

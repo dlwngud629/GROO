@@ -1,17 +1,44 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { Search, Plus, Heart, X } from "lucide-react";
 import { useBoardStore } from "../../../entities/board/model/store";
 import { boardApi } from "../../../shared/api/board";
 import type { Post } from "../../../entities/board/model/store";
 import Modal from "../../../shared/ui/Modal/Modal";
+import Input from "../../../shared/ui/Input/Input";
+
+const resolveLikedFromPost = (post: any): boolean | undefined => {
+  const candidates = [
+    post?.liked,
+    post?.recommended,
+    post?.isRecommended,
+    post?.recommendationYn,
+  ];
+
+  for (const value of candidates) {
+    if (typeof value === "boolean") return value;
+    if (typeof value === "string") {
+      if (value.toUpperCase() === "Y") return true;
+      if (value.toUpperCase() === "N") return false;
+    }
+  }
+  return undefined;
+};
+
+const toPostWithLikeState = (post: any): Post => ({
+  ...post,
+  liked: resolveLikedFromPost(post),
+});
 
 const BoardPage = () => {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
+  const [isActionLoading, setIsActionLoading] = useState(false);
   const observer = useRef<IntersectionObserver | null>(null);
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Post[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMessage, setModalMessage] = useState("");
 
@@ -33,24 +60,40 @@ const BoardPage = () => {
     updatePostInList,
   } = useBoardStore();
 
-  // 마지막 요소 감시를 위한 ref 콜백
+  const fetchMorePosts = useCallback(async () => {
+    if (!currentBoardId || nextCursor === null || isLoading) return;
+    setIsLoading(true);
+    try {
+      const response = await boardApi.getPosts(currentBoardId, {
+        cursor: nextCursor,
+        size: 20,
+      });
+      if (response.data.code === "SUCCESS") {
+        const items = response.data.data.items || response.data.data;
+        const cursor = response.data.data.nextCursor;
+        const postsWithLiked = items.map((post: any) => toPostWithLikeState(post));
+        addPosts(postsWithLiked);
+        setNextCursor(cursor);
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, [addPosts, currentBoardId, isLoading, nextCursor, setNextCursor]);
+
   const lastPostElementRef = useCallback(
     (node: HTMLDivElement) => {
       if (isLoading) return;
       if (observer.current) observer.current.disconnect();
-
       observer.current = new IntersectionObserver((entries) => {
         if (entries[0].isIntersecting && nextCursor !== null) {
-          fetchMorePosts();
+          void fetchMorePosts();
         }
       });
-
       if (node) observer.current.observe(node);
     },
-    [isLoading, nextCursor],
+    [fetchMorePosts, isLoading, nextCursor],
   );
 
-  // 게시판 목록 조회
   useEffect(() => {
     const fetchBoards = async () => {
       try {
@@ -69,10 +112,8 @@ const BoardPage = () => {
     fetchBoards();
   }, [setBoards, setCurrentBoardId, currentBoardId]);
 
-  // 첫 페이지 로드
   useEffect(() => {
     if (!currentBoardId) return;
-
     const fetchInitialPosts = async () => {
       setIsLoading(true);
       try {
@@ -80,100 +121,48 @@ const BoardPage = () => {
         if (response.data.code === "SUCCESS") {
           const items = response.data.data.items || response.data.data;
           const cursor = response.data.data.nextCursor;
-
-          // 각 게시글의 추천 여부 확인
-          const postsWithLiked = await Promise.all(
-            items.map(async (post: any) => {
-              try {
-                const likedRes = await boardApi.checkRecommendation(
-                  post.postId,
-                );
-                const isRecommended = likedRes.data?.data?.recommended || false;
-                return {
-                  ...post,
-                  liked: isRecommended,
-                };
-              } catch (error) {
-                console.error(
-                  `Failed to check recommendation for post ${post.postId}:`,
-                  error,
-                );
-                return { ...post, liked: false };
-              }
-            }),
-          );
-
+          const postsWithLiked = items.map((post: any) => toPostWithLikeState(post));
           setPosts(postsWithLiked);
           setNextCursor(cursor);
         }
-      } catch (error) {
-        console.error("Failed to fetch initial posts:", error);
       } finally {
         setIsLoading(false);
       }
     };
-
     fetchInitialPosts();
   }, [currentBoardId, setPosts, setNextCursor]);
 
-  // 추가 데이터 로드 (무한 스크롤)
-  const fetchMorePosts = async () => {
-    if (!currentBoardId || nextCursor === null || isLoading) return;
+  useEffect(() => {
+    // 게시판 전환 시 이전 검색 컨텍스트를 초기화해 혼동을 방지한다.
+    setSearchQuery("");
+    setSearchResults([]);
+  }, [currentBoardId]);
 
-    setIsLoading(true);
-    try {
-      const response = await boardApi.getPosts(currentBoardId, nextCursor);
-      if (response.data.code === "SUCCESS") {
-        const items = response.data.data.items || response.data.data;
-        const cursor = response.data.data.nextCursor;
-
-        // 각 게시글의 추천 여부 확인
-        const postsWithLiked = await Promise.all(
-          items.map(async (post: any) => {
-            try {
-              const likedRes = await boardApi.checkRecommendation(post.postId);
-              const isRecommended = likedRes.data?.data?.recommended || false;
-              return {
-                ...post,
-                liked: isRecommended,
-              };
-            } catch (error) {
-              console.error(
-                `Failed to check recommendation for post ${post.postId}:`,
-                error,
-              );
-              return { ...post, liked: false };
-            }
-          }),
-        );
-
-        addPosts(postsWithLiked);
-        setNextCursor(cursor);
-      }
-    } catch (error) {
-      console.error("Failed to fetch more posts:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // 좋아요 토글 핸들러
   const handleLikeToggle = async (e: React.MouseEvent, post: Post) => {
-    e.stopPropagation(); // 게시글 클릭 이벤트 방지
+    e.stopPropagation();
+    if (isActionLoading) return;
+    setIsActionLoading(true);
 
-    const isCurrentlyLiked = post.liked || false;
+    let isCurrentlyLiked = post.liked;
+    if (typeof isCurrentlyLiked !== "boolean") {
+      try {
+        const likedRes = await boardApi.checkRecommendation(post.postId);
+        isCurrentlyLiked = likedRes.data?.data?.recommended === true;
+        updatePostInList({ ...post, liked: isCurrentlyLiked });
+      } catch {
+        isCurrentlyLiked = false;
+      }
+    }
 
     try {
       if (isCurrentlyLiked) {
-        // 좋아요 취소
         await boardApi.cancelRecommendPost(post.postId);
         updatePostInList({
           ...post,
           liked: false,
-          recommendationCount: post.recommendationCount - 1,
+          recommendationCount: Math.max(0, post.recommendationCount - 1),
         });
       } else {
-        // 좋아요 등록
         await boardApi.recommendPost(post.postId);
         updatePostInList({
           ...post,
@@ -181,221 +170,213 @@ const BoardPage = () => {
           recommendationCount: post.recommendationCount + 1,
         });
       }
-    } catch (error) {
-      console.error("Failed to toggle like:", error);
+    } catch {
       showAlert("좋아요 처리 중 오류가 발생했습니다.");
+    } finally {
+      setIsActionLoading(false);
     }
   };
 
-  // 검색 기능
-  const handleSearch = () => {
-    if (!searchQuery.trim()) {
+  const handleSearch = useCallback(async () => {
+    const keyword = searchQuery.trim();
+    if (!keyword) {
       setSearchResults([]);
       return;
     }
+    if (!currentBoardId) {
+      showAlert("게시판을 먼저 선택해주세요.");
+      return;
+    }
 
-    const query = searchQuery.toLowerCase();
-    const filtered = posts.filter(
-      (post) =>
-        post.title.toLowerCase().includes(query) ||
-        (post.content && post.content.toLowerCase().includes(query)),
-    );
-    setSearchResults(filtered);
-  };
-
-  const openSearchModal = () => {
-    setShowSearchModal(true);
-    setSearchQuery("");
-    setSearchResults([]);
-  };
-
-  const closeSearchModal = () => {
-    setShowSearchModal(false);
-    setSearchQuery("");
-    setSearchResults([]);
-  };
+    setIsSearching(true);
+    try {
+      // 검색은 서버에 위임해 전체 데이터 기준으로 정확한 결과를 받는다.
+      const response = await boardApi.getPosts(currentBoardId, {
+        size: 20,
+        keyword,
+      });
+      if (response.data.code === "SUCCESS") {
+        const items = response.data.data.items || [];
+        const postsWithLiked = items.map((post: any) => toPostWithLikeState(post));
+        setSearchResults(postsWithLiked);
+      } else {
+        setSearchResults([]);
+      }
+    } catch (error) {
+      console.error("게시글 검색 실패:", error);
+      showAlert("검색 중 오류가 발생했습니다.");
+    } finally {
+      setIsSearching(false);
+    }
+  }, [currentBoardId, searchQuery]);
 
   return (
-    <div className="bg-white h-screen font-['NanumBarunGothic',sans-serif] flex flex-col overflow-hidden w-full max-w-[450px] mx-auto fixed inset-0">
-      {/* 상단 고정 영역 */}
-      <div className="bg-white z-10 flex-shrink-0">
-        {/* 상단 헤더 */}
-        <div className="flex items-center justify-between mt-5 mb-10 h-[50px] px-5 relative">
-          <div className="w-[35px]"></div>{" "}
-          {/* 왼쪽 여백용 (검색버튼 크기와 완벽히 맞춤) */}
-          <img
-            src="/Logo_groo.png"
-            alt="Groo"
-            className="h-[35px] object-contain block absolute left-1/2 -translate-x-1/2"
-          />
-          <div
-            className="w-[35px] h-[35px] rounded-full bg-[#52C41A] flex items-center justify-center cursor-pointer"
-            onClick={openSearchModal}
+    <div className="bg-[#F9F5F0] min-h-screen font-nanum flex flex-col w-full max-w-[450px] mx-auto relative pb-[100px]">
+      <Modal isOpen={isModalOpen} message={modalMessage} onClose={() => setIsModalOpen(false)} />
+
+      <header className="bg-white/80 backdrop-blur-md z-20 shrink-0 border-b border-[#EADFC8]/30 sticky top-0">
+        <div className="flex items-center justify-between h-[60px] px-6 relative">
+          <div className="w-10" />
+          <img src="/Logo_groo.png" alt="Groo" className="h-7 absolute left-1/2 -translate-x-1/2 opacity-80" />
+          <button 
+            onClick={() => setShowSearchModal(true)}
+            className="w-10 h-10 flex items-center justify-center text-[#5D564E] hover:bg-white transition-colors rounded-full"
           >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#FFFFFF"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-          </div>
+            <Search size={22} strokeWidth={2.5} />
+          </button>
         </div>
 
-        {/* 게시판 카테고리 탭 영역 (API 데이터 기반) */}
-        <div className="flex gap-[10px] px-5 mb-5 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+        <nav 
+          className="flex gap-2.5 px-6 py-4 overflow-x-auto scroll-smooth"
+          style={{ 
+            msOverflowStyle: 'none',  /* IE and Edge */
+            scrollbarWidth: 'none',   /* Firefox */
+          }}
+        >
+          {/* Webkit 스크롤바 숨기기 스타일 추가 */}
+          <style>{`
+            nav::-webkit-scrollbar {
+              display: none;
+            }
+          `}</style>
           {boards.map((board) => (
-            <div
+            <button
               key={board.boardId}
-              className={`py-2 px-4 rounded-[20px] text-sm whitespace-nowrap cursor-pointer transition-all duration-200 flex-shrink-0 min-w-fit ${currentBoardId === board.boardId ? "bg-[#52C41A] text-white" : "bg-[#F5F5F5] text-[#666666]"}`}
+              className={`py-2.5 px-6 rounded-full text-sm font-black whitespace-nowrap transition-all duration-300 ${
+                currentBoardId === board.boardId 
+                  ? "bg-[#A3C68C] text-white shadow-lg shadow-[#A3C68C]/20 scale-105" 
+                  : "bg-white/50 text-[#8B7E74] hover:bg-white hover:text-[#A3C68C] border border-white"
+              }`}
               onClick={() => setCurrentBoardId(board.boardId)}
             >
               {board.boardName}
-            </div>
+            </button>
           ))}
-        </div>
-      </div>
+        </nav>
+      </header>
 
-      {/* 스크롤 가능한 게시글 리스트 영역 */}
-      <div className="flex-1 overflow-y-auto pb-[100px] min-h-0">
-        <div className="py-[10px] px-5">
+      <div className="flex-1 overflow-y-auto px-6 py-6 animate-in fade-in duration-700">
+        <div className="space-y-4">
           {posts.map((post, index) => (
             <div
               key={post.postId}
               ref={index === posts.length - 1 ? lastPostElementRef : null}
-              className="flex justify-between items-center py-5 border-b border-[#F0F0F0] cursor-pointer"
+              className="bg-white rounded-[32px] p-6 shadow-sm border border-white hover:shadow-md transition-all active:scale-[0.98] cursor-pointer group relative overflow-hidden animate-in slide-in-from-bottom-4 duration-500 fill-mode-backwards"
+              style={{ animationDelay: `${index * 50}ms` }}
               onClick={() => navigate(`/boards/${post.postId}`)}
             >
-              <div className="flex-1">
-                <div className="text-lg font-bold mb-2 text-black">
-                  {post.title}
+              {/* Deco Tag */}
+              <div className="absolute top-0 left-8 w-8 h-1 bg-[#A3C68C]/10 rounded-full"></div>
+
+              <div className="flex justify-between items-start gap-4">
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-[17px] font-black text-[#5D564E] mb-3 truncate group-hover:text-[#A3C68C] transition-colors leading-tight">
+                    {post.title}
+                  </h3>
+                  <div className="flex items-center gap-2.5 text-[11px] font-black text-[#8B7E74]">
+                    <span className="text-[#A3C68C]">{(post as any).nickname || `익명`}</span>
+                    <span className="w-0.5 h-0.5 rounded-full bg-[#EADFC8]" />
+                    <span>{post.createdAt.split(" ")[0]}</span>
+                  </div>
                 </div>
-                <div className="text-sm text-[#CCCCCC] mb-1">
-                  {(post as any).nickname || `사용자 ${post.memberId}`}
-                </div>
-                <div className="text-sm text-[#CCCCCC]">{post.createdAt}</div>
-              </div>
-              <div
-                className="flex flex-col items-center gap-1 ml-[15px] cursor-pointer"
-                onClick={(e) => handleLikeToggle(e, post)}
-              >
-                <svg
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill={post.liked ? "#FF6B6B" : "none"}
-                  stroke="#FF6B6B"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="cursor-pointer"
+                <button
+                  className={`flex flex-col items-center gap-1 p-2 rounded-2xl transition-all ${
+                    post.liked ? "bg-[#FFF0E3] text-[#F4A261]" : "bg-gray-50 text-gray-300"
+                  }`}
+                  onClick={(e) => handleLikeToggle(e, post)}
                 >
-                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-                </svg>
-                <span className="text-xs text-[#999999]">
-                  {post.recommendationCount}
-                </span>
+                  <Heart size={18} fill={post.liked ? "currentColor" : "none"} strokeWidth={2.5} />
+                  <span className="text-[10px] font-black">{post.recommendationCount}</span>
+                </button>
               </div>
             </div>
           ))}
           {isLoading && (
-            <div className="text-center py-5 text-[#999]">로딩 중...</div>
+            <div className="text-center py-12 flex flex-col items-center gap-3">
+              <div className="w-8 h-8 border-4 border-[#A3C68C]/20 border-t-[#A3C68C] rounded-full animate-spin"></div>
+              <p className="text-xs text-[#8B7E74] font-bold tracking-widest">LOADING STORY</p>
+            </div>
           )}
         </div>
       </div>
 
-      {/* 글쓰기 플로팅 버튼 */}
-      <div
-        className="fixed bottom-[100px] right-5 w-14 h-14 rounded-[28px] bg-[#52C41A] flex items-center justify-center shadow-[0_4px_12px_rgba(0,0,0,0.2)] cursor-pointer z-[100]"
+      {/* 글쓰기 버튼 - 고도화된 FAB 디자인 */}
+      <button
+        className="fixed bottom-[100px] right-6 w-16 h-16 rounded-full bg-[#5D564E] text-white flex items-center justify-center shadow-2xl shadow-[#5D564E]/30 hover:scale-110 active:scale-95 transition-all z-50 border-4 border-white"
         onClick={() => navigate("/boards/create")}
       >
-        <svg
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="#FFFFFF"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <line x1="12" y1="5" x2="12" y2="19"></line>
-          <line x1="5" y1="12" x2="19" y2="12"></line>
-        </svg>
-      </div>
+        <Plus size={32} strokeWidth={4} />
+      </button>
 
-      {/* 검색 모달 */}
+      {/* 검색 모달 - 디자인 고도화 */}
       {showSearchModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white w-full max-w-[400px] rounded-2xl p-5 max-h-[80vh] flex flex-col">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-bold">게시글 검색</h3>
-              <button onClick={closeSearchModal}>
-                <svg
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#000"
-                  strokeWidth="2"
-                >
-                  <line x1="18" y1="6" x2="6" y2="18"></line>
-                  <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
-              </button>
-            </div>
-
-            <div className="flex gap-2 mb-4">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyPress={(e) => e.key === "Enter" && handleSearch()}
-                placeholder="제목 또는 내용을 검색하세요"
-                className="flex-1 min-w-0 px-4 py-2 border border-gray-300 rounded-lg outline-none focus:border-[#52C41A]"
-              />
-              <button
-                onClick={handleSearch}
-                className="flex-shrink-0 px-6 py-2 bg-[#52C41A] text-white rounded-lg font-medium whitespace-nowrap"
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-[200] p-6 animate-in fade-in duration-200">
+          <div className="bg-white w-full max-w-[380px] rounded-[32px] p-6 shadow-2xl flex flex-col max-h-[80vh] animate-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center mb-6 px-1">
+              <h3 className="text-lg font-bold text-[#50483d]">게시글 검색</h3>
+              <button 
+                onClick={() => setShowSearchModal(false)} 
+                className="p-2 -mr-2 text-gray-400 hover:text-gray-600 transition-colors"
               >
-                검색
+                <X size={24} />
               </button>
             </div>
+            
+            <div className="px-1">
+              <Input 
+                placeholder="궁금한 내용을 입력하세요" 
+                value={searchQuery} 
+                onChange={(e) => setSearchQuery(e.target.value)} 
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    void handleSearch();
+                  }
+                }}
+                className="bg-gray-50 border-none"
+                rightElement={
+                  <button 
+                    onClick={() => {
+                      void handleSearch();
+                    }} 
+                    className="text-[#8A9A6D] font-bold px-2 hover:text-[#7A8A5D] transition-colors disabled:opacity-60"
+                    disabled={isSearching}
+                  >
+                    {isSearching ? "검색중" : "검색"}
+                  </button>
+                }
+              />
+            </div>
 
-            <div className="flex-1 overflow-y-auto">
-              {searchResults.length > 0 ? (
-                <div className="space-y-3">
-                  {searchResults.map((post) => (
-                    <div
-                      key={post.postId}
-                      className="p-4 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50"
-                      onClick={() => {
-                        navigate(`/boards/${post.postId}`);
-                        closeSearchModal();
-                      }}
-                    >
-                      <div className="text-base font-bold mb-2">
-                        {post.title}
-                      </div>
-                      <div className="text-sm text-gray-500 mb-1">
-                        {(post as any).nickname || `사용자 ${post.memberId}`}
-                      </div>
-                      <div className="text-sm text-gray-400">
-                        {post.createdAt}
-                      </div>
-                    </div>
-                  ))}
+            <div className="flex-1 overflow-y-auto mt-6 space-y-3 pr-1 custom-scrollbar">
+              {isSearching ? (
+                <div className="text-center py-12 text-sm text-gray-400 font-bold">
+                  검색 결과를 불러오는 중...
                 </div>
+              ) : searchResults.length > 0 ? (
+                searchResults.map((post) => (
+                  <div 
+                    key={post.postId} 
+                    className="p-4 bg-gray-50 rounded-2xl cursor-pointer hover:bg-white border border-transparent hover:border-gray-100 transition-all shadow-sm active:scale-[0.98]" 
+                    onClick={() => { 
+                      navigate(`/boards/${post.postId}`); 
+                      setShowSearchModal(false); 
+                    }}
+                  >
+                    <div className="text-sm font-bold text-gray-800 mb-1 line-clamp-1">{post.title}</div>
+                    <div className="flex items-center gap-2 text-[10px] text-gray-400 font-bold">
+                      <span>{(post as any).nickname || '익명'}</span>
+                      <span className="w-0.5 h-0.5 rounded-full bg-gray-300" />
+                      <span>{post.createdAt.split(" ")[0]}</span>
+                    </div>
+                  </div>
+                ))
               ) : (
                 searchQuery && (
-                  <div className="text-center text-gray-500 py-10">
-                    검색 결과가 없습니다.
+                  <div className="text-center py-16">
+                    <div className="w-12 h-12 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-3">
+                      <Search size={20} className="text-gray-300" />
+                    </div>
+                    <p className="text-gray-400 text-sm font-medium">검색 결과가 없습니다.</p>
                   </div>
                 )
               )}
@@ -403,12 +384,6 @@ const BoardPage = () => {
           </div>
         </div>
       )}
-
-      <Modal
-        isOpen={isModalOpen}
-        message={modalMessage}
-        onClose={() => setIsModalOpen(false)}
-      />
     </div>
   );
 };

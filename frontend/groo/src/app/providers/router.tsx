@@ -1,9 +1,11 @@
-// src/app/providers/router.tsx
+﻿// src/app/providers/router.tsx
 import { createBrowserRouter } from "react-router-dom";
 import ParentLayout from "../layout/ParentLayout";
 import PageTransition from "../layout/PageTransition";
+import RequireAuth from "./RequireAuth";
 import SplashPage from "../../pages/splash/ui/SplashPage";
 import LoginPage from "../../pages/login/ui/LoginPage";
+import FindPasswordPage from "../../pages/findPassword/ui/FindPasswordPage";
 import ChildrenMainPage from "../../pages/main/ui/ChildrenMainPage";
 import ParentMainPage from "../../pages/main/ui/ParentMainPage";
 import SignupPage_1 from "../../pages/signup/ui/SignupPage_1";
@@ -43,21 +45,29 @@ export const router = createBrowserRouter([
   {
     path: "/main/children",
     element: (
-      <PageTransition>
-        <ChildrenMainPage />
-      </PageTransition>
+      <RequireAuth>
+        <PageTransition>
+          <ChildrenMainPage />
+        </PageTransition>
+      </RequireAuth>
     ),
   },
   {
     path: "/avatar",
     element: (
-      <PageTransition>
-        <AvatarPage />
-      </PageTransition>
+      <RequireAuth>
+        <PageTransition>
+          <AvatarPage />
+        </PageTransition>
+      </RequireAuth>
     ),
   },
   {
-    element: <ParentLayout />,
+    element: (
+      <RequireAuth>
+        <ParentLayout />
+      </RequireAuth>
+    ),
     children: [
       {
         path: "/main/parent",
@@ -116,33 +126,41 @@ export const router = createBrowserRouter([
   {
     path: "/chat/parent",
     element: (
-      <PageTransition>
-        <ParentChatPage />
-      </PageTransition>
+      <RequireAuth>
+        <PageTransition>
+          <ParentChatPage />
+        </PageTransition>
+      </RequireAuth>
     ),
   },
   {
     path: "/chat/children",
     element: (
-      <PageTransition>
-        <ChildrenChatPage />
-      </PageTransition>
+      <RequireAuth>
+        <PageTransition>
+          <ChildrenChatPage />
+        </PageTransition>
+      </RequireAuth>
     ),
   },
   {
     path: "/boards/create",
     element: (
-      <PageTransition>
-        <PostCreate />
-      </PageTransition>
+      <RequireAuth>
+        <PageTransition>
+          <PostCreate />
+        </PageTransition>
+      </RequireAuth>
     ),
   },
   {
     path: "/boards/:postId",
     element: (
-      <PageTransition>
-        <PostDetail />
-      </PageTransition>
+      <RequireAuth>
+        <PageTransition>
+          <PostDetail />
+        </PageTransition>
+      </RequireAuth>
     ),
   },
   {
@@ -150,6 +168,14 @@ export const router = createBrowserRouter([
     element: (
       <PageTransition>
         <LoginPage />
+      </PageTransition>
+    ),
+  },
+  {
+    path: "/find-pw",
+    element: (
+      <PageTransition>
+        <FindPasswordPage />
       </PageTransition>
     ),
   },

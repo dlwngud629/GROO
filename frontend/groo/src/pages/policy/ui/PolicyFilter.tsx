@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Search, ChevronDown, RotateCcw, Check } from "lucide-react";
 
 interface PolicyFilterProps {
   onFilterChange: (filters: FilterValues) => void;
@@ -10,28 +11,28 @@ export interface FilterValues {
 }
 
 const REGIONS = [
-  { value: "", label: "전체" },
-  { value: "SEOUL", label: "서울" },
-  { value: "BUSAN", label: "부산" },
-  { value: "DAEGU", label: "대구" },
-  { value: "INCHEON", label: "인천" },
-  { value: "GWANGJU", label: "광주" },
-  { value: "DAEJEON", label: "대전" },
-  { value: "ULSAN", label: "울산" },
-  { value: "SEJONG", label: "세종" },
-  { value: "GYEONGGI", label: "경기" },
-  { value: "GANGWON", label: "강원" },
-  { value: "CHUNGBUK", label: "충북" },
-  { value: "CHUNGNAM", label: "충남" },
-  { value: "JEONBUK", label: "전북" },
-  { value: "JEONNAM", label: "전남" },
-  { value: "GYEONGBUK", label: "경북" },
-  { value: "GYEONGNAM", label: "경남" },
-  { value: "JEJU", label: "제주" },
+  { value: "", label: "전국 어디나" },
+  { value: "SEOUL", label: "서울특별시" },
+  { value: "BUSAN", label: "부산광역시" },
+  { value: "DAEGU", label: "대구광역시" },
+  { value: "INCHEON", label: "인천광역시" },
+  { value: "GWANGJU", label: "광주광역시" },
+  { value: "DAEJEON", label: "대전광역시" },
+  { value: "ULSAN", label: "울산광역시" },
+  { value: "SEJONG", label: "세종특별자치시" },
+  { value: "GYEONGGI", label: "경기도" },
+  { value: "GANGWON", label: "강원도" },
+  { value: "CHUNGBUK", label: "충청북도" },
+  { value: "CHUNGNAM", label: "충청남도" },
+  { value: "JEONBUK", label: "전라북도" },
+  { value: "JEONNAM", label: "전라남도" },
+  { value: "GYEONGBUK", label: "경상북도" },
+  { value: "GYEONGNAM", label: "경상남도" },
+  { value: "JEJU", label: "제주도" },
 ];
 
 const CATEGORIES = [
-  { value: "", label: "전체" },
+  { value: "", label: "전체 카테고리" },
   { value: "영유아", label: "영유아" },
   { value: "아동", label: "아동" },
   { value: "청소년", label: "청소년" },
@@ -77,84 +78,91 @@ const PolicyFilter = ({ onFilterChange }: PolicyFilterProps) => {
   ).length;
 
   return (
-    <div className="mb-4">
+    <div className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full bg-[#52C41A80] text-white font-semibold py-3 px-4 rounded-lg flex items-center justify-between"
+        className={`w-full py-3.5 px-6 rounded-full flex items-center justify-between transition-all duration-300 ${
+          isOpen || activeFilterCount > 0
+            ? "bg-[#A3C68C] text-white shadow-lg shadow-[#A3C68C]/20"
+            : "bg-white/60 backdrop-blur-md text-[#5D564E] border border-white shadow-sm"
+        }`}
       >
-        <span className="flex items-center gap-2">
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#FFFFFF"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          필터 {activeFilterCount > 0 && `(${activeFilterCount})`}
+        <span className="flex items-center gap-2.5">
+          <Search size={18} strokeWidth={3} className={isOpen || activeFilterCount > 0 ? "text-white" : "text-[#A3C68C]"} />
+          <span className="text-sm font-black tracking-tight">
+            원하는 조건으로 검색 {activeFilterCount > 0 && <span className="ml-1 opacity-70">({activeFilterCount})</span>}
+          </span>
         </span>
-        <span>{isOpen ? "▲" : "▼"}</span>
+        <ChevronDown size={20} strokeWidth={3} className={`transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`} />
       </button>
 
       {isOpen && (
-        <div className="mt-3 bg-white border border-gray-200 rounded-lg p-4 space-y-4">
-          {/* 지역 필터 */}
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-              지역
-            </label>
-            <select
-              value={tempFilters.region}
-              onChange={(e) => handleTempFilterChange("region", e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#52C41A]"
-            >
-              {REGIONS.map((region) => (
-                <option key={region.value} value={region.value}>
-                  {region.label}
-                </option>
-              ))}
-            </select>
-          </div>
+        <div className="absolute top-[110%] left-0 right-0 z-50 bg-white rounded-[32px] p-6 shadow-2xl border border-gray-50 animate-in zoom-in-95 fade-in duration-200 origin-top">
+          <div className="space-y-6">
+            {/* 지역 필터 */}
+            <div>
+              <label className="block text-[11px] font-black text-[#A3C68C] uppercase tracking-widest mb-3 ml-1">
+                Region
+              </label>
+              <div className="relative">
+                <select
+                  value={tempFilters.region}
+                  onChange={(e) => handleTempFilterChange("region", e.target.value)}
+                  className="w-full bg-gray-50 border-none rounded-2xl px-4 py-3 text-sm font-bold text-[#5D564E] focus:ring-2 focus:ring-[#A3C68C]/20 appearance-none outline-none"
+                >
+                  {REGIONS.map((region) => (
+                    <option key={region.value} value={region.value}>
+                      {region.label}
+                    </option>
+                  ))}
+                </select>
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-300">
+                  <ChevronDown size={16} strokeWidth={3} />
+                </div>
+              </div>
+            </div>
 
-          {/* 카테고리 필터 */}
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-              카테고리
-            </label>
-            <select
-              value={tempFilters.category}
-              onChange={(e) =>
-                handleTempFilterChange("category", e.target.value)
-              }
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#52C41A]"
-            >
-              {CATEGORIES.map((category) => (
-                <option key={category.value} value={category.value}>
-                  {category.label}
-                </option>
-              ))}
-            </select>
-          </div>
+            {/* 카테고리 필터 */}
+            <div>
+              <label className="block text-[11px] font-black text-[#A3C68C] uppercase tracking-widest mb-3 ml-1">
+                Category
+              </label>
+              <div className="relative">
+                <select
+                  value={tempFilters.category}
+                  onChange={(e) =>
+                    handleTempFilterChange("category", e.target.value)
+                  }
+                  className="w-full bg-gray-50 border-none rounded-2xl px-4 py-3 text-sm font-bold text-[#5D564E] focus:ring-2 focus:ring-[#A3C68C]/20 appearance-none outline-none"
+                >
+                  {CATEGORIES.map((category) => (
+                    <option key={category.value} value={category.value}>
+                      {category.label}
+                    </option>
+                  ))}
+                </select>
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-300">
+                  <ChevronDown size={16} strokeWidth={3} />
+                </div>
+              </div>
+            </div>
 
-          {/* 버튼 영역 */}
-          <div className="flex gap-2">
-            <button
-              onClick={resetFilters}
-              className="flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg hover:bg-gray-300 transition-colors"
-            >
-              초기화
-            </button>
-            <button
-              onClick={applyFilters}
-              className="flex-1 bg-[#52C41A] text-white py-2 rounded-lg hover:opacity-90 transition-all font-semibold"
-            >
-              적용
-            </button>
+            {/* 버튼 영역 */}
+            <div className="flex gap-2 pt-2">
+              <button
+                onClick={resetFilters}
+                className="flex items-center justify-center gap-2 bg-gray-50 text-[#8B7E74] py-3.5 px-4 rounded-2xl hover:bg-gray-100 transition-all font-bold text-sm active:scale-95"
+              >
+                <RotateCcw size={16} strokeWidth={3} />
+              </button>
+              <button
+                onClick={applyFilters}
+                className="flex-1 bg-[#5D564E] text-white py-3.5 rounded-2xl shadow-lg shadow-[#5D564E]/20 transition-all font-black text-sm flex items-center justify-center gap-2 active:scale-[0.98]"
+              >
+                <Check size={18} strokeWidth={3} />
+                조건 적용하기
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -1,19 +1,25 @@
-// src/pages/splash/ui/SplashPage.tsx
+﻿// src/pages/splash/ui/SplashPage.tsx
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
+import { useAuthStore } from "../../../entities/user/model/store";
 
 const SplashPage = () => {
   const navigate = useNavigate();
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const hasHydrated = useAuthStore((state) => state.hasHydrated);
 
   useEffect(() => {
+    if (!hasHydrated) return;
+
     const timer = setTimeout(() => {
-      const isLogin = localStorage.getItem("accessToken");
+      // 인증 상태는 auth-store를 기준으로 판단
+      const isLogin = Boolean(accessToken);
       navigate(isLogin ? "/main/parent" : "/login");
     }, 2000); // 2초 후 이동
 
     return () => clearTimeout(timer);
-  }, [navigate]);
+  }, [accessToken, hasHydrated, navigate]);
 
   return (
     <motion.div

@@ -32,7 +32,11 @@ export const useAuth = () => {
 
   const prefetchPolicies = useCallback(async () => {
     try {
-      const res = await policyApi.getPolicies({ page: 0, size: 1000, sort: "latest" });
+      const res = await policyApi.getPolicies({
+        page: 0,
+        size: 20,
+        sort: "latest",
+      });
       if (res.code === "SUCCESS") {
         setPolicies(res.data.content);
       }

@@ -53,14 +53,48 @@ public class PostService {
     }
 
     @Transactional(readOnly = true)
-    public List<Post> getPosts(Long boardId, Long cursor, int size) {
+    public List<Post> getPosts(Long boardId, Long cursor, int size, String keyword, Long memberId) {
         getBoard(boardId);
         Pageable pageable = PageRequest.of(0, size);
+        return postRepository.findBoardPosts(
+                boardId,
+                memberId,
+                normalizeKeyword(keyword),
+                cursor,
+                pageable
+        );
+    }
 
-        if (cursor == null) {
-            return postRepository.findByBoardBoardIdAndDeletedYnOrderByPostIdDesc(boardId, "N", pageable);
+    @Transactional(readOnly = true)
+    public List<Post> getMyPosts(
+            Long memberId,
+            Long boardId,
+            Long cursor,
+            int size,
+            String keyword,
+            boolean oldest
+    ) {
+        if (boardId != null) {
+            getBoard(boardId);
         }
-        return postRepository.findByBoardBoardIdAndDeletedYnAndPostIdLessThanOrderByPostIdDesc(boardId, "N", cursor, pageable);
+        Pageable pageable = PageRequest.of(0, size);
+        String normalizedKeyword = normalizeKeyword(keyword);
+        if (oldest) {
+            return postRepository.findMyPostsOldest(
+                    memberId,
+                    boardId,
+                    normalizedKeyword,
+                    cursor,
+                    pageable
+            );
+        }
+        return postRepository.findMyPostsLatest(
+                memberId,
+                boardId,
+                normalizedKeyword,
+                cursor,
+                pageable
+        );
     }
 
     @Transactional(readOnly = true)
@@ -115,5 +149,13 @@ public class PostService {
         if (!post.getMember().getMemberId().equals(memberId)) {
             throw new ForbiddenException(ErrorCode.UNAUTHORIZED_POST_ACCESS);
         }
+    }
+
+    private String normalizeKeyword(String keyword) {
+        if (keyword == null) {
+            return null;
+        }
+        String trimmed = keyword.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }

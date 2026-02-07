@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { motion } from "framer-motion";
+import { Users, Sparkles, MessageCircle } from "lucide-react";
 import { childApi, type ChildData } from "../../../shared/api/child";
 import { memberApi } from "../../../shared/api/member";
 import { useAuthStore } from "../../../entities/user/model/store";
-import glassesIcon from "../assets/Glasses.png";
-import treeFillIcon from "../assets/Tree_fill.png";
+import { RotatingEarth } from "./components/RotatingEarth";
 import treeBasic from "../../chat/assets/tree_basic.png";
 
 const ChildrenMainPage = () => {
@@ -17,33 +18,21 @@ const ChildrenMainPage = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        // 자녀 목록 조회 (GET /api/v1/children)
         const childRes = await childApi.getChildren();
         if (childRes.code === "SUCCESS") {
           setChildren(childRes.data);
           if (childRes.data.length > 0) {
-            // ParentMainPage에서 전달된 selectedChildId가 있으면 그 아이 선택
             const selectedChildId = location.state?.selectedChildId;
             if (selectedChildId) {
-              const child = childRes.data.find(
-                (c) => c.childId === selectedChildId,
-              );
+              const child = childRes.data.find((c) => c.childId === selectedChildId);
               setSelectedChild(child || childRes.data[0]);
             } else {
-              // 없으면 첫 번째 아이를 기본으로 선택
               setSelectedChild(childRes.data[0]);
             }
           }
         }
-
-        // 내 상세 정보 조회 (GET /api/v1/members/me) - 마일리지 등 포함
         const memberRes = await memberApi.getMe();
         if (memberRes.code === "SUCCESS") {
-          console.log("ChildrenMainPage - User data:", memberRes.data);
-          console.log(
-            "ChildrenMainPage - Profile Image URL:",
-            memberRes.data.profileImageUrl,
-          );
           setUser(memberRes.data);
         }
       } catch (error) {
@@ -51,143 +40,97 @@ const ChildrenMainPage = () => {
       }
     };
     fetchData();
-  }, [setUser]);
+  }, [setUser, location.state?.selectedChildId]);
 
-  // 오늘 날짜 포맷 (예: 1월 21일)
   const today = new Date();
   const dateString = `${today.getMonth() + 1}월 ${today.getDate()}일`;
 
   return (
-    <div className="bg-white h-screen px-5 font-nanum w-full max-w-[450px] mx-auto relative flex flex-col overflow-hidden">
-      {/* 헤더 */}
-      <div className="flex items-center justify-between mt-[10px] mb-5 h-[50px] relative">
-        {/* 왼쪽 위: 부모모드 전환 버튼 */}
-        <div
-          className="flex flex-col items-center justify-center cursor-pointer gap-[2px] h-full"
-          onClick={() => navigate("/main/parent")}
-        >
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#5D5A54"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-            <path d="M9 7a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"></path>
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-          </svg>
-          <span className="text-[10px] font-bold text-[#5D5A54] leading-none">
-            부모모드
-          </span>
-        </div>
+    <div className="relative w-full h-[calc(100vh-80px)] bg-[#F9F5F0] text-slate-800 overflow-hidden font-nanum max-w-[450px] mx-auto box-border flex flex-col">
+      {/* Unified Earth Background */}
+      <RotatingEarth />
 
-        {/* 중앙: 로고 */}
-        <img
-          src="/Logo_groo.png"
-          alt="Groo"
-          className="h-[35px] object-contain absolute left-1/2 -translate-x-1/2"
-        />
-
-        {/* 오른쪽 위: 자녀 프로필 표시 */}
-        <div
-          className="flex items-center justify-center h-full cursor-pointer"
-          onClick={() => {
-            if (selectedChild?.childId) {
-              navigate(`/profile/child/${selectedChild.childId}`);
-            }
-          }}
-        >
-          <span className="text-sm font-bold text-[#A5B68D] mr-2">
-            {user?.mileage != null ? user.mileage : 0} M
-          </span>
-          <div className="w-[35px] h-[35px] rounded-full bg-[#E8F3E8] flex items-center justify-center text-xl">
-            {selectedChild?.profileImageUrl ? (
-              <img
-                src={selectedChild.profileImageUrl}
-                alt="Child Profile"
-                className="w-full h-full rounded-full object-cover"
-              />
-            ) : (
-              <svg
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#5D5A54"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                <circle cx="12" cy="7" r="4"></circle>
-              </svg>
-            )}
+      {/* Content Layer */}
+      <div className="relative z-10 flex flex-col h-full overflow-hidden">
+        {/* Header - Standardized 60px Header */}
+        <header className="h-[60px] bg-white/50 backdrop-blur-md border-b border-[#EADFC8]/30 sticky top-0 z-50 px-6 flex items-center justify-between shrink-0">
+          <div className="flex-1 flex justify-start">
+            <button 
+              onClick={() => navigate("/main/parent")}
+              className="flex items-center gap-1.5 bg-white/60 backdrop-blur-md text-[#A3C68C] px-3 py-1.5 rounded-full text-[10px] font-black border border-white shadow-sm hover:bg-white transition-all active:scale-95 pointer-events-auto"
+            >
+               <Users size={12} strokeWidth={3} />
+               부모모드로
+            </button>
           </div>
-        </div>
-      </div>
+          
+          <div className="flex-1 flex justify-center">
+            <img src="/Logo_groo.png" alt="Groo" className="h-7 opacity-90 object-contain" />
+          </div>
 
-      {/* 메인 컨텐츠 영역 */}
-      <div className="flex-1 flex flex-col items-center pb-8">
-        {/* 날짜 및 이름 */}
-        <div className="flex flex-col items-center justify-center w-full gap-3 mb-3 h-[150px]">
-          <span className="bg-[#E4EFE7] text-[#5D8E6C] px-[25px] py-[10px] rounded-[30px] text-[22px] font-bold flex items-center justify-center">
-            {dateString}
-          </span>
-          <div className="flex flex-col items-center gap-1 h-[90px] justify-center">
-            <div className="flex items-center border-b-4 border-[#5D8E6C] pb-[2px]">
-              <span className="text-[32px] font-black text-[#5D8E6C]">
-                쑥쑥이
+          <div className="flex-1 flex justify-end">
+            <div className="flex items-center gap-2 bg-white/40 backdrop-blur-md px-3 py-1 rounded-full border border-white/50 shadow-sm">
+              <span className="text-xs font-black text-[#5D564E]">
+                {user?.mileage != null ? user.mileage.toLocaleString() : 0} M
               </span>
             </div>
-            <div className="h-[28px] flex items-center justify-center">
-              {selectedChild && (
-                <span className="text-[22px] font-bold text-[#A5B68D]">
-                  {selectedChild.nickname}
-                </span>
-              )}
-            </div>
           </div>
-        </div>
+        </header>
 
-        {/* 캐릭터 이미지 */}
-        <div className="flex-1 flex items-center justify-center w-full mb-3 min-h-0">
-          <img
-            src={treeBasic}
-            alt="Character"
-            className="w-full max-w-[200px] h-auto max-h-full object-contain"
-          />
-        </div>
+        {/* Main Content */}
+        <main className="flex-1 flex flex-col items-center justify-center relative px-6 py-4 min-h-0">
+          {/* Character and Floating Animation */}
+          <div className="flex flex-col items-center mb-6">
+            <div className="mb-2 flex flex-col items-center bg-white/40 px-4 py-1.5 rounded-full border border-white/50 backdrop-blur-sm shadow-sm">
+              <span className="text-[13px] font-black text-[#5D564E] tracking-tight">{dateString}</span>
+              <span className="text-[9px] font-bold text-[#A3C68C] uppercase tracking-widest -mt-0.5">Ssukssuki & {selectedChild?.nickname}</span>
+            </div>
 
-        {/* 하단 버튼 영역 */}
-        <div className="flex flex-col gap-[15px] w-4/5">
-          <button
-            className="bg-[#52C41A90] text-white py-[15px] px-0 rounded-[20px] border-none text-lg font-bold cursor-pointer flex items-center justify-center gap-[10px] shadow-[0_4px_6px_rgba(0,0,0,0.1)]"
-            onClick={() => navigate("/avatar")}
-          >
-            <img
-              src={glassesIcon}
-              alt="꾸며주기"
-              className="w-6 h-6 object-contain"
-            />
-            쑥쑥이 꾸며주기
-          </button>
-          <button
-            className="bg-[#52C41A90] text-white py-[15px] px-0 rounded-[20px] border-none text-lg font-bold cursor-pointer flex items-center justify-center gap-[10px] shadow-[0_4px_6px_rgba(0,0,0,0.1)]"
-            onClick={() => navigate("/chat/children")}
-          >
-            <img
-              src={treeFillIcon}
-              alt="대화하기"
-              className="w-6 h-6 object-contain"
-            />
-            쑥쑥이랑 대화하기
-          </button>
-        </div>
+            <motion.div 
+              className="relative mt-6"
+              animate={{ y: [0, -15, 0], scale: [1, 1.03, 1] }}
+              transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+            >
+              <div className="absolute inset-0 bg-white/30 rounded-full blur-3xl scale-150" />
+              <img
+                src={treeBasic}
+                alt="Character"
+                className="relative w-40 h-40 sm:w-48 sm:h-48 object-contain drop-shadow-2xl"
+              />
+            </motion.div>
+          </div>
+
+          {/* Action Buttons - Cute Tree Style for Kids */}
+          <div className="w-full space-y-4 mb-8 max-w-[340px] shrink-0">
+            <button
+              className="w-full bg-white/80 backdrop-blur-md rounded-[40px] rounded-tl-xl p-5 flex items-center gap-5 shadow-lg shadow-black/5 hover:scale-[1.05] active:scale-95 transition-all border border-white group relative"
+              onClick={() => navigate("/avatar")}
+            >
+              <div className="absolute top-0 right-10 w-4 h-1 bg-[#8B5E3C]/10 rounded-full"></div>
+              <div className="w-12 h-12 rounded-[20px] bg-gradient-to-br from-[#FFD93D] to-[#FF923F] flex items-center justify-center text-white shadow-md group-hover:rotate-12 transition-transform">
+                <Sparkles size={24} />
+              </div>
+              <div className="text-left">
+                <div className="text-[10px] text-slate-400 font-black uppercase tracking-widest mb-0.5">Customize</div>
+                <div className="text-[17px] font-black text-[#A3C68C]">쑥쑥이 꾸며주기</div>
+              </div>
+            </button>
+
+            <button
+              className="w-full bg-white/80 backdrop-blur-md rounded-[40px] rounded-tr-xl p-5 flex items-center gap-5 shadow-lg shadow-black/5 hover:scale-[1.05] active:scale-95 transition-all border border-white group relative"
+              onClick={() => navigate("/chat/children")}
+            >
+              <div className="absolute top-0 left-10 w-4 h-1 bg-[#8B5E3C]/10 rounded-full"></div>
+              <div className="w-12 h-12 rounded-[20px] bg-gradient-to-br from-[#A5D6A7] to-[#81C784] flex items-center justify-center text-white shadow-md group-hover:scale-110 transition-transform">
+                <MessageCircle size={24} />
+              </div>
+              <div className="text-left">
+                <div className="text-[10px] text-slate-400 font-black uppercase tracking-widest mb-0.5">Talk Together</div>
+                <div className="text-[17px] font-black text-[#A3C68C]">쑥쑥이랑 대화하기</div>
+              </div>
+            </button>
+          </div>
+        </main>
       </div>
     </div>
   );
