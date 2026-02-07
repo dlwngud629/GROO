@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { Smile } from "lucide-react";
 import { boardApi } from "../../../shared/api/board";
 import { useBoardStore } from "../../../entities/board/model/store";
 import { mileageApi } from "../../../shared/api/mileage";
 import Modal from "../../../shared/ui/Modal/Modal";
+import Button from "../../../shared/ui/Button/Button";
 
 const PostCreate = () => {
   const navigate = useNavigate();
@@ -13,6 +15,7 @@ const PostCreate = () => {
   const [selectedBoardId, setSelectedBoardId] = useState<number | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMessage, setModalMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
   const showAlert = (message: string) => {
     setModalMessage(message);
@@ -26,7 +29,6 @@ const PostCreate = () => {
         if (response.data.code === "SUCCESS") {
           const boardList = response.data.data.items;
           setBoards(boardList);
-          // 기본값으로 첫 번째 게시판(인기글 제외) 선택
           const firstSelectableBoard = boardList.find(
             (board: any) => board.boardName !== "인기글",
           );
@@ -42,16 +44,14 @@ const PostCreate = () => {
   }, [setBoards]);
 
   const handleComplete = async () => {
-    if (!title.trim() || !content.trim()) {
-      showAlert("제목과 내용을 입력해주세요.");
-      return;
-    }
+    if (!title.trim() || !content.trim() || isLoading) return;
 
     if (!selectedBoardId) {
       showAlert("게시판을 선택해주세요.");
       return;
     }
 
+    setIsLoading(true);
     try {
       const response = await boardApi.createPost(
         selectedBoardId,
@@ -59,16 +59,12 @@ const PostCreate = () => {
         content,
       );
 
-      // API 명세서: 201 SUCCESS
       if (response.status === 201 && response.data.code === "SUCCESS") {
-        // 마일리지 1 추가
         try {
           await mileageApi.add(1);
         } catch (mileageError) {
           console.error("마일리지 추가 실패:", mileageError);
-          // 마일리지 실패해도 게시글 작성은 성공 처리
         }
-
         navigate(-1);
       }
     } catch (error: any) {
@@ -78,79 +74,96 @@ const PostCreate = () => {
       } else if (errorData?.code === "BOARD_NOT_FOUND") {
         showAlert("존재하지 않는 게시판입니다.");
       } else {
-        console.error("게시글 작성 실패:", error);
         showAlert("게시글 작성에 실패했습니다.");
       }
+    } finally {
+      setIsLoading(false);
     }
   };
 
   return (
-    <div className="flex flex-col h-screen bg-white font-['NanumBarunGothic',sans-serif] max-w-[450px] mx-auto">
+    <div className="flex flex-col h-screen bg-[#F9F5F0] font-nanum max-w-[450px] mx-auto overflow-hidden">
+      <Modal isOpen={isModalOpen} message={modalMessage} onClose={() => setIsModalOpen(false)} />
+
       {/* 헤더 영역 */}
-      <div className="flex justify-between items-center py-[15px] px-5 border-b border-[#EEEEEE] h-[60px] box-border">
-        <span
-          className="text-base cursor-pointer text-[#999999]"
+      <header className="flex justify-between items-center h-[60px] px-6 bg-white/80 backdrop-blur-md border-b border-[#EADFC8]/30 shrink-0 sticky top-0 z-50">
+        <button
+          className="text-sm font-bold text-[#8B7E74] hover:text-[#5D564E] transition-colors"
           onClick={() => navigate(-1)}
+          disabled={isLoading}
         >
           취소
-        </span>
-        <span className="text-lg font-bold">글쓰기</span>
-        <span
-          className={`text-base cursor-pointer ${title && content ? "text-black" : "text-[#CCCCCC]"}`}
+        </button>
+        <span className="text-lg font-black text-[#5D564E] tracking-tight italic opacity-80">Write</span>
+        <Button
+          variant="ghost"
+          size="none"
+          className={`text-sm font-black transition-all ${title && content ? "text-[#A3C68C] hover:scale-105" : "text-[#EADFC8] pointer-events-none"}`}
           onClick={handleComplete}
+          isLoading={isLoading}
+          disabled={!title || !content}
         >
           완료
-        </span>
-      </div>
+        </Button>
+      </header>
 
-      {/* 입력 영역 */}
-      <div className="flex-1 flex flex-col px-5">
-        <input
-          className="py-5 text-base border-none border-b border-[#EEEEEE] outline-none"
-          placeholder="제목을 입력해주세요. (50자 이내)"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          maxLength={50}
-        />
+      <div className="flex-1 overflow-y-auto px-6 py-8 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        {/* 입력 카드 */}
+        <div className="bg-white rounded-[32px] p-6 shadow-sm border border-white flex flex-col min-h-[400px]">
+          <input
+            className="py-4 text-xl font-black text-[#5D564E] border-b border-gray-50 outline-none placeholder:text-[#EADFC8]/50"
+            placeholder="제목이 무엇인가요?"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            maxLength={50}
+            disabled={isLoading}
+          />
 
-        {/* 게시판 선택 */}
-        <div className="py-4 border-b border-[#EEEEEE]">
-          <label className="text-sm text-[#666666] mb-2 block">
-            게시판 선택
-          </label>
-          <div className="flex gap-2 flex-wrap">
-            {boards
-              .filter((board: any) => board.boardName !== "인기글")
-              .map((board: any) => (
-                <button
-                  key={board.boardId}
-                  type="button"
-                  onClick={() => setSelectedBoardId(board.boardId)}
-                  className={`px-4 py-2 rounded-full border text-sm transition-colors ${
-                    selectedBoardId === board.boardId
-                      ? "bg-[#A5B68D] text-white border-[#A5B68D]"
-                      : "bg-white text-[#666] border-[#DDD] hover:border-[#A5B68D]"
-                  }`}
-                >
-                  {board.boardName}
-                </button>
-              ))}
+          <div className="py-6 shrink-0">
+            <label className="text-[11px] font-black text-[#A3C68C] uppercase tracking-[0.2em] mb-4 block ml-1 opacity-70">
+              Select Category
+            </label>
+            <div className="flex gap-2 flex-wrap">
+              {boards
+                .filter((board: any) => board.boardName !== "인기글")
+                .map((board: any) => (
+                  <button
+                    key={board.boardId}
+                    type="button"
+                    disabled={isLoading}
+                    onClick={() => setSelectedBoardId(board.boardId)}
+                    className={`px-5 py-2 rounded-full text-[13px] font-black transition-all duration-300 ${
+                      selectedBoardId === board.boardId
+                        ? "bg-[#A3C68C] text-white shadow-lg shadow-[#A3C68C]/20 scale-105"
+                        : "bg-gray-50 text-[#8B7E74] hover:bg-white hover:text-[#A3C68C] border border-transparent hover:border-[#E6F5EB]"
+                    }`}
+                  >
+                    {board.boardName}
+                  </button>
+                ))}
+            </div>
           </div>
+
+          <textarea
+            className="flex-1 py-4 text-base font-medium text-[#5D564E] border-none outline-none resize-none leading-relaxed placeholder:text-[#EADFC8]/50 min-h-[250px]"
+            placeholder="나누고 싶은 따뜻한 이야기를 적어주세요."
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            disabled={isLoading}
+          />
         </div>
 
-        <textarea
-          className="flex-1 py-5 text-base border-none outline-none resize-none"
-          placeholder="내용을 입력해주세요."
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-        />
+        {/* 안내 팁 카드 */}
+        <div className="bg-[#E6F5EB]/60 rounded-[24px] p-5 border border-white flex items-start gap-3 shadow-sm">
+          <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center shrink-0 shadow-sm text-[#A3C68C]">
+            <Smile size={18} strokeWidth={3} />
+          </div>
+          <p className="text-[12px] text-[#5D564E] font-bold leading-relaxed">
+            게시글을 작성하면 <span className="text-[#A3C68C]">1 마일리지</span>를 드려요!<br />
+            서로를 존중하는 예쁜 마음으로 글을 남겨주세요.
+          </p>
+        </div>
       </div>
-
-      <Modal
-        isOpen={isModalOpen}
-        message={modalMessage}
-        onClose={() => setIsModalOpen(false)}
-      />
     </div>
   );
 };

@@ -3,6 +3,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { memberApi } from "../../../shared/api/member";
+import { useAuthStore } from "../../../entities/user/model/store";
 import Modal from "../../../shared/ui/Modal/Modal";
 import SignupLayout from "../../../shared/ui/Layout/SignupLayout";
 import Input from "../../../shared/ui/Input/Input";
@@ -10,6 +11,7 @@ import Input from "../../../shared/ui/Input/Input";
 const SignupPage_6 = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const setAccessToken = useAuthStore((state) => state.setAccessToken);
   const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -56,7 +58,7 @@ const SignupPage_6 = () => {
 
       if (res?.code === "SUCCESS") {
         if (res.data.accessToken) {
-          localStorage.setItem("refreshToken", res.data.refreshToken);
+          setAccessToken(res.data.accessToken);
         }
         navigate("/signup/finish", { state: { isKakao } });
       } else {

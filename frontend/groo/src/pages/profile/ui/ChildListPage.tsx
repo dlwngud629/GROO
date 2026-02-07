@@ -13,6 +13,8 @@ import {
 import { childApi, type ChildData } from "../../../shared/api/child";
 import { memberApi } from "../../../shared/api/member";
 import Modal from "../../../shared/ui/Modal/Modal";
+import Input from "../../../shared/ui/Input/Input";
+import Button from "../../../shared/ui/Button/Button";
 
 const ChildListPage = () => {
   const navigate = useNavigate();
@@ -115,6 +117,8 @@ const ChildListPage = () => {
     } catch (error) {
       console.error("Image upload failed:", error);
       showAlert("이미지 업로드에 실패했습니다.");
+    } finally {
+      e.target.value = ""; // 초기화
     }
   };
 
@@ -250,382 +254,250 @@ const ChildListPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] font-nanum max-w-[450px] mx-auto flex flex-col">
-      {/* Alert 모달 */}
-      <Modal
-        isOpen={isAlertModal}
-        message={alertMessage}
-        onClose={() => setIsAlertModal(false)}
-      />
-      {/* 헤더 */}
-      <div className="bg-white px-5 py-4 flex items-center shadow-sm sticky top-0 z-10">
-        <button
-          onClick={() => navigate("/profile")}
-          className="p-1 -ml-1 text-gray-600 hover:text-gray-900 transition-colors"
-        >
-          <ArrowLeft size={24} />
-        </button>
-        <h1 className="ml-4 text-lg font-bold text-gray-800">아기 정보 관리</h1>
-      </div>
+    <div className="min-h-screen bg-[#F9F5F0] font-nanum max-w-[450px] mx-auto flex flex-col relative">
+      <Modal isOpen={isAlertModal} message={alertMessage} onClose={() => setIsAlertModal(false)} />
 
-      <div className="flex-1 p-5 overflow-y-auto">
+      {/* 헤더 */}
+      <header className="p-5 bg-white/50 backdrop-blur-md h-[60px] flex items-center shrink-0 border-b border-[#EADFC8]/30 sticky top-0 z-50">
+        <button 
+          onClick={() => navigate("/profile")} 
+          className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/50 transition-colors active:scale-90"
+        >
+          <ArrowLeft size={24} className="text-gray-500" strokeWidth={2.5} />
+        </button>
+        <h1 className="flex-1 text-center text-lg font-black text-[#50483d] -ml-10 tracking-tight">우리 아이들</h1>
+      </header>
+
+      <div className="flex-1 p-6 overflow-y-auto animate-in fade-in duration-700">
         {loading ? (
-          <div className="flex justify-center py-20">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#52C41A]"></div>
+          <div className="flex flex-col items-center justify-center py-32 gap-4">
+            <div className="w-10 h-10 border-4 border-[#A3C68C]/20 border-t-[#A3C68C] rounded-full animate-spin" />
+            <p className="text-xs text-[#8B7E74] font-black tracking-widest uppercase opacity-60">Loading Little Ones</p>
           </div>
         ) : children.length > 0 ? (
-          <div className="grid gap-4">
-            {children.map((child) => (
-              <div key={child.childId} className="flex flex-col gap-2">
+          <div className="space-y-5">
+            {children.map((child, index) => (
+              <div 
+                key={child.childId} 
+                className="animate-in slide-in-from-bottom-4 duration-500 fill-mode-backwards"
+                style={{ animationDelay: `${index * 100}ms` }}
+              >
                 <div
-                  className={`bg-white rounded-2xl p-4 shadow-sm border ${
-                    editingChildId === child.childId
-                      ? "border-[#52C41A]"
-                      : "border-[#F0F0F0]"
-                  } flex items-center gap-4 animate-fade-in transition-all`}
+                  className={`bg-white rounded-[32px] p-5 shadow-sm border-2 transition-all duration-300 relative overflow-hidden ${
+                    editingChildId === child.childId ? "border-[#A3C68C] scale-[1.02] shadow-lg" : "border-white"
+                  }`}
                 >
-                  {/* 프로필 이미지 (없을 시 기본 아이콘) */}
-                  <div className="w-16 h-16 rounded-full bg-[#F5F5F5] flex items-center justify-center overflow-hidden shrink-0 border border-[#EEE]">
-                    {child.profileImageUrl ? (
-                      <img
-                        src={child.profileImageUrl}
-                        alt={child.nickname}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <User size={30} className="text-[#CCC]" />
-                    )}
-                  </div>
+                  {/* Deco Tag */}
+                  <div className={`absolute top-0 left-10 w-8 h-1.5 rounded-full opacity-20 ${child.gender === "M" ? "bg-blue-400" : "bg-pink-400"}`} />
 
-                  {/* 정보 */}
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="font-bold text-[#333]">
-                        {child.nickname}
-                      </span>
-                      {/* 백엔드 DTO에 gender가 추가되면 아래 태그가 자동으로 표시됩니다 */}
-                      {child.gender && (
-                        <span
-                          className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${
-                            child.gender === "M"
-                              ? "bg-blue-50 text-blue-500"
-                              : "bg-pink-50 text-pink-500"
-                          }`}
-                        >
-                          {child.gender === "M" ? "남자아이" : "여자아이"}
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-xs text-gray-500 font-medium">
-                      생일: {child.birthDate.replace(/-/g, ".")}
-                    </div>
-                  </div>
-
-                  {/* 작업 버튼 */}
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => handleEditClick(child)}
-                      className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
-                        editingChildId === child.childId
-                          ? "bg-[#52C41A] text-white"
-                          : "bg-[#F5F5F5] text-[#888] hover:bg-[#E8F5E9] hover:text-[#52C41A]"
-                      }`}
-                      title="수정"
-                    >
-                      {editingChildId === child.childId ? (
-                        <X size={16} />
+                  <div className="flex items-center gap-5">
+                    {/* 프로필 이미지 - 둥근 조약돌 스타일 */}
+                    <div className="w-20 h-20 rounded-3xl bg-gray-50 flex items-center justify-center overflow-hidden shrink-0 border-2 border-white shadow-inner">
+                      {child.profileImageUrl ? (
+                        <img src={child.profileImageUrl} alt={child.nickname} className="w-full h-full object-cover" />
                       ) : (
-                        <Edit2 size={16} />
+                        <div className="text-[#EADFC8]"><User size={36} strokeWidth={1.5} /></div>
                       )}
-                    </button>
-                    <button
-                      onClick={() =>
-                        handleDeleteClick(child.childId, child.nickname)
-                      }
-                      className="w-9 h-9 rounded-full bg-[#F5F5F5] flex items-center justify-center text-[#888] hover:bg-red-50 hover:text-red-500 transition-colors"
-                      title="삭제"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                </div>
+                    </div>
 
-                {/* 수정 폼 (펼쳐지는 부분) */}
-                {editingChildId === child.childId && (
-                  <div className="bg-white rounded-2xl p-5 shadow-sm border border-[#52C41A] flex flex-col gap-4 animate-fade-in-down">
-                    <div className="flex items-center gap-4">
-                      <div
-                        className="relative w-16 h-16 rounded-full bg-[#F5F5F5] flex items-center justify-center overflow-hidden border border-[#EEE] cursor-pointer"
-                        onClick={() => fileInputRef.current?.click()}
-                      >
-                        {editProfileImageUrl ? (
-                          <img
-                            src={editProfileImageUrl}
-                            alt="Preview"
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <User size={30} className="text-[#CCC]" />
-                        )}
-                        <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
-                          <Camera size={16} className="text-white" />
-                        </div>
+                    {/* 정보 */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-1.5">
+                        <span className="text-lg font-black text-[#5D564E] truncate">
+                          {child.nickname}
+                        </span>
+                        <span className={`text-[9px] px-2 py-0.5 rounded-full font-black uppercase tracking-tighter ${
+                          child.gender === "M" ? "bg-blue-50 text-blue-400" : "bg-pink-50 text-pink-400"
+                        }`}>
+                          {child.gender === "M" ? "남" : "여"}
+                        </span>
                       </div>
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => handleImageUpload(e, "edit")}
-                        className="hidden"
-                      />
-                      <div className="flex-1 space-y-2">
-                        <input
-                          type="text"
-                          value={editName}
-                          onChange={(e) => setEditName(e.target.value)}
-                          className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-[#52C41A]"
-                          placeholder="이름"
-                        />
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() => setEditGender("M")}
-                            className={`flex-1 py-2 text-xs rounded-lg border transition-all ${
-                              editGender === "M"
-                                ? "bg-blue-50 border-blue-200 text-blue-600 font-bold"
-                                : "bg-gray-50 border-gray-100 text-gray-400"
-                            }`}
-                          >
-                            남자
-                          </button>
-                          <button
-                            onClick={() => setEditGender("F")}
-                            className={`flex-1 py-2 text-xs rounded-lg border transition-all ${
-                              editGender === "F"
-                                ? "bg-pink-50 border-pink-200 text-pink-600 font-bold"
-                                : "bg-gray-50 border-gray-100 text-gray-400"
-                            }`}
-                          >
-                            여자
-                          </button>
-                        </div>
-                      </div>
+                      <p className="text-xs font-bold text-[#8B7E74]">
+                        생일 : <span className="text-[#A3C68C]">{child.birthDate.replace(/-/g, ".")}</span>
+                      </p>
                     </div>
-                    <div>
-                      <label className="text-[11px] text-gray-400 ml-1 mb-1 block font-bold">
-                        생일
-                      </label>
-                      <input
-                        type="date"
-                        value={editBirthDate}
-                        onChange={(e) => setEditBirthDate(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-[#52C41A]"
-                      />
-                    </div>
-                    <div className="flex gap-2 mt-1">
+
+                    {/* 작업 버튼 */}
+                    <div className="flex flex-col gap-2">
                       <button
-                        onClick={() => setEditingChildId(null)}
-                        className="flex-1 py-3 bg-gray-100 text-gray-600 rounded-xl text-sm font-bold hover:bg-gray-200 transition-colors"
+                        onClick={() => handleEditClick(child)}
+                        className={`w-9 h-9 rounded-2xl flex items-center justify-center shadow-sm transition-all active:scale-90 ${
+                          editingChildId === child.childId ? "bg-[#5D564E] text-white" : "bg-gray-50 text-[#8B7E74] hover:bg-white hover:text-[#A3C68C]"
+                        }`}
                       >
-                        취소
+                        {editingChildId === child.childId ? <X size={18} strokeWidth={3} /> : <Edit2 size={18} strokeWidth={2.5} />}
                       </button>
                       <button
-                        onClick={() => handleUpdate(child.childId)}
-                        disabled={isUpdating}
-                        className="flex-1 py-3 bg-[#52C41A] text-white rounded-xl text-sm font-bold shadow-md hover:bg-[#45AD15] transition-colors flex items-center justify-center gap-2"
+                        onClick={() => handleDeleteClick(child.childId, child.nickname)}
+                        className="w-9 h-9 rounded-2xl bg-red-50 text-red-200 flex items-center justify-center hover:bg-red-100 hover:text-red-400 transition-all active:scale-90 shadow-sm"
                       >
-                        {isUpdating ? (
-                          <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                        ) : (
-                          <Check size={16} strokeWidth={3} />
-                        )}
-                        저장하기
+                        <Trash2 size={18} strokeWidth={2.5} />
                       </button>
                     </div>
                   </div>
-                )}
+
+                  {/* 수정 폼 (카드 내부 확장) */}
+                  {editingChildId === child.childId && (
+                    <div className="mt-6 pt-6 border-t border-gray-50 flex flex-col gap-6 animate-in zoom-in-95 duration-300">
+                      <div className="flex flex-col items-center gap-4">
+                        <div className="relative group">
+                          <div 
+                            className="w-24 h-24 rounded-3xl bg-gray-50 flex items-center justify-center overflow-hidden border-4 border-white shadow-md cursor-pointer active:scale-95 transition-transform"
+                            onClick={() => fileInputRef.current?.click()}
+                          >
+                            {editProfileImageUrl ? (
+                              <img src={editProfileImageUrl} alt="Preview" className="w-full h-full object-cover" />
+                            ) : (
+                              <div className="text-gray-200"><Camera size={32} /></div>
+                            )}
+                          </div>
+                          <button className="absolute -bottom-1 -right-1 w-8 h-8 bg-[#A3C68C] text-white rounded-full flex items-center justify-center shadow-lg border-2 border-white"><Plus size={16} strokeWidth={4}/></button>
+                        </div>
+                        <input ref={fileInputRef} type="file" accept="image/*" onChange={(e) => handleImageUpload(e, "edit")} className="hidden" />
+                      </div>
+
+                      <div className="space-y-4">
+                        <Input label="이름 수정" value={editName} onChange={(e) => setEditName(e.target.value)} disabled={isUpdating} />
+                        <div className="flex flex-col gap-2">
+                          <label className="text-[11px] font-black text-[#A3C68C] uppercase tracking-widest ml-1">Gender</label>
+                          <div className="flex gap-2">
+                            {['M', 'F'].map(g => (
+                              <button 
+                                key={g} 
+                                onClick={() => setEditGender(g as "M" | "F")}
+                                className={`flex-1 py-3 rounded-2xl border-2 font-black text-sm transition-all ${
+                                  editGender === g ? "bg-[#A3C68C] border-[#A3C68C] text-white shadow-md" : "bg-gray-50 border-transparent text-[#8B7E74]"
+                                }`}
+                              >
+                                {g === 'M' ? '남자아이' : '여자아이'}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <Input label="생일 수정" type="date" value={editBirthDate} onChange={(e) => setEditBirthDate(e.target.value)} disabled={isUpdating} />
+                      </div>
+
+                      <div className="flex gap-2 pt-2">
+                        <Button variant="ghost" size="full" onClick={() => setEditingChildId(null)} disabled={isUpdating}>취소</Button>
+                        <Button variant="primary" size="full" onClick={() => handleUpdate(child.childId)} isLoading={isUpdating}>변경 내용 저장</Button>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             ))}
           </div>
         ) : !isAdding ? (
-          <div className="text-center py-20 text-gray-400">
-            <div className="mb-4 flex justify-center text-gray-200">
-              <User size={60} />
+          <div className="text-center py-24 flex flex-col items-center animate-in fade-in duration-1000">
+            <div className="w-24 h-24 bg-white rounded-[40px] flex items-center justify-center text-[#EADFC8] shadow-sm border border-white mb-6 rotate-3">
+              <Plus size={48} strokeWidth={1.5} />
             </div>
-            아기 정보를 등록해주세요
+            <p className="text-[#5D564E] font-black opacity-40">아직 등록된 아이가 없어요</p>
+            <p className="text-[11px] text-[#8B7E74] mt-1 font-bold">우리 아이의 첫 기록을 시작해보세요!</p>
           </div>
         ) : null}
 
-        {/* 새 아기 등록 폼 (카드로 표시) */}
+        {/* 새 아기 등록 폼 (카드) */}
         {isAdding && (
-          <div className="mt-4 bg-white rounded-2xl p-5 shadow-sm border border-[#52C41A] flex flex-col gap-4 animate-fade-in-down">
-            <div className="flex items-center gap-3 mb-1">
-              <div className="w-8 h-8 rounded-full bg-[#E8F5E9] flex items-center justify-center text-[#52C41A]">
-                <Plus size={18} strokeWidth={3} />
+          <div className="mt-4 bg-white rounded-[40px] p-8 shadow-xl border-4 border-[#A3C68C]/10 flex flex-col gap-8 animate-in slide-in-from-bottom-8 duration-500">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-[#E6F5EB] flex items-center justify-center text-[#A3C68C] shadow-inner">
+                <Plus size={24} strokeWidth={3} />
               </div>
-              <span className="font-bold text-gray-800">새 아기 등록</span>
+              <h3 className="text-xl font-black text-[#5D564E] tracking-tight">아이 등록</h3>
             </div>
 
-            <div className="flex items-center gap-4">
-              <div
-                className="relative w-16 h-16 rounded-full bg-[#F5F5F5] flex items-center justify-center overflow-hidden border border-[#EEE] cursor-pointer"
-                onClick={() => newFileInputRef.current?.click()}
-              >
-                {newProfileImageUrl ? (
-                  <img
-                    src={newProfileImageUrl}
-                    alt="New Preview"
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <User size={30} className="text-[#CCC]" />
-                )}
-                <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
-                  <Camera size={16} className="text-white" />
+            <div className="flex flex-col items-center gap-4">
+              <div className="relative">
+                <div 
+                  className="w-28 h-28 rounded-[32px] bg-gray-50 flex items-center justify-center overflow-hidden border-4 border-white shadow-lg cursor-pointer active:scale-95 transition-transform"
+                  onClick={() => newFileInputRef.current?.click()}
+                >
+                  {newProfileImageUrl ? (
+                    <img src={newProfileImageUrl} alt="New Preview" className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="text-[#EADFC8] flex flex-col items-center gap-1">
+                      <Camera size={32} strokeWidth={1.5} />
+                      <span className="text-[9px] font-black uppercase">Add Image</span>
+                    </div>
+                  )}
                 </div>
+                <button className="absolute -bottom-1 -right-1 w-9 h-9 bg-[#A3C68C] text-white rounded-full flex items-center justify-center shadow-lg border-2 border-white"><Plus size={20} strokeWidth={4}/></button>
               </div>
-              <input
-                ref={newFileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={(e) => handleImageUpload(e, "new")}
-                className="hidden"
-              />
-              <div className="flex-1 space-y-2">
-                <input
-                  type="text"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-[#52C41A]"
-                  placeholder="아기 이름 (별명)"
-                />
+              <input ref={newFileInputRef} type="file" accept="image/*" onChange={(e) => handleImageUpload(e, "new")} className="hidden" />
+            </div>
+
+            <div className="space-y-6">
+              <Input label="아이 이름" placeholder="사랑스러운 별명을 지어주세요" value={newName} onChange={(e) => setNewName(e.target.value)} disabled={isCreating} />
+              
+              <div className="flex flex-col gap-2">
+                <label className="text-[11px] font-black text-[#A3C68C] uppercase tracking-widest ml-1">Gender</label>
                 <div className="flex gap-2">
-                  <button
-                    onClick={() => setNewGender("M")}
-                    className={`flex-1 py-2 text-xs rounded-lg border transition-all ${
-                      newGender === "M"
-                        ? "bg-blue-50 border-blue-200 text-blue-600 font-bold"
-                        : "bg-gray-50 border-gray-100 text-gray-400"
-                    }`}
-                  >
-                    남자
-                  </button>
-                  <button
-                    onClick={() => setNewGender("F")}
-                    className={`flex-1 py-2 text-xs rounded-lg border transition-all ${
-                      newGender === "F"
-                        ? "bg-pink-50 border-pink-200 text-pink-600 font-bold"
-                        : "bg-gray-50 border-gray-100 text-gray-400"
-                    }`}
-                  >
-                    여자
-                  </button>
+                  {['M', 'F'].map(g => (
+                    <button 
+                      key={g} 
+                      onClick={() => setNewGender(g as "M" | "F")}
+                      className={`flex-1 py-4 rounded-[20px] border-2 font-black text-sm transition-all ${
+                        newGender === g ? "bg-[#A3C68C] border-[#A3C68C] text-white shadow-md" : "bg-gray-50 border-transparent text-[#8B7E74]"
+                      }`}
+                    >
+                      {g === 'M' ? '남자아이' : '여자아이'}
+                    </button>
+                  ))}
                 </div>
               </div>
+
+              <Input label="태어난 날" type="date" value={newBirthDate} onChange={(e) => setNewBirthDate(e.target.value)} disabled={isCreating} />
             </div>
-            <div>
-              <label className="text-[11px] text-gray-400 ml-1 mb-1 block font-bold">
-                생일
-              </label>
-              <input
-                type="date"
-                value={newBirthDate}
-                onChange={(e) => setNewBirthDate(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-[#52C41A]"
-              />
-            </div>
-            <div className="flex gap-2 mt-1">
-              <button
-                onClick={() => setIsAdding(false)}
-                className="flex-1 py-3 bg-gray-100 text-gray-600 rounded-xl text-sm font-bold hover:bg-gray-200 transition-colors"
-              >
-                취소
-              </button>
-              <button
-                onClick={handleCreate}
-                disabled={isCreating}
-                className="flex-1 py-3 bg-[#52C41A] text-white rounded-xl text-sm font-bold shadow-md hover:bg-[#45AD15] transition-colors flex items-center justify-center gap-2"
-              >
-                {isCreating ? (
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                ) : (
-                  <Check size={16} strokeWidth={3} />
-                )}
-                등록하기
-              </button>
+
+            <div className="flex gap-2 pt-2">
+              <Button variant="ghost" size="full" onClick={() => setIsAdding(false)} disabled={isCreating}>취소하기</Button>
+              <Button variant="primary" size="full" onClick={handleCreate} isLoading={isCreating}>아이 등록 완료</Button>
             </div>
           </div>
         )}
 
-        {/* 막내 추가 버튼 (리스트 바로 아래) */}
+        {/* 막내 추가 버튼 */}
         {!loading && !isAdding && (
-          <button
-            onClick={() => {
-              setIsAdding(true);
-              setEditingChildId(null); // 수정 중인 폼이 있다면 닫기
-            }}
-            className="w-full mt-6 py-4 bg-[#52C41A] text-white rounded-2xl font-bold flex items-center justify-center gap-2 shadow-sm hover:bg-[#45AD15] active:scale-[0.98] transition-all"
-          >
-            <Plus size={20} strokeWidth={3} />
-            막내 추가
-          </button>
+          <div className="px-2 mt-8 animate-in fade-in duration-1000">
+            <button
+              onClick={() => { setIsAdding(true); setEditingChildId(null); }}
+              className="w-full py-5 bg-[#5D564E] text-white rounded-[28px] font-black text-base flex items-center justify-center gap-3 shadow-xl shadow-[#5D564E]/20 hover:scale-[1.02] active:scale-95 transition-all group"
+            >
+              <Plus size={24} strokeWidth={4} className="group-hover:rotate-90 transition-transform duration-300" />
+              아이 등록하기
+            </button>
+          </div>
         )}
       </div>
 
-      {/* 삭제 확인 모달 */}
+      {/* 삭제 확인 모달 - 고도화 */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
-          <div
-            className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-            onClick={() => setIsModalOpen(false)}
-          />
-          <div className="relative w-full max-w-[320px] bg-white rounded-[24px] shadow-xl p-8 flex flex-col items-center">
-            <h3 className="text-lg font-bold text-gray-800 mb-2">정보 삭제</h3>
-            <p className="text-sm text-gray-600 text-center mb-6">
-              {modalMessage}
+        <div className="fixed inset-0 z-[300] flex items-center justify-center p-6 backdrop-blur-md animate-in fade-in duration-300">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setIsModalOpen(false)} />
+          <div className="relative w-full max-w-[340px] bg-white rounded-[40px] shadow-2xl p-8 flex flex-col items-center animate-in zoom-in-95 duration-300">
+            <div className="w-16 h-16 rounded-[24px] bg-red-50 flex items-center justify-center text-red-400 mb-6 shadow-inner">
+              <Trash2 size={32} strokeWidth={1.5} />
+            </div>
+            <h3 className="text-xl font-black text-gray-800 mb-2">정말 삭제할까요?</h3>
+            <p className="text-sm text-gray-400 text-center mb-8 font-medium leading-relaxed">
+              아이의 소중한 기록들이<br />
+              모두 사라지게 됩니다.
             </p>
 
-            {/* 동의 라디오 버튼 스타일 (체크박스 형태) */}
-            <label className="flex items-center gap-2 mb-8 cursor-pointer group">
-              <input
-                type="checkbox"
-                checked={isDeleteAgreed}
-                onChange={(e) => setIsDeleteAgreed(e.target.checked)}
-                className="hidden"
-              />
-              <div
-                className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${
-                  isDeleteAgreed
-                    ? "bg-[#52C41A] border-[#52C41A]"
-                    : "border-gray-300 group-hover:border-[#52C41A]"
-                }`}
-              >
-                {isDeleteAgreed && (
-                  <Check size={12} className="text-white" strokeWidth={4} />
-                )}
+            <label className="flex items-center gap-3 mb-8 cursor-pointer group bg-gray-50 px-4 py-3 rounded-2xl w-full border border-gray-100">
+              <input type="checkbox" checked={isDeleteAgreed} onChange={(e) => setIsDeleteAgreed(e.target.checked)} className="hidden" />
+              <div className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all ${
+                isDeleteAgreed ? "bg-red-400 border-red-400" : "border-gray-200 group-hover:border-red-300"
+              }`}>
+                {isDeleteAgreed && <Check size={14} className="text-white" strokeWidth={4} />}
               </div>
-              <span className="text-sm text-gray-500 font-medium">
-                내용을 확인했으며, 삭제에 동의합니다.
-              </span>
+              <span className="text-xs text-gray-500 font-bold">확인했습니다. 삭제할게요.</span>
             </label>
 
-            <div className="flex gap-3 w-full">
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="flex-1 h-12 bg-gray-100 text-gray-500 font-bold rounded-xl hover:bg-gray-200 transition-colors"
-              >
-                취소
-              </button>
-              <button
-                onClick={confirmDelete}
-                disabled={!isDeleteAgreed}
-                className={`flex-1 h-12 font-bold rounded-xl transition-all ${
-                  isDeleteAgreed
-                    ? "bg-red-500 text-white shadow-md hover:bg-red-600"
-                    : "bg-gray-100 text-gray-300 cursor-not-allowed"
-                }`}
-              >
-                삭제
-              </button>
+            <div className="flex gap-2 w-full">
+              <Button variant="ghost" size="full" onClick={() => setIsModalOpen(false)}>아니오</Button>
+              <Button variant="primary" size="full" className="bg-red-400 text-white hover:bg-red-500" onClick={confirmDelete} disabled={!isDeleteAgreed}>삭제하기</Button>
             </div>
           </div>
         </div>

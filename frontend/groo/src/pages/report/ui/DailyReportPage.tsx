@@ -1,11 +1,13 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ChevronRight, Smile } from "lucide-react";
 import BottomNav from "../../../widgets/BottomNav/ui/BottomNav";
 import treeBasic from "../../chat/assets/tree_basic.png";
 import { reportApi } from "../../../shared/api/report";
 import type { ReportItem } from "../../../shared/api/report";
 import { useAuthStore } from "../../../entities/user/model/store";
+import Button from "../../../shared/ui/Button/Button";
+import Modal from "../../../shared/ui/Modal/Modal";
 import emotion1 from "../../../shared/assets/report/emotion1.png";
 import emotion2 from "../../../shared/assets/report/emotion2.png";
 import emotion3 from "../../../shared/assets/report/emotion3.png";
@@ -18,11 +20,16 @@ const DailyReportPage = () => {
   const [reportData, setReportData] = useState<ReportItem | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isAlertModal, setIsAlertModal] = useState(false);
+  const [alertMessage, setAlertMessage] = useState("");
 
   useEffect(() => {
     const fetchReport = async () => {
       if (!user?.memberId) {
-        setError("사용자 정보를 찾을 수 없습니다.");
+        const message = "사용자 정보를 찾을 수 없습니다.";
+        setError(message);
+        setAlertMessage(message);
+        setIsAlertModal(true);
         setIsLoading(false);
         return;
       }
@@ -42,9 +49,15 @@ const DailyReportPage = () => {
       } catch (error: any) {
         console.error("데일리 리포트 로딩 실패:", error);
         if (error.response?.data?.code === "MEMBER_NOT_FOUND") {
-          setError("존재하지 않는 회원입니다.");
+          const message = "존재하지 않는 회원입니다.";
+          setError(message);
+          setAlertMessage(message);
+          setIsAlertModal(true);
         } else {
-          setError("리포트를 불러오는데 실패했습니다.");
+          const message = "리포트를 불러오는데 실패했습니다.";
+          setError(message);
+          setAlertMessage(message);
+          setIsAlertModal(true);
         }
       } finally {
         setIsLoading(false);
@@ -117,122 +130,104 @@ const DailyReportPage = () => {
   };
 
   return (
-    <div className="bg-white min-h-screen flex flex-col font-nanum max-w-[450px] mx-auto relative pb-20">
+    <div className="bg-[#F9F5F0] min-h-screen flex flex-col font-nanum max-w-[450px] mx-auto relative pb-24">
+      <Modal isOpen={isAlertModal} message={alertMessage} onClose={() => setIsAlertModal(false)} />
+
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-[15px] bg-transparent h-[60px]">
-        <button
-          className="w-[45px] h-[45px] rounded-full bg-[#A5B68D] flex items-center justify-center border-none cursor-pointer shadow-sm"
-          onClick={() => navigate(-1)}
+      <header className="p-5 bg-white/50 backdrop-blur-md h-[60px] flex items-center shrink-0 border-b border-[#EADFC8]/30 sticky top-0 z-50">
+        <button 
+          onClick={() => navigate(-1)} 
+          className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/50 transition-colors active:scale-90"
         >
-          <ArrowLeft size={28} color="#FFFFFF" strokeWidth={3} />
+          <ArrowLeft size={24} className="text-[#5D564E]" strokeWidth={2.5} />
         </button>
-        <div className="text-base font-bold text-[#A5B68D]">
-          {formatDate(reportData.reportDate)}
-        </div>
-        <div className="w-[45px]"></div>
-      </div>
+        <h1 className="flex-1 text-center text-lg font-black text-[#5D564E] -ml-10 tracking-tight italic opacity-80">
+          Daily Report
+        </h1>
+      </header>
 
-      <div className="flex-1 overflow-y-auto px-5 py-[15px] flex flex-col items-center">
-        {/* Title Section */}
-        <div className="w-full bg-[#F2F2F2] py-2.5 text-center rounded-t-lg -mb-px border border-[#E0E0E0]">
-          <div className="text-[15px] font-bold text-[#4A4A4A]">
-            오늘의 리포트
+      <div className="flex-1 overflow-y-auto px-6 py-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+        {/* Main Emotion Card */}
+        <section className="bg-white rounded-[40px] p-8 shadow-sm border border-white flex flex-col items-center mb-6 relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-2 bg-[#A3C68C]/10" />
+          
+          <div className="relative mb-6">
+            <div className="absolute inset-0 bg-[#F4A261]/10 rounded-full blur-2xl scale-125 animate-pulse" />
+            <div className="w-28 h-28 rounded-full bg-[#FDFCFB] flex items-center justify-center border-4 border-white shadow-lg relative z-10">
+              <img
+                src={getEmotionImage(reportData.emotionScore)}
+                alt="emotion"
+                className="w-20 h-20 object-contain"
+              />
+            </div>
           </div>
-        </div>
 
-        {/* Main Report Card */}
-        <div className="w-full bg-[#F2F2F2] rounded-b-lg py-5 px-[15px] flex flex-col items-center border border-[#E0E0E0] border-t-0 mb-3">
-          <div className="w-[100px] h-[100px] rounded-full bg-white flex items-center justify-center border-4 border-[#A5B68D] mb-[15px]">
-            <img
-              src={getEmotionImage(reportData.emotionScore)}
-              alt="emotion"
-              className="w-[65px] h-[65px] object-contain"
-            />
-          </div>
-          <div className="text-base text-[#4A4A4A] mb-[5px]">오늘 하루는</div>
-          <div className="text-[22px] font-bold text-[#A5B68D] mb-[15px]">
+          <p className="text-[11px] font-black text-[#8B7E74] uppercase tracking-widest mb-1">Today's Feeling</p>
+          <h2 className="text-2xl font-black text-[#5D564E] mb-8">
             {getEmotionStatus(reportData.emotionScore)}
+          </h2>
+
+          <Button
+            variant="secondary"
+            size="md"
+            onClick={() => navigate("/report/monthly")}
+            className="bg-[#A3C68C] shadow-lg shadow-[#A3C68C]/20 text-white border-none"
+            rightIcon={<ChevronRight size={16} strokeWidth={3} />}
+          >
+            한 달 기록 모아보기
+          </Button>
+        </section>
+
+        {/* Details Section - Sticky Note Style */}
+        <div className="space-y-4">
+          <div className="bg-white rounded-[32px] p-6 shadow-sm border border-white relative group transition-transform hover:rotate-1">
+            <div className="absolute top-4 right-6 w-8 h-8 rounded-full bg-[#FFF0E3] flex items-center justify-center text-[#F4A261]">
+              <Smile size={20} strokeWidth={2.5} />
+            </div>
+            <h3 className="text-[11px] font-black text-[#A3C68C] uppercase tracking-widest mb-3 opacity-70">Daily Summary</h3>
+            <p className="text-[15px] text-[#5D564E] leading-relaxed font-bold break-keep">
+              {reportData.summary}
+            </p>
           </div>
 
-          {/* Monthly Report Button moved inside reportCard */}
-          <button
-            className="bg-[#7A766F] border-none rounded-[20px] py-2.5 px-5 text-[13px] text-white flex items-center cursor-pointer mt-[15px] shadow-sm"
-            onClick={() => navigate("/report/monthly")}
-          >
-            전체 리포트 보러가기
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="white"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="ml-2"
-            >
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-              <line x1="16" y1="2" x2="16" y2="6"></line>
-              <line x1="8" y1="2" x2="8" y2="6"></line>
-              <line x1="3" y1="10" x2="21" y2="10"></line>
-            </svg>
-          </button>
-        </div>
-
-        {/* Summary Section */}
-        <div className="w-full bg-[#F2F2F2] rounded-lg p-[15px] flex flex-col border border-[#E0E0E0] mb-[15px]">
-          <div className="w-full">
-            <div className="text-[13px] font-bold text-[#5D5A54] mb-2 text-center">
-              💡 오늘의 요약
+          {reportData.topPost && (
+            <div className="bg-white rounded-[32px] p-6 shadow-sm border border-white transition-transform hover:-rotate-1">
+              <h3 className="text-[11px] font-black text-[#A3C68C] uppercase tracking-widest mb-3 opacity-70">Recommended</h3>
+              <div className="p-4 bg-[#FDFCFB] rounded-2xl border border-[#EADFC8]/30 italic text-sm text-[#8B7E74] font-medium leading-relaxed">
+                "{reportData.topPost}"
+              </div>
             </div>
-            <div className="text-xs text-[#4A4A4A] leading-relaxed break-keep mb-3">
-              {reportData.summary}
-            </div>
+          )}
 
-            {reportData.topPost && (
-              <>
-                <div className="my-2.5 border-b border-dashed border-[#DDD]"></div>
-                <div className="text-[13px] font-bold text-[#5D5A54] mb-2">
-                  📌 추천 게시글
-                </div>
-                <div className="text-xs text-[#4A4A4A] leading-relaxed">
-                  {reportData.topPost}
-                </div>
-              </>
-            )}
-
+          <div className="grid grid-cols-2 gap-4">
             {reportData.event && (
-              <>
-                <div className="my-2.5 border-b border-dashed border-[#DDD]"></div>
-                <div className="text-[13px] font-bold text-[#5D5A54] mb-2">
-                  📅 일정 안내
-                </div>
-                <div className="text-xs text-[#4A4A4A] leading-relaxed">
+              <div className="bg-[#FFF9E6]/80 rounded-[32px] p-5 shadow-sm border border-white">
+                <h3 className="text-[10px] font-black text-[#F4A261] uppercase tracking-widest mb-2 opacity-60">Event</h3>
+                <p className="text-xs text-[#8B7E74] font-black leading-tight">
                   {reportData.event}
-                </div>
-              </>
+                </p>
+              </div>
             )}
 
             {reportData.subsidy && (
-              <>
-                <div className="my-2.5 border-b border-dashed border-[#DDD]"></div>
-                <div className="text-[13px] font-bold text-[#5D5A54] mb-2">
-                  💰 혜택 정보
-                </div>
-                <div className="text-xs text-[#4A4A4A] leading-relaxed mb-2">
-                  {reportData.subsidy}
+              <div className="bg-[#E6F5EB]/80 rounded-[32px] p-5 shadow-sm border border-white flex flex-col justify-between">
+                <div>
+                  <h3 className="text-[10px] font-black text-[#A3C68C] uppercase tracking-widest mb-2 opacity-60">Benefits</h3>
+                  <p className="text-xs text-[#5D564E] font-black leading-tight line-clamp-2">
+                    {reportData.subsidy}
+                  </p>
                 </div>
                 {reportData.subsidyUrl && (
                   <a
                     href={reportData.subsidyUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs text-[#A5B68D] underline"
+                    className="mt-3 text-[10px] font-black text-[#A3C68C] underline underline-offset-2"
                   >
                     자세히 보기 →
                   </a>
                 )}
-              </>
+              </div>
             )}
           </div>
         </div>

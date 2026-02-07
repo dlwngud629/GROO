@@ -1,13 +1,35 @@
 import { api } from "./base";
 import type { ApiResponse } from "./base";
 
+export interface BoardPostQueryParams {
+  cursor?: number;
+  size?: number;
+  keyword?: string;
+  scope?: "all" | "mine";
+}
+
+export interface MyActivityQueryParams {
+  boardId?: number;
+  cursor?: number;
+  size?: number;
+  keyword?: string;
+  sort?: "latest" | "oldest";
+}
+
 export const boardApi = {
   // 게시판 목록 조회
   getBoards: () => api.get("/boards"),
 
   // 게시글 목록 조회
-  getPosts: (boardId: number, cursor?: number, size: number = 20) =>
-    api.get(`/boards/${boardId}/posts`, { params: { cursor, size } }),
+  getPosts: (boardId: number, params: BoardPostQueryParams = {}) =>
+    api.get(`/boards/${boardId}/posts`, {
+      params: {
+        cursor: params.cursor,
+        size: params.size ?? 20,
+        keyword: params.keyword,
+        scope: params.scope,
+      },
+    }),
 
   // 게시글 상세 조회
   getPostDetail: (postId: number) => api.get(`/posts/${postId}`),
@@ -46,8 +68,26 @@ export const boardApi = {
     api.delete(`/posts/${postId}/recommendations`),
 
   // 내가 작성한 게시글 조회
-  getMyPosts: () => api.get("/members/me/posts"),
+  getMyPosts: (params: MyActivityQueryParams = {}) =>
+    api.get("/members/me/posts", {
+      params: {
+        boardId: params.boardId,
+        cursor: params.cursor,
+        size: params.size ?? 20,
+        keyword: params.keyword,
+        sort: params.sort,
+      },
+    }),
 
   // 내가 작성한 댓글 조회
-  getMyComments: () => api.get("/members/me/comments"),
+  getMyComments: (params: MyActivityQueryParams = {}) =>
+    api.get("/members/me/comments", {
+      params: {
+        boardId: params.boardId,
+        cursor: params.cursor,
+        size: params.size ?? 20,
+        keyword: params.keyword,
+        sort: params.sort,
+      },
+    }),
 };

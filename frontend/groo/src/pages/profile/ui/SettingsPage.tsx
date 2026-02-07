@@ -1,93 +1,159 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ChevronRight, Bell, Shield, UserX, LogOut } from "lucide-react";
+import { authApi } from "../../../shared/api/auth";
+import { memberApi } from "../../../shared/api/member";
+import { useAuthStore } from "../../../entities/user/model/store";
+import { usePolicyStore } from "../../../entities/policy/model/store";
+import { useBoardStore } from "../../../entities/board/model/store";
+import Modal from "../../../shared/ui/Modal/Modal";
+import Button from "../../../shared/ui/Button/Button";
 
 const SettingsPage = () => {
   const navigate = useNavigate();
+  const user = useAuthStore((state) => state.user);
+  const logoutStore = useAuthStore((state) => state.logout);
+  const clearPolicies = usePolicyStore((state) => state.clearPolicies);
+  const clearBoardState = useBoardStore((state) => state.clearBoardState);
   const [isNotificationEnabled, setIsNotificationEnabled] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMessage, setModalMessage] = useState("");
+
+  const showAlert = (message: string) => {
+    setModalMessage(message);
+    setIsModalOpen(true);
+  };
+
+  const clearClientState = () => {
+    logoutStore();
+    clearPolicies();
+    clearBoardState();
+  };
+
+  const handleLogout = async () => {
+    if (isLoading || !window.confirm("로그아웃 하시겠습니까?")) return;
+    setIsLoading(true);
+    try { await authApi.logout(); } catch (e) {} 
+    finally { clearClientState(); setIsLoading(false); navigate("/login", { replace: true }); }
+  };
+
+  const handleWithdraw = async () => {
+    if (isLoading || !window.confirm("정말 탈퇴하시겠습니까? 탈퇴 후 복구할 수 없습니다.")) return;
+    let password: string | undefined;
+    if (!user?.socialLoginYn) {
+      const input = window.prompt("탈퇴를 위해 비밀번호를 입력해주세요.");
+      if (input === null) return;
+      password = input.trim();
+      if (!password) { showAlert("비밀번호를 입력해주세요."); return; }
+    }
+    setIsLoading(true);
+    try {
+      const res = await memberApi.withdraw(password);
+      if (res.code === "SUCCESS") { clearClientState(); navigate("/login", { replace: true }); return; }
+      showAlert(res.message || "회원 탈퇴에 실패했습니다.");
+    } catch (error: any) {
+      showAlert(error.response?.data?.message || "회원 탈퇴에 실패했습니다.");
+    } finally { setIsLoading(false); }
+  };
+
+  const itemClass = "flex items-center justify-between py-4 px-2 cursor-pointer hover:bg-gray-50 rounded-xl transition-all active:scale-[0.98]";
 
   return (
-    <div className="min-h-screen bg-[#F5F5F5] font-nanum max-w-[450px] mx-auto">
-      {/* 헤더 */}
-      <div className="bg-white p-5 flex items-center">
-        <button onClick={() => navigate(-1)} className="mr-4">
-          <ArrowLeft className="w-6 h-6" />
-        </button>
-        <h1 className="text-lg font-bold">환경설정</h1>
-      </div>
+    <div className="min-h-screen bg-[#F9F5F0] font-nanum max-w-[450px] mx-auto flex flex-col relative">
+      <Modal isOpen={isModalOpen} message={modalMessage} onClose={() => setIsModalOpen(false)} />
 
-      <div className="p-5">
+      {/* 헤더 */}
+      <header className="p-5 bg-white/50 backdrop-blur-md h-[60px] flex items-center shrink-0 border-b border-[#EADFC8]/30 sticky top-0 z-50">
+        <button onClick={() => navigate(-1)} className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/50 transition-colors active:scale-90">
+          <ArrowLeft size={24} className="text-gray-500" strokeWidth={2.5} />
+        </button>
+        <h1 className="flex-1 text-center text-lg font-black text-[#50483d] -ml-10 tracking-tight">환경설정</h1>
+      </header>
+
+      <div className="flex-1 overflow-y-auto px-6 py-8 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
         {/* 알림설정 */}
-        <div className="bg-white rounded-2xl p-5 mb-5">
-          <h2 className="text-lg font-bold mb-2">알림설정</h2>
-          <p className="text-sm text-gray-500 mb-4">
-            지금 사기에 필요한 다양한정보와
-            <br />
-            새로운 이벤트, 쿠폰 소식들을 보내드려요
-          </p>
-          <div className="flex items-center justify-between">
-            <span className="text-sm">알림 수신</span>
-            <button
-              onClick={() => setIsNotificationEnabled(!isNotificationEnabled)}
-              className={`relative w-12 h-6 rounded-full transition-colors ${
-                isNotificationEnabled ? "bg-[#52C41A]" : "bg-gray-300"
-              }`}
-            >
-              <div
-                className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition-transform ${
-                  isNotificationEnabled ? "translate-x-6" : ""
+        <section>
+          <h2 className="text-[11px] font-black text-[#8A9A6D] uppercase tracking-[0.2em] mb-3 ml-4 opacity-70">Notifications</h2>
+          <div className="bg-white rounded-[32px] p-6 shadow-sm border border-white">
+            <div className="flex items-start justify-between">
+              <div className="flex gap-4">
+                <div className="w-10 h-10 rounded-2xl bg-orange-50 flex items-center justify-center text-orange-400 shrink-0">
+                  <Bell size={20} strokeWidth={2.5} />
+                </div>
+                <div>
+                  <h3 className="text-[15px] font-extrabold text-gray-700">푸시 알림</h3>
+                  <p className="text-[11px] text-gray-400 font-bold mt-1 leading-relaxed">
+                    새로운 이벤트, 자녀 리포트 소식 등<br />중요한 정보를 놓치지 않게 알려드려요.
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsNotificationEnabled(!isNotificationEnabled)}
+                className={`relative w-14 h-7 rounded-full transition-all duration-300 ${
+                  isNotificationEnabled ? "bg-[#A3C68C] shadow-inner shadow-black/10" : "bg-gray-200"
                 }`}
-              ></div>
-            </button>
+              >
+                <div className={`absolute top-1 left-1 w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-300 ${
+                  isNotificationEnabled ? "translate-x-7" : "translate-x-0"
+                }`} />
+              </button>
+            </div>
           </div>
-        </div>
+        </section>
 
         {/* 약관 및 정책 */}
-        <div className="bg-white rounded-2xl p-5 mb-5">
-          <h2 className="text-lg font-bold mb-4">약관 및 정책</h2>
-          <div className="space-y-3">
-            <div
-              className="py-3 cursor-pointer"
-              onClick={() => navigate("/policy")}
-            >
-              <span className="text-sm">이용약관</span>
+        <section>
+          <h2 className="text-[11px] font-black text-[#8A9A6D] uppercase tracking-[0.2em] mb-3 ml-4 opacity-70">Legal & Policy</h2>
+          <div className="bg-white rounded-[32px] p-4 shadow-sm border border-white">
+            <div className={itemClass} onClick={() => navigate("/policy")}>
+              <div className="flex items-center gap-4">
+                <div className="w-10 h-10 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-400">
+                  <Shield size={20} strokeWidth={2.5} />
+                </div>
+                <span className="text-[15px] font-extrabold text-gray-700">서비스 이용약관</span>
+              </div>
+              <ChevronRight size={18} className="text-gray-300" />
             </div>
-            <div
-              className="py-3 cursor-pointer"
-              onClick={() => navigate("/policy")}
-            >
-              <span className="text-sm">개인정보처리방침</span>
-            </div>
-            <div
-              className="py-3 cursor-pointer"
-              onClick={() => navigate("/policy")}
-            >
-              <span className="text-sm">커뮤니티 이용약관</span>
+            <div className={itemClass} onClick={() => navigate("/policy")}>
+              <div className="flex items-center gap-4">
+                <div className="w-10 h-10 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-400">
+                  <Shield size={20} strokeWidth={2.5} />
+                </div>
+                <span className="text-[15px] font-extrabold text-gray-700">개인정보 처리방침</span>
+              </div>
+              <ChevronRight size={18} className="text-gray-300" />
             </div>
           </div>
-        </div>
+        </section>
 
         {/* 계정 관리 */}
-        <div className="bg-white rounded-2xl p-5">
-          <h2 className="text-lg font-bold mb-4">계정 관리</h2>
-          <div className="space-y-3">
-            <div
-              className="py-3 cursor-pointer"
-              onClick={() => {
-                if (window.confirm("로그아웃 하시겠습니까?")) {
-                  navigate("/login");
-                }
-              }}
-            >
-              <span className="text-sm">로그아웃</span>
+        <section>
+          <h2 className="text-[11px] font-black text-[#8A9A6D] uppercase tracking-[0.2em] mb-3 ml-4 opacity-70">Account</h2>
+          <div className="bg-white rounded-[32px] p-4 shadow-sm border border-white">
+            <div className={itemClass} onClick={handleLogout}>
+              <div className="flex items-center gap-4">
+                <div className="w-10 h-10 rounded-2xl bg-gray-50 flex items-center justify-center text-gray-400">
+                  <LogOut size={20} strokeWidth={2.5} />
+                </div>
+                <span className="text-[15px] font-extrabold text-gray-700">{isLoading ? "처리 중..." : "로그아웃"}</span>
+              </div>
+              <ChevronRight size={18} className="text-gray-300" />
             </div>
-            <div
-              className="py-3 cursor-pointer"
-              onClick={() => navigate("/profile")}
-            >
-              <span className="text-sm">탈퇴하기</span>
+            <div className={itemClass} onClick={handleWithdraw}>
+              <div className="flex items-center gap-4">
+                <div className="w-10 h-10 rounded-2xl bg-red-50 flex items-center justify-center text-red-300">
+                  <UserX size={20} strokeWidth={2.5} />
+                </div>
+                <span className="text-[15px] font-extrabold text-red-400">회원 탈퇴하기</span>
+              </div>
+              <ChevronRight size={18} className="text-red-200" />
             </div>
           </div>
+        </section>
+
+        <div className="py-10 text-center">
+          <p className="text-[10px] font-black text-gray-300 uppercase tracking-[0.3em]">Groo Version 1.0.0</p>
         </div>
       </div>
     </div>

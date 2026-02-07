@@ -13,13 +13,13 @@ const CustomToggle = ({
     <button
       onClick={onToggle}
       disabled={disabled}
-      className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-300 ${
-        isOn ? "bg-[#52C41A]" : "bg-gray-300"
-      } ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
+      className={`relative inline-flex h-7 w-14 items-center rounded-full transition-all duration-300 ${
+        isOn ? "bg-[#A3C68C] shadow-inner shadow-black/10" : "bg-gray-200 shadow-inner shadow-black/5"
+      } ${disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer active:scale-95"}`}
     >
       <span
-        className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform duration-300 ${
-          isOn ? "translate-x-6" : "translate-x-1"
+        className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-[0_2px_5px_rgba(0,0,0,0.15)] transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
+          isOn ? "translate-x-8" : "translate-x-1"
         }`}
       />
     </button>
