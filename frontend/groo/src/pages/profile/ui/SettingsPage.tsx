@@ -7,7 +7,6 @@ import { useAuthStore } from "../../../entities/user/model/store";
 import { usePolicyStore } from "../../../entities/policy/model/store";
 import { useBoardStore } from "../../../entities/board/model/store";
 import Modal from "../../../shared/ui/Modal/Modal";
-import Button from "../../../shared/ui/Button/Button";
 
 const SettingsPage = () => {
   const navigate = useNavigate();
@@ -19,6 +18,13 @@ const SettingsPage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMessage, setModalMessage] = useState("");
+  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+  const [confirmTitle, setConfirmTitle] = useState("");
+  const [confirmMessage, setConfirmMessage] = useState("");
+  const [confirmAction, setConfirmAction] = useState<"logout" | "withdraw" | null>(null);
+  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  const [withdrawPassword, setWithdrawPassword] = useState("");
+  const [withdrawPasswordError, setWithdrawPasswordError] = useState("");
 
   const showAlert = (message: string) => {
     setModalMessage(message);
@@ -39,30 +45,106 @@ const SettingsPage = () => {
     clearBoardState();
   };
 
-  const handleLogout = async () => {
-    if (isLoading || !window.confirm("로그아웃 하시겠습니까?")) return;
-    setIsLoading(true);
-    try { await authApi.logout(); } catch (e) {} 
-    finally { clearClientState(); setIsLoading(false); navigate("/login", { replace: true }); }
+  const openConfirmModal = (
+    title: string,
+    message: string,
+    action: "logout" | "withdraw",
+  ) => {
+    setConfirmTitle(title);
+    setConfirmMessage(message);
+    setConfirmAction(action);
+    setIsConfirmModalOpen(true);
   };
 
-  const handleWithdraw = async () => {
-    if (isLoading || !window.confirm("정말 탈퇴하시겠습니까? 탈퇴 후 복구할 수 없습니다.")) return;
-    let password: string | undefined;
-    if (!user?.socialLoginYn) {
-      const input = window.prompt("탈퇴를 위해 비밀번호를 입력해주세요.");
-      if (input === null) return;
-      password = input.trim();
-      if (!password) { showAlert("비밀번호를 입력해주세요."); return; }
+  const closeConfirmModal = () => {
+    if (isLoading) return;
+    setIsConfirmModalOpen(false);
+    setConfirmTitle("");
+    setConfirmMessage("");
+    setConfirmAction(null);
+  };
+
+  const closePasswordModal = () => {
+    if (isLoading) return;
+    setIsPasswordModalOpen(false);
+    setWithdrawPassword("");
+    setWithdrawPasswordError("");
+  };
+
+  const executeLogout = async () => {
+    setIsLoading(true);
+    try {
+      await authApi.logout();
+    } catch (e) {
+    } finally {
+      clearClientState();
+      setIsLoading(false);
+      navigate("/login", { replace: true });
     }
+  };
+
+  const executeWithdraw = async (password?: string): Promise<boolean> => {
     setIsLoading(true);
     try {
       const res = await memberApi.withdraw(password);
-      if (res.code === "SUCCESS") { clearClientState(); navigate("/login", { replace: true }); return; }
+      if (res.code === "SUCCESS") {
+        clearClientState();
+        navigate("/login", { replace: true });
+        return true;
+      }
       showAlert(res.message || "회원 탈퇴에 실패했습니다.");
+      return false;
     } catch (error: any) {
       showAlert(error.response?.data?.message || "회원 탈퇴에 실패했습니다.");
+      return false;
     } finally { setIsLoading(false); }
+  };
+
+  const handleConfirmAction = async () => {
+    if (isLoading || !confirmAction) return;
+
+    if (confirmAction === "logout") {
+      closeConfirmModal();
+      await executeLogout();
+      return;
+    }
+
+    closeConfirmModal();
+    if (user?.socialLoginYn) {
+      await executeWithdraw();
+      return;
+    }
+    setWithdrawPassword("");
+    setWithdrawPasswordError("");
+    setIsPasswordModalOpen(true);
+  };
+
+  const handleLogout = async () => {
+    if (isLoading) return;
+    openConfirmModal("로그아웃", "로그아웃 하시겠습니까?", "logout");
+  };
+
+  const handleWithdraw = async () => {
+    if (isLoading) return;
+    openConfirmModal(
+      "회원 탈퇴",
+      "정말 탈퇴하시겠습니까?\n탈퇴 후 복구할 수 없습니다.",
+      "withdraw",
+    );
+  };
+
+  const handleWithdrawWithPassword = async () => {
+    if (isLoading) return;
+    const trimmedPassword = withdrawPassword.trim();
+    if (!trimmedPassword) {
+      setWithdrawPasswordError("비밀번호를 입력해주세요.");
+      return;
+    }
+    setWithdrawPasswordError("");
+    const withdrawSucceeded = await executeWithdraw(trimmedPassword);
+    if (withdrawSucceeded) {
+      closePasswordModal();
+    }
   };
 
   const itemClass = "flex items-center justify-between py-4 px-2 cursor-pointer hover:bg-gray-50 rounded-xl transition-all active:scale-[0.98]";
@@ -70,6 +152,38 @@ const SettingsPage = () => {
   return (
     <div className="min-h-screen bg-[#F9F5F0] font-nanum max-w-[450px] mx-auto flex flex-col relative">
       <Modal isOpen={isModalOpen} message={modalMessage} onClose={() => setIsModalOpen(false)} />
+      <Modal
+        isOpen={isConfirmModalOpen}
+        title={confirmTitle}
+        message={confirmMessage}
+        onClose={closeConfirmModal}
+        showCancel
+        cancelText="취소"
+        confirmText="확인"
+        confirmVariant={confirmAction === "withdraw" ? "danger" : "primary"}
+        onConfirm={handleConfirmAction}
+        isConfirmLoading={isLoading}
+      />
+      <Modal
+        isOpen={isPasswordModalOpen}
+        title="회원 탈퇴"
+        message="탈퇴를 위해 비밀번호를 입력해주세요."
+        onClose={closePasswordModal}
+        showCancel
+        cancelText="취소"
+        confirmText="탈퇴하기"
+        confirmVariant="danger"
+        onConfirm={handleWithdrawWithPassword}
+        isConfirmLoading={isLoading}
+        inputType="password"
+        inputValue={withdrawPassword}
+        onInputChange={(value) => {
+          setWithdrawPassword(value);
+          if (withdrawPasswordError) setWithdrawPasswordError("");
+        }}
+        inputPlaceholder="비밀번호 입력"
+        inputError={withdrawPasswordError}
+      />
 
       {/* 헤더 */}
       <header className="p-5 bg-white/50 backdrop-blur-md h-[60px] flex items-center shrink-0 border-b border-[#EADFC8]/30 sticky top-0 z-50 relative">

@@ -27,5 +27,6 @@ public class MemberUpdateRequest {
     private String city;
 
     @Schema(description = "새로운 프로필 이미지 URL", example = "https://example.com/new.png")
+    @Size(max = 2000, message = "프로필 이미지 URL은 2000자 이내여야 합니다.")
     private String profileImageUrl;
 }

@@ -55,6 +55,7 @@ const PUBLIC_ENDPOINT_PATTERNS = [
   /^(\/api\/v1)?\/members\/password\/reset\/request$/,
   /^(\/api\/v1)?\/members\/password\/reset\/verify$/,
   /^(\/api\/v1)?\/members\/password\/reset$/,
+  /^(\/api\/v1)?\/files\/upload$/,
 ];
 
 const isPublicEndpoint = (url?: string) => {

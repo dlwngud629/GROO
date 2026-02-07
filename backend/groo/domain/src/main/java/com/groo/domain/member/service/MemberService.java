@@ -6,9 +6,12 @@ import com.groo.domain.member.entity.Member;
 import com.groo.domain.member.entity.MemberIdentity;
 import com.groo.domain.member.repository.MemberIdentityRepository;
 import com.groo.domain.member.repository.MemberRepository;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 /**
  * 회원 도메인 서비스
@@ -24,6 +27,7 @@ public class MemberService {
 
     private final MemberRepository memberRepository;
     private final MemberIdentityRepository memberIdentityRepository;
+    private final EntityManager entityManager;
 
     /**
      * 회원 가입 (등록)
@@ -132,7 +136,48 @@ public class MemberService {
      */
     @Transactional
     public void deleteMember(Member member) {
-        memberRepository.delete(member);
+        deleteMemberHierarchy(member.getMemberId());
+    }
+
+    /**
+     * DB FK 설정이 일부 누락되어도 회원 탈퇴가 안정적으로 동작하도록
+     * 의존 데이터를 명시적으로 삭제한 뒤 회원을 삭제합니다.
+     */
+    @SuppressWarnings("unchecked")
+    private void deleteMemberHierarchy(Long memberId) {
+        // 1) 자녀(하위 계정)를 먼저 재귀 삭제
+        List<Number> childIds = entityManager.createNativeQuery(
+                        "SELECT MEMBER_ID FROM MEMBER WHERE PARENT_MEMBER_ID = :memberId")
+                .setParameter("memberId", memberId)
+                .getResultList();
+
+        for (Number childId : childIds) {
+            deleteMemberHierarchy(childId.longValue());
+        }
+
+        // 2) 회원이 작성/참여한 데이터 정리
+        executeDelete("DELETE FROM RECOMMENDATION WHERE MEMBER_ID = :memberId", memberId);
+        executeDelete("DELETE FROM POLICY_SCRAP WHERE MEMBER_ID = :memberId", memberId);
+        executeDelete("DELETE FROM POST_COMMENT WHERE MEMBER_ID = :memberId", memberId);
+        executeDelete("DELETE FROM REPORT WHERE MEMBER_ID = :memberId", memberId);
+        executeDelete("DELETE FROM EVENT WHERE MEMBER_ID = :memberId", memberId);
+        executeDelete("DELETE FROM CHAT WHERE MEMBER_ID = :memberId", memberId);
+
+        // 3) 회원이 작성한 게시글의 하위 데이터 정리
+        executeDelete("DELETE FROM RECOMMENDATION WHERE POST_ID IN (SELECT POST_ID FROM POST WHERE MEMBER_ID = :memberId)", memberId);
+        executeDelete("DELETE FROM POST_COMMENT WHERE POST_ID IN (SELECT POST_ID FROM POST WHERE MEMBER_ID = :memberId)", memberId);
+        executeDelete("DELETE FROM POST_HISTORY WHERE POST_ID IN (SELECT POST_ID FROM POST WHERE MEMBER_ID = :memberId)", memberId);
+        executeDelete("DELETE FROM POST WHERE MEMBER_ID = :memberId", memberId);
+
+        // 4) 본인 계정 데이터 삭제
+        executeDelete("DELETE FROM MEMBER_IDENTITY WHERE MEMBER_ID = :memberId", memberId);
+        executeDelete("DELETE FROM MEMBER WHERE MEMBER_ID = :memberId", memberId);
+    }
+
+    private void executeDelete(String sql, Long memberId) {
+        entityManager.createNativeQuery(sql)
+                .setParameter("memberId", memberId)
+                .executeUpdate();
     }
 
     private void validateMileageAmount(Long amount) {

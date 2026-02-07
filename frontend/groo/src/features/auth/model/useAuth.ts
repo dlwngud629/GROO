@@ -4,6 +4,7 @@ import { authApi } from "../../../shared/api/auth";
 import { useAuthStore } from "../../../entities/user/model/store";
 import { policyApi } from "../../../shared/api/policy";
 import { usePolicyStore } from "../../../entities/policy/model/store";
+import { markChildOnboardingPending } from "../../../shared/lib/onboarding";
 
 export const useAuth = () => {
   const navigate = useNavigate();
@@ -86,6 +87,7 @@ export const useAuth = () => {
           try {
             const response = await authApi.loginWithKakao(authObj.access_token);
             if (response.code === "SUCCESS") {
+              markChildOnboardingPending();
               setAccessToken(response.data.accessToken);
               prefetchPolicies();
               navigate("/main/parent");
@@ -131,6 +133,7 @@ export const useAuth = () => {
     try {
       const response = await authApi.loginWithEmail(normalizedEmail, password);
       if (response.code === "SUCCESS") {
+        markChildOnboardingPending();
         setAccessToken(response.data.accessToken);
         prefetchPolicies();
         navigate("/main/parent");

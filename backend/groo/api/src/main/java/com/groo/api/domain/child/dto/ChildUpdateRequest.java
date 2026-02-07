@@ -1,6 +1,7 @@
 package com.groo.api.domain.child.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -25,5 +26,6 @@ public class ChildUpdateRequest {
     private String gender;
 
     @Schema(description = "새로운 프로필 이미지 URL", example = "https://example.com/new-child.png")
+    @Size(max = 2000, message = "프로필 이미지 URL은 2000자 이내여야 합니다.")
     private String profileImageUrl;
 }

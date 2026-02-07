@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -44,6 +45,7 @@ public class KakaoSignupRequest {
     private String city;
 
     @Schema(description = "프로필 이미지 URL", example = "https://groo-bucket.s3.../uuid.png")
+    @Size(max = 2000, message = "프로필 이미지 URL은 2000자 이내여야 합니다.")
     private String profileImageUrl;
 
     @NotBlank(message = "Provider ID는 필수입니다.")

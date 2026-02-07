@@ -23,6 +23,17 @@ const ParentMainPage = () => {
   } = useParentMain();
 
   const { month, day, dayName } = getCurrentDateInfo();
+  const handleGoChildrenMode = () => {
+    if (children.length === 0) {
+      showAlert("등록된 아이가 없어요. 먼저 아이를 등록해주세요.");
+      return;
+    }
+    if (!selectedChild) {
+      showAlert("아이를 먼저 선택한 후 아이모드로 이동해주세요.");
+      return;
+    }
+    navigate("/main/children", { state: { selectedChildId: selectedChild.childId } });
+  };
 
   return (
     <>
@@ -48,7 +59,7 @@ const ParentMainPage = () => {
               <button 
                 onClick={(e) => {
                   e.stopPropagation();
-                  navigate("/main/children");
+                  handleGoChildrenMode();
                 }}
                 className="flex items-center gap-1.5 bg-white/80 backdrop-blur-md text-[#A3C68C] px-3 py-1.5 rounded-full text-[10px] font-black border border-white shadow-sm hover:bg-white transition-all active:scale-95"
               >

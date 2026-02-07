@@ -27,6 +27,18 @@ const SignupPage_5 = () => {
     if (!location.state) {
       showAlert("회원가입 정보가 없습니다. 다시 시도해주세요.");
       navigate("/signup/1");
+      return;
+    }
+
+    if (typeof location.state.birthDate === "string") {
+      const [savedYear, savedMonth, savedDay] = location.state.birthDate.split("-");
+      if (savedYear) setYear(String(Number(savedYear)));
+      if (savedMonth) setMonth(String(Number(savedMonth)));
+      if (savedDay) setDay(String(Number(savedDay)));
+    }
+
+    if (location.state.gender === "M" || location.state.gender === "F") {
+      setGender(location.state.gender);
     }
   }, [location, navigate]);
 
@@ -55,12 +67,24 @@ const SignupPage_5 = () => {
   };
 
   const isFormValid = year && month && day && gender;
+  const currentBirthDate =
+    year && month && day
+      ? `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`
+      : location.state?.birthDate;
 
   return (
     <SignupLayout
       step={5}
       title={<><span className="text-[#A3C68C]">생년월일</span>과<br /><span className="text-[#A3C68C]">성별</span>을 알려주세요.</>}
-      onBack={() => navigate("/signup/4", { state: location.state })}
+      onBack={() =>
+        navigate("/signup/4", {
+          state: {
+            ...location.state,
+            birthDate: currentBirthDate,
+            gender: gender || location.state?.gender,
+          },
+        })
+      }
       onNext={handleSubmit}
       isNextDisabled={!isFormValid}
       isLoading={isLoading}
@@ -73,7 +97,7 @@ const SignupPage_5 = () => {
 
       <div className="space-y-12 animate-in fade-in slide-in-from-bottom-2 duration-500">
         <div className="space-y-4">
-          <label className="text-[11px] font-black text-[#A3C68C] uppercase tracking-[0.2em] mb-3 ml-1 opacity-70">Birthday</label>
+          <label className="text-[11px] font-black text-[#A3C68C] uppercase tracking-[0.2em] mb-3 ml-1 opacity-70">생년월일</label>
           <div className="flex gap-2">
             <Select options={yearOptions} value={year} onChange={(e) => setYear(e.target.value)} containerClassName="flex-[1.5]" className="font-bold" />
             <Select options={monthOptions} value={month} onChange={(e) => setMonth(e.target.value)} containerClassName="flex-1" className="font-bold" />
@@ -82,7 +106,7 @@ const SignupPage_5 = () => {
         </div>
 
         <div className="space-y-4">
-          <label className="text-[11px] font-black text-[#A3C68C] uppercase tracking-[0.2em] mb-3 ml-1 opacity-70">Gender</label>
+          <label className="text-[11px] font-black text-[#A3C68C] uppercase tracking-[0.2em] mb-3 ml-1 opacity-70">성별</label>
           <div className="flex gap-4">
             {["M", "F"].map((g) => (
               <label
@@ -101,7 +125,7 @@ const SignupPage_5 = () => {
                   onChange={(e) => setGender(e.target.value as "M" | "F")}
                   className="hidden"
                 />
-                <span className="text-base font-black uppercase tracking-widest">{g === "M" ? "Boy" : "Girl"}</span>
+                <span className="text-base font-black uppercase tracking-widest">{g === "M" ? "남" : "여"}</span>
               </label>
             ))}
           </div>

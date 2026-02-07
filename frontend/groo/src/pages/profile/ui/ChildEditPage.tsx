@@ -2,9 +2,12 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { childApi } from "../../../shared/api/child";
 import { memberApi } from "../../../shared/api/member";
+import { clearChildOnboardingPending } from "../../../shared/lib/onboarding";
 import Modal from "../../../shared/ui/Modal/Modal";
 import Button from "../../../shared/ui/Button/Button";
 import Input from "../../../shared/ui/Input/Input";
+
+const MAX_CHILD_PROFILE_UPLOAD_SIZE = 15 * 1024 * 1024;
 
 const ChildEditPage = () => {
   const navigate = useNavigate();
@@ -19,6 +22,8 @@ const ChildEditPage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMessage, setModalMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const isNewChild = childId === "new";
+  const isOnboardingFlow = isNewChild && location.state?.from === "onboarding";
 
   const showAlert = (msg: string) => {
     setModalMessage(msg);
@@ -31,6 +36,11 @@ const ChildEditPage = () => {
       return;
     }
     navigate("/profile/children", { replace: true });
+  };
+
+  const handleSkipRegistration = () => {
+    clearChildOnboardingPending();
+    navigate("/main/parent", { replace: true });
   };
 
   useEffect(() => {
@@ -56,8 +66,8 @@ const ChildEditPage = () => {
     const file = e.target.files?.[0];
     if (!file || isLoading) return;
 
-    if (file.size > 5 * 1024 * 1024) {
-      showAlert("파일 크기는 5MB 이하여야 합니다.");
+    if (file.size > MAX_CHILD_PROFILE_UPLOAD_SIZE) {
+      showAlert("이미지 용량은 15MB 이하만 업로드할 수 있어요.");
       return;
     }
 
@@ -79,8 +89,12 @@ const ChildEditPage = () => {
         showAlert("프로필 이미지 업로드에 실패했습니다.");
         setProfileImagePreview(null);
       }
-    } catch (error) {
-      showAlert("프로필 이미지 업로드에 실패했습니다.");
+    } catch (error: any) {
+      if (error?.response?.status === 413) {
+        showAlert("업로드 용량 제한을 초과했어요. (서버/인프라 제한을 확인해주세요)");
+      } else {
+        showAlert("프로필 이미지 업로드에 실패했습니다.");
+      }
       setProfileImagePreview(null);
     } finally {
       setIsLoading(false);
@@ -93,7 +107,7 @@ const ChildEditPage = () => {
     setIsLoading(true);
     try {
       let response;
-      if (childId === "new") {
+      if (isNewChild) {
         response = await childApi.createChild({
           nickname: childName,
           birthDate,
@@ -110,7 +124,10 @@ const ChildEditPage = () => {
       }
 
       if (response.code === "SUCCESS") {
-        if (location.state?.from === "login") {
+        if (isNewChild) {
+          clearChildOnboardingPending();
+        }
+        if (location.state?.from === "login" || location.state?.from === "onboarding") {
           navigate("/main/parent");
         } else {
           handleBack();
@@ -132,8 +149,14 @@ const ChildEditPage = () => {
       />
       {/* 헤더 */}
       <div className="p-5 flex items-center justify-between border-b border-gray-50 shrink-0 h-[60px]">
-        <button type="button" onClick={handleBack} className="text-gray-400 font-medium hover:text-gray-600" disabled={isLoading} aria-label="뒤로가기">
-          취소
+        <button
+          type="button"
+          onClick={isOnboardingFlow ? handleSkipRegistration : handleBack}
+          className="text-gray-400 font-medium hover:text-gray-600"
+          disabled={isLoading}
+          aria-label={isOnboardingFlow ? "나중에 등록하기" : "뒤로가기"}
+        >
+          {isOnboardingFlow ? "나중에 등록하기" : "취소"}
         </button>
         <h1 className="text-lg font-bold text-[#50483d]">아기 정보</h1>
         <Button 
@@ -149,6 +172,11 @@ const ChildEditPage = () => {
       </div>
 
       <div className="flex-1 p-6 overflow-y-auto">
+        {isOnboardingFlow && (
+          <div className="mb-6 rounded-2xl bg-[#F9F5F0] px-4 py-3 text-[13px] font-semibold text-[#8B7E74]">
+            지금은 아이를 등록하지 않아도 괜찮아요. 나중에 마이페이지에서 등록할 수 있어요.
+          </div>
+        )}
         {/* 프로필 사진 */}
         <div className="mb-10 flex flex-col items-center">
           <div

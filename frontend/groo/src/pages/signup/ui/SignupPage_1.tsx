@@ -1,7 +1,7 @@
 // 회원가입1_이메일 입력 페이지
 
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { memberApi } from "../../../shared/api/member";
 import { authApi } from "../../../shared/api/auth";
 import Modal from "../../../shared/ui/Modal/Modal";
@@ -11,6 +11,7 @@ import Select from "../../../shared/ui/Input/Select";
 
 const SignupPage_1 = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [emailId, setEmailId] = useState("");
   const [domain, setDomain] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -26,6 +27,15 @@ const SignupPage_1 = () => {
   const TEST_MODE = import.meta.env.VITE_TEST_MODE === "true";
   const fullEmail = `${emailId}@${domain}`;
 
+  useEffect(() => {
+    const savedEmail = location.state?.email;
+    if (typeof savedEmail !== "string" || !savedEmail.includes("@")) return;
+
+    const [savedEmailId, savedDomain] = savedEmail.split("@");
+    if (savedEmailId) setEmailId(savedEmailId);
+    if (savedDomain) setDomain(savedDomain);
+  }, [location.state]);
+
   const handleSendAuthCode = async () => {
     if (isLoading) return;
     if (!emailId || !domain) {
@@ -37,7 +47,12 @@ const SignupPage_1 = () => {
     try {
       if (TEST_MODE) {
         setTimeout(() => {
-          navigate("/signup/2", { state: { email: fullEmail } });
+          navigate("/signup/2", {
+            state: {
+              ...location.state,
+              email: fullEmail,
+            },
+          });
           setIsLoading(false);
         }, 800);
         return;
@@ -52,14 +67,24 @@ const SignupPage_1 = () => {
 
       const sendRes = await authApi.sendEmailCode(fullEmail);
       if (sendRes?.code === "SUCCESS") {
-        navigate("/signup/2", { state: { email: fullEmail } });
+        navigate("/signup/2", {
+          state: {
+            ...location.state,
+            email: fullEmail,
+          },
+        });
       } else {
         showAlert(sendRes?.message || "인증 코드 전송에 실패했습니다.");
       }
     } catch (error: any) {
       const isDev = import.meta.env.DEV;
       if (isDev && (!error?.response || error.response.status >= 500)) {
-        navigate("/signup/2", { state: { email: fullEmail } });
+        navigate("/signup/2", {
+          state: {
+            ...location.state,
+            email: fullEmail,
+          },
+        });
         setIsLoading(false);
         return;
       }

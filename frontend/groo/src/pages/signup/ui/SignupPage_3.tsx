@@ -8,6 +8,9 @@ import SignupLayout from "../../../shared/ui/Layout/SignupLayout";
 import Input from "../../../shared/ui/Input/Input";
 import Button from "../../../shared/ui/Button/Button";
 
+const MAX_SIGNUP_PROFILE_UPLOAD_SIZE = 15 * 1024 * 1024;
+const NICKNAME_REGEX = /^[가-힣a-zA-Z0-9]{2,10}$/;
+
 const SignupPage_3 = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -21,6 +24,11 @@ const SignupPage_3 = () => {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMessage, setModalMessage] = useState("");
+  const trimmedNickname = nickname.trim();
+  const nicknameFormatError =
+    nickname.length > 0 && !NICKNAME_REGEX.test(trimmedNickname)
+      ? "닉네임은 한글/영문/숫자 2~10자로 입력해주세요."
+      : "";
 
   const showAlert = (msg: string) => {
     setModalMessage(msg);
@@ -30,6 +38,23 @@ const SignupPage_3 = () => {
   useEffect(() => {
     if (location.state && location.state.email) {
       setEmail(location.state.email);
+      if (typeof location.state.nickname === "string") {
+        setNickname(location.state.nickname);
+      }
+      if (
+        typeof location.state.profileImage === "string" &&
+        location.state.profileImage.length > 0
+      ) {
+        setProfileImage(location.state.profileImage);
+        setProfileImagePreview(location.state.profileImage);
+      }
+      if (
+        location.state.nicknameChecked === true &&
+        typeof location.state.nickname === "string" &&
+        location.state.nickname.trim().length > 0
+      ) {
+        setCheckResult("available");
+      }
     } else if (!location.state?.isKakao) {
       showAlert("이메일 정보가 없습니다. 다시 시도해주세요.");
       navigate("/signup/1");
@@ -41,8 +66,8 @@ const SignupPage_3 = () => {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 5 * 1024 * 1024) {
-      showAlert("파일 크기는 5MB 이하여야 합니다.");
+    if (file.size > MAX_SIGNUP_PROFILE_UPLOAD_SIZE) {
+      showAlert("이미지 용량은 15MB 이하만 업로드할 수 있어요.");
       return;
     }
 
@@ -56,8 +81,12 @@ const SignupPage_3 = () => {
       if (response.code === "SUCCESS") {
         setProfileImage(response.data.url);
       }
-    } catch (error) {
-      showAlert("프로필 이미지 업로드에 실패했습니다.");
+    } catch (error: any) {
+      if (error?.response?.status === 413) {
+        showAlert("업로드 용량 제한을 초과했어요. (서버/인프라 제한을 확인해주세요)");
+      } else {
+        showAlert("프로필 이미지 업로드에 실패했습니다.");
+      }
       setProfileImagePreview(null);
     } finally {
       setIsLoading(false);
@@ -65,14 +94,18 @@ const SignupPage_3 = () => {
   };
 
   const handleCheckNickname = async () => {
-    if (!nickname.trim()) {
+    if (!trimmedNickname) {
       showAlert("닉네임을 입력해주세요.");
+      return;
+    }
+    if (!NICKNAME_REGEX.test(trimmedNickname)) {
+      showAlert("닉네임은 한글/영문/숫자 2~10자로 입력해주세요.");
       return;
     }
 
     setIsChecking(true);
     try {
-      const res = await memberApi.checkNickname(nickname);
+      const res = await memberApi.checkNickname(trimmedNickname);
       if (res?.code === "SUCCESS") {
         const isDuplicated = (res.data as any)?.isDuplicated ?? false;
         setCheckResult(isDuplicated ? "duplicated" : "available");
@@ -90,8 +123,12 @@ const SignupPage_3 = () => {
 
   const handleSubmit = () => {
     if (isLoading || isChecking) return;
-    if (!nickname.trim()) {
+    if (!trimmedNickname) {
       showAlert("닉네임을 입력해주세요.");
+      return;
+    }
+    if (!NICKNAME_REGEX.test(trimmedNickname)) {
+      showAlert("닉네임은 한글/영문/숫자 2~10자로 입력해주세요.");
       return;
     }
     if (checkResult !== "available") {
@@ -103,8 +140,9 @@ const SignupPage_3 = () => {
       state: {
         ...location.state,
         email,
-        nickname,
+        nickname: trimmedNickname,
         profileImage,
+        nicknameChecked: true,
       },
     });
   };
@@ -113,9 +151,19 @@ const SignupPage_3 = () => {
     <SignupLayout
       step={3}
       title={<><span className="text-[#A3C68C]">닉네임</span>과<br /><span className="text-[#A3C68C]">프로필 사진</span>을 입력해주세요.</>}
-      onBack={() => navigate(location.state?.isKakao ? "/login" : "/signup/2")}
+      onBack={() =>
+        navigate(location.state?.isKakao ? "/login" : "/signup/2", {
+          state: {
+            ...location.state,
+            email,
+            nickname: trimmedNickname,
+            profileImage,
+            nicknameChecked: checkResult === "available",
+          },
+        })
+      }
       onNext={handleSubmit}
-      isNextDisabled={!nickname.trim() || checkResult !== "available"}
+      isNextDisabled={!trimmedNickname || !!nicknameFormatError || checkResult !== "available"}
       isLoading={isLoading || isChecking}
     >
       <Modal
@@ -165,15 +213,19 @@ const SignupPage_3 = () => {
             setNickname(e.target.value);
             setCheckResult("none");
           }}
-          error={checkResult === "duplicated" ? "이미 사용 중인 닉네임입니다." : ""}
+          error={
+            checkResult === "duplicated"
+              ? "이미 사용 중인 닉네임입니다."
+              : nicknameFormatError
+          }
           className="text-lg"
           rightElement={
             <Button
               variant="ghost"
               size="none"
-              className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${nickname.trim() ? "bg-[#E6F5EB] text-[#A3C68C]" : "bg-gray-50 text-gray-300"}`}
+              className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${trimmedNickname && !nicknameFormatError ? "bg-[#E6F5EB] text-[#A3C68C]" : "bg-gray-50 text-gray-300"}`}
               onClick={handleCheckNickname}
-              disabled={isChecking || !nickname.trim()}
+              disabled={isChecking || !trimmedNickname || !!nicknameFormatError}
             >
               {isChecking ? "확인중" : "중복확인"}
             </Button>

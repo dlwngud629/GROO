@@ -29,6 +29,14 @@ const SignupPage_2 = () => {
   useEffect(() => {
     if (location.state && location.state.email) {
       setEmail(location.state.email);
+      if (typeof location.state.authCode === "string") {
+        setAuthCode(location.state.authCode);
+      }
+      if (typeof location.state.timeLeft === "number") {
+        const nextTime = Math.max(0, location.state.timeLeft);
+        setTimeLeft(nextTime);
+        setIsTimeOver(nextTime <= 0);
+      }
     } else {
       showAlert("이메일 정보가 없습니다. 다시 시도해주세요.");
       navigate("/signup/1");
@@ -66,7 +74,13 @@ const SignupPage_2 = () => {
       const res = await authApi.verifyEmailCode(email, authCode);
       if (res?.code === "SUCCESS") {
         setStatusMessage("인증코드가 일치합니다");
-        navigate("/signup/3", { state: { email } });
+        navigate("/signup/3", {
+          state: {
+            ...location.state,
+            email,
+            authCode,
+          },
+        });
       } else {
         showAlert(res?.message || "인증번호가 일치하지 않거나 만료되었습니다.");
       }
@@ -100,7 +114,16 @@ const SignupPage_2 = () => {
       step={2}
       title={<><span className="text-[#A3C68C]">인증코드</span>를 입력하세요.</>}
       description={`${email} 주소로 보낸 코드를 입력해주세요.`}
-      onBack={() => navigate("/signup/1")}
+      onBack={() =>
+        navigate("/signup/1", {
+          state: {
+            ...location.state,
+            email,
+            authCode,
+            timeLeft,
+          },
+        })
+      }
       onNext={handleVerifyCode}
       nextButtonText="인증코드 확인"
       isNextDisabled={authCode.length !== 6 || isTimeOver}

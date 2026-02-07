@@ -39,6 +39,8 @@ const CalendarPage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMessage, setModalMessage] = useState("");
   const [isActionLoading, setIsActionLoading] = useState(false);
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  const [pendingDeleteEventId, setPendingDeleteEventId] = useState<number | null>(null);
 
   const handleDateSelect = (date: Date) => {
     setSelectedDate(date);
@@ -51,6 +53,19 @@ const CalendarPage = () => {
   const showAlert = (message: string) => {
     setModalMessage(message);
     setIsModalOpen(true);
+  };
+
+  const openDeleteConfirm = (eventId: number) => {
+    if (isActionLoading) return;
+    setSelectedSchedule(null);
+    setPendingDeleteEventId(eventId);
+    setIsDeleteConfirmOpen(true);
+  };
+
+  const closeDeleteConfirm = () => {
+    if (isActionLoading) return;
+    setIsDeleteConfirmOpen(false);
+    setPendingDeleteEventId(null);
   };
 
   const fetchEvents = useCallback(async () => {
@@ -181,18 +196,20 @@ const CalendarPage = () => {
     }
   };
 
-  const handleDelete = async (eventId: number) => {
-    if (isActionLoading || !confirm("일정을 삭제하시겠습니까?")) return;
+  const handleDelete = async () => {
+    if (isActionLoading || !pendingDeleteEventId) return;
     setIsActionLoading(true);
     try {
-      await eventApi.deleteEvent(eventId);
+      await eventApi.deleteEvent(pendingDeleteEventId);
       setSelectedSchedule(null);
-      setSchedules((prev) => prev.filter((s) => s.eventId !== eventId));
+      setSchedules((prev) => prev.filter((s) => s.eventId !== pendingDeleteEventId));
       setTimeout(() => { fetchEvents(); }, 300);
     } catch (error) {
       showAlert("일정 삭제에 실패했습니다.");
     } finally {
       setIsActionLoading(false);
+      setIsDeleteConfirmOpen(false);
+      setPendingDeleteEventId(null);
     }
   };
 
@@ -202,6 +219,18 @@ const CalendarPage = () => {
   return (
     <div className="bg-[#F9F5F0] min-h-screen font-nanum pb-[100px] w-full max-w-[450px] mx-auto flex flex-col relative">
       <Modal isOpen={isModalOpen} message={modalMessage} onClose={() => setIsModalOpen(false)} />
+      <Modal
+        isOpen={isDeleteConfirmOpen}
+        title="삭제 확인"
+        message="일정을 삭제하시겠습니까?"
+        onClose={closeDeleteConfirm}
+        showCancel
+        cancelText="취소"
+        confirmText="삭제"
+        confirmVariant="danger"
+        onConfirm={handleDelete}
+        isConfirmLoading={isActionLoading}
+      />
 
       <header className="p-5 bg-white/50 backdrop-blur-md h-[60px] flex items-center shrink-0 border-b border-[#EADFC8]/30 sticky top-0 z-50">
         <div className="w-10" />
@@ -280,7 +309,16 @@ const CalendarPage = () => {
             </div>
             <div className="flex flex-col gap-3">
               <Button variant="outline" size="full" onClick={() => { setEditingSchedule(selectedSchedule); setEditTitle(selectedSchedule.title); setShowEditModal(true); setSelectedSchedule(null); }} leftIcon={<Edit2 size={18}/>}>수정하기</Button>
-              <Button variant="primary" size="full" className="bg-[#FFF0E3] text-[#F4A261] hover:bg-[#FFE4D6] shadow-none border-none" onClick={() => handleDelete(selectedSchedule.eventId)} leftIcon={<Trash2 size={18}/>} isLoading={isActionLoading}>삭제하기</Button>
+              <Button
+                variant="primary"
+                size="full"
+                className="bg-[#FFF0E3] !text-[#8B5A34] hover:bg-[#FFE4D6] shadow-none border border-[#F7D7BE]"
+                onClick={() => openDeleteConfirm(selectedSchedule.eventId)}
+                leftIcon={<Trash2 size={18} />}
+                isLoading={isActionLoading}
+              >
+                삭제하기
+              </Button>
               <button onClick={() => setSelectedSchedule(null)} className="mt-2 text-sm font-bold text-[#8B7E74] hover:text-[#5D564E] transition-colors">닫기</button>
             </div>
           </div>
