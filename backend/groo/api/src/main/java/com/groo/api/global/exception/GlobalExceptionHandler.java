@@ -4,6 +4,7 @@ import com.groo.common.error.ErrorCode;
 import com.groo.common.exception.BasicException;
 import com.groo.common.response.ApiResult;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BindingResult;
@@ -133,6 +134,21 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.valueOf(errorCode.getStatus()))
                 .body(ApiResult.error(errorCode.name(), errorCode.getMessage()));
+    }
+
+    /**
+     * 3-1. DB 무결성 제약 위반
+     * - FK/UNIQUE/NOT NULL 위반 등 데이터 정합성 문제를 409로 전달합니다.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiResult<Void>> handleDataIntegrityViolation(DataIntegrityViolationException e) {
+        log.error("Data Integrity Violation: {}", e.getMostSpecificCause() != null
+                ? e.getMostSpecificCause().getMessage()
+                : e.getMessage());
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(ApiResult.error("DATA_INTEGRITY_VIOLATION", "참조 데이터 제약조건 위반으로 요청을 처리할 수 없습니다."));
     }
 
     /**

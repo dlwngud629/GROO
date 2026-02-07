@@ -5,6 +5,7 @@ import { Users, Sparkles, MessageCircle } from "lucide-react";
 import { childApi, type ChildData } from "../../../shared/api/child";
 import { memberApi } from "../../../shared/api/member";
 import { useAuthStore } from "../../../entities/user/model/store";
+import Modal from "../../../shared/ui/Modal/Modal";
 import { RotatingEarth } from "./components/RotatingEarth";
 import treeBasic from "../../chat/assets/tree_basic.png";
 
@@ -14,29 +15,62 @@ const ChildrenMainPage = () => {
   const { user, setUser } = useAuthStore();
   const [children, setChildren] = useState<ChildData[]>([]);
   const [selectedChild, setSelectedChild] = useState<ChildData | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMessage, setModalMessage] = useState("");
+  const [redirectPath, setRedirectPath] = useState<string | null>(null);
+
+  const showGuardModal = (message: string, nextPath: string) => {
+    setModalMessage(message);
+    setRedirectPath(nextPath);
+    setIsModalOpen(true);
+  };
+
+  const handleModalClose = () => {
+    setIsModalOpen(false);
+    if (redirectPath) {
+      navigate(redirectPath, { replace: true });
+      setRedirectPath(null);
+    }
+  };
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const childRes = await childApi.getChildren();
-        if (childRes.code === "SUCCESS") {
-          setChildren(childRes.data);
-          if (childRes.data.length > 0) {
-            const selectedChildId = location.state?.selectedChildId;
-            if (selectedChildId) {
-              const child = childRes.data.find((c) => c.childId === selectedChildId);
-              setSelectedChild(child || childRes.data[0]);
-            } else {
-              setSelectedChild(childRes.data[0]);
-            }
+        let childRes = await childApi.getChildren();
+
+        // 아바타 적용 직후 일시적인 빈 목록 응답을 완화하기 위해 1회 재조회
+        if (childRes.code === "SUCCESS" && childRes.data.length === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 250));
+          const retryRes = await childApi.getChildren();
+          if (retryRes.code === "SUCCESS") {
+            childRes = retryRes;
           }
         }
+
+        if (childRes.code === "SUCCESS") {
+          setChildren(childRes.data);
+          if (childRes.data.length === 0) {
+            showGuardModal("등록된 아이가 없어요. 먼저 아이를 등록해주세요.", "/profile/child/new");
+            return;
+          }
+
+          const selectedChildId = location.state?.selectedChildId;
+          if (!selectedChildId) {
+            // 선택 정보가 없으면 첫 번째 아이를 기본 선택해 화면 진입을 유지
+            setSelectedChild(childRes.data[0]);
+          } else {
+            const child = childRes.data.find((c) => c.childId === selectedChildId);
+            setSelectedChild(child ?? childRes.data[0]);
+          }
+        }
+
         const memberRes = await memberApi.getMe();
         if (memberRes.code === "SUCCESS") {
           setUser(memberRes.data);
         }
       } catch (error) {
         console.error("Failed to fetch data", error);
+        showGuardModal("아이 정보를 불러오지 못했어요. 다시 시도해주세요.", "/main/parent");
       }
     };
     fetchData();
@@ -47,6 +81,7 @@ const ChildrenMainPage = () => {
 
   return (
     <div className="relative w-full h-[calc(100vh-80px)] bg-[#F9F5F0] text-slate-800 overflow-hidden font-nanum max-w-[450px] mx-auto box-border flex flex-col">
+      <Modal isOpen={isModalOpen} message={modalMessage} onClose={handleModalClose} />
       {/* Unified Earth Background */}
       <RotatingEarth />
 
@@ -108,7 +143,11 @@ const ChildrenMainPage = () => {
           <div className="w-full space-y-4 mb-8 max-w-[340px] shrink-0">
             <button
               className="w-full bg-white/85 backdrop-blur-md rounded-[28px] p-4 flex items-center gap-4 shadow-lg shadow-black/5 hover:scale-[1.03] active:scale-95 transition-all border border-[#F3E9DA] group relative"
-              onClick={() => navigate("/avatar")}
+              onClick={() =>
+                navigate("/avatar", {
+                  state: selectedChild ? { selectedChildId: selectedChild.childId } : undefined,
+                })
+              }
             >
               <div className="w-12 h-12 rounded-2xl bg-[linear-gradient(140deg,#FFD770_0%,#FFB55A_100%)] flex items-center justify-center text-white shadow-md group-hover:rotate-12 transition-transform">
                 <Sparkles size={22} />

@@ -19,6 +19,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class FileService {
 
+    private static final long MAX_UPLOAD_SIZE_BYTES = 15L * 1024L * 1024L;
+
     private final S3Template s3Template;
 
     @Value("${spring.cloud.aws.s3.bucket}")
@@ -27,6 +29,9 @@ public class FileService {
     public String uploadFile(MultipartFile file) {
         if (file.isEmpty()) {
             throw new BasicException(ErrorCode.INVALID_FILE_TYPE);
+        }
+        if (file.getSize() > MAX_UPLOAD_SIZE_BYTES) {
+            throw new BasicException(ErrorCode.FILE_SIZE_EXCEEDED);
         }
 
         String originalFilename = file.getOriginalFilename();

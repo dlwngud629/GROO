@@ -4,6 +4,10 @@ import PageTransition from "./PageTransition";
 import { useEffect, useState } from "react";
 import { childApi } from "../../shared/api/child";
 import { useAuthStore } from "../../entities/user/model/store";
+import {
+  clearChildOnboardingPending,
+  isChildOnboardingPending,
+} from "../../shared/lib/onboarding";
 
 const ParentLayout = () => {
   const location = useLocation();
@@ -37,8 +41,16 @@ const ParentLayout = () => {
 
   useEffect(() => {
     if (!hasHydrated || !accessToken) return;
-    if (childrenCount === 0 && location.pathname !== "/profile/child/new") {
-      navigate("/profile/child/new", { state: { from: "login" }, replace: true });
+    if (childrenCount !== null && childrenCount > 0) {
+      clearChildOnboardingPending();
+      return;
+    }
+    if (
+      childrenCount === 0 &&
+      isChildOnboardingPending() &&
+      location.pathname !== "/profile/child/new"
+    ) {
+      navigate("/profile/child/new", { state: { from: "onboarding" }, replace: true });
     }
   }, [accessToken, childrenCount, hasHydrated, location.pathname, navigate]);
 

@@ -29,6 +29,8 @@ const REGIONS = [
   "제주특별자치도",
 ];
 
+const MAX_PROFILE_UPLOAD_SIZE = 15 * 1024 * 1024;
+
 const ProfileEditPage = () => {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
@@ -126,6 +128,11 @@ const ProfileEditPage = () => {
   const handleProfileImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || isLoading) return;
+    if (file.size > MAX_PROFILE_UPLOAD_SIZE) {
+      showAlert("이미지 용량은 15MB 이하만 업로드할 수 있어요.");
+      e.target.value = "";
+      return;
+    }
 
     setIsLoading(true);
     try {
@@ -239,7 +246,7 @@ const ProfileEditPage = () => {
                 )}
               </div>
               <div className="absolute bottom-1 left-0 right-0 text-center text-[10px] font-black text-[#95B48A] opacity-40 uppercase tracking-tighter">
-                GROO MOMENT
+                GROO
               </div>
             </div>
 

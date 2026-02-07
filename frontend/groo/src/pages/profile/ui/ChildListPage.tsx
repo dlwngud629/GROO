@@ -372,7 +372,7 @@ const ChildListPage = () => {
                       <div className="space-y-4">
                         <Input label="이름 수정" value={editName} onChange={(e) => setEditName(e.target.value)} disabled={isUpdating} />
                         <div className="flex flex-col gap-2">
-                          <label className="text-[11px] font-black text-[#A3C68C] uppercase tracking-widest ml-1">Gender</label>
+                          <label className="text-[11px] font-black text-[#A3C68C] uppercase tracking-widest ml-1">성별</label>
                           <div className="flex gap-2">
                             {['M', 'F'].map(g => (
                               <button 
@@ -431,7 +431,6 @@ const ChildListPage = () => {
                   ) : (
                     <div className="text-[#EADFC8] flex flex-col items-center gap-1">
                       <Camera size={32} strokeWidth={1.5} />
-                      <span className="text-[9px] font-black uppercase">Add Image</span>
                     </div>
                   )}
                 </div>
@@ -444,7 +443,7 @@ const ChildListPage = () => {
               <Input label="아이 이름" placeholder="사랑스러운 별명을 지어주세요" value={newName} onChange={(e) => setNewName(e.target.value)} disabled={isCreating} />
               
               <div className="flex flex-col gap-2">
-                <label className="text-[11px] font-black text-[#A3C68C] uppercase tracking-widest ml-1">Gender</label>
+                <label className="text-[11px] font-black text-[#A3C68C] uppercase tracking-widest ml-1">성별</label>
                 <div className="flex gap-2">
                   {['M', 'F'].map(g => (
                     <button 
@@ -510,7 +509,15 @@ const ChildListPage = () => {
 
             <div className="flex gap-2 w-full">
               <Button variant="ghost" size="full" onClick={() => setIsModalOpen(false)}>아니오</Button>
-              <Button variant="primary" size="full" className="bg-red-400 text-white hover:bg-red-500" onClick={confirmDelete} disabled={!isDeleteAgreed}>삭제하기</Button>
+              <Button
+                variant="primary"
+                size="full"
+                className="bg-[#FFF0E3] !text-[#8B5A34] hover:bg-[#FFE4D6] border border-[#F7D7BE] shadow-none"
+                onClick={confirmDelete}
+                disabled={!isDeleteAgreed}
+              >
+                삭제하기
+              </Button>
             </div>
           </div>
         </div>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { createPortal } from "react-dom";
 import {
   ArrowLeft,
@@ -128,6 +128,7 @@ const buildAvatarDataUrl = (
 
 const AvatarPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, setUser } = useAuthStore();
   const audioContextRef = useRef<AudioContext | null>(null);
 
@@ -164,7 +165,11 @@ const AvatarPage = () => {
     setIsModalOpen(false);
     setShouldNavigateAfterAlertClose(false);
     if (nextMove) {
-      navigate("/main/children");
+      navigate("/main/children", {
+        state: location.state?.selectedChildId
+          ? { selectedChildId: location.state.selectedChildId }
+          : undefined,
+      });
     }
   };
 
@@ -418,7 +423,13 @@ const AvatarPage = () => {
       <div className="min-h-[100dvh] bg-[#F9F5F0] font-nanum max-w-[450px] mx-auto">
         <header className="h-[60px] px-5 bg-white/75 backdrop-blur-md sticky top-0 z-20 border-b border-[#EADFC8]/40 flex items-center justify-between">
           <button
-            onClick={() => navigate("/main/children")}
+            onClick={() =>
+              navigate("/main/children", {
+                state: location.state?.selectedChildId
+                  ? { selectedChildId: location.state.selectedChildId }
+                  : undefined,
+              })
+            }
             className="w-10 h-10 rounded-full bg-white/90 border border-[#EADFC8] flex items-center justify-center shadow-sm active:scale-95 transition-all"
             aria-label="뒤로가기"
           >

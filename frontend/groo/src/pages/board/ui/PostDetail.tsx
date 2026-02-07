@@ -59,11 +59,41 @@ const PostDetail = () => {
   const [showPostMenu, setShowPostMenu] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMessage, setModalMessage] = useState("");
+  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+  const [confirmMessage, setConfirmMessage] = useState("");
+  const [confirmAction, setConfirmAction] = useState<(() => Promise<void>) | null>(null);
+  const [isConfirmLoading, setIsConfirmLoading] = useState(false);
   const postMenuRef = useRef<HTMLDivElement | null>(null);
 
   const showAlert = (message: string) => {
     setModalMessage(message);
     setIsModalOpen(true);
+  };
+
+  const openConfirmModal = (message: string, action: () => Promise<void>) => {
+    setConfirmMessage(message);
+    setConfirmAction(() => action);
+    setIsConfirmModalOpen(true);
+  };
+
+  const closeConfirmModal = () => {
+    if (isConfirmLoading) return;
+    setIsConfirmModalOpen(false);
+    setConfirmMessage("");
+    setConfirmAction(null);
+  };
+
+  const handleConfirmAction = async () => {
+    if (!confirmAction || isConfirmLoading) return;
+    setIsConfirmLoading(true);
+    try {
+      await confirmAction();
+      setIsConfirmModalOpen(false);
+      setConfirmMessage("");
+      setConfirmAction(null);
+    } finally {
+      setIsConfirmLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -178,25 +208,25 @@ const PostDetail = () => {
   const handlePostDelete = async () => {
     if (!post || user?.memberId !== post.memberId || isActionLoading) return;
     setShowPostMenu(false);
-    if (!confirm("게시글을 삭제하시겠습니까?")) return;
-
-    setIsActionLoading(true);
-    try {
-      await boardApi.deletePost(post.postId);
-      removePostInList(post.postId);
-      navigate("/boards", { replace: true });
-    } catch (error: any) {
-      const errorCode = error?.response?.data?.code;
-      if (errorCode === "UNAUTHORIZED_POST_ACCESS") {
-        showAlert("작성자만 게시글을 삭제할 수 있습니다.");
-      } else if (errorCode === "POST_NOT_FOUND") {
-        showAlert("이미 삭제되었거나 존재하지 않는 게시글입니다.");
-      } else {
-        showAlert("게시글 삭제에 실패했습니다.");
+    openConfirmModal("게시글을 삭제하시겠습니까?", async () => {
+      setIsActionLoading(true);
+      try {
+        await boardApi.deletePost(post.postId);
+        removePostInList(post.postId);
+        navigate("/boards", { replace: true });
+      } catch (error: any) {
+        const errorCode = error?.response?.data?.code;
+        if (errorCode === "UNAUTHORIZED_POST_ACCESS") {
+          showAlert("작성자만 게시글을 삭제할 수 있습니다.");
+        } else if (errorCode === "POST_NOT_FOUND") {
+          showAlert("이미 삭제되었거나 존재하지 않는 게시글입니다.");
+        } else {
+          showAlert("게시글 삭제에 실패했습니다.");
+        }
+      } finally {
+        setIsActionLoading(false);
       }
-    } finally {
-      setIsActionLoading(false);
-    }
+    });
   };
 
   const handleCommentSubmit = async () => {
@@ -242,19 +272,20 @@ const PostDetail = () => {
 
   const handleCommentDelete = async (commentId: number) => {
     if (!postId || isActionLoading) return;
-    if (!confirm("댓글을 삭제하시겠습니까?")) return;
-    setIsActionLoading(true);
-    try {
-      await boardApi.deleteComment(Number(postId), commentId);
-      const commentRes = await boardApi.getComments(Number(postId));
-      if (commentRes.data.code === "SUCCESS") {
-        setComments(commentRes.data.data.items);
+    openConfirmModal("댓글을 삭제하시겠습니까?", async () => {
+      setIsActionLoading(true);
+      try {
+        await boardApi.deleteComment(Number(postId), commentId);
+        const commentRes = await boardApi.getComments(Number(postId));
+        if (commentRes.data.code === "SUCCESS") {
+          setComments(commentRes.data.data.items);
+        }
+      } catch (error) {
+        showAlert("댓글 삭제에 실패했습니다.");
+      } finally {
+        setIsActionLoading(false);
       }
-    } catch (error) {
-      showAlert("댓글 삭제에 실패했습니다.");
-    } finally {
-      setIsActionLoading(false);
-    }
+    });
   };
 
   if (isLoading) return (
@@ -271,6 +302,18 @@ const PostDetail = () => {
   return (
     <div className="bg-[#F9F5F0] h-screen flex flex-col font-nanum max-w-[450px] mx-auto relative">
       <Modal isOpen={isModalOpen} message={modalMessage} onClose={() => setIsModalOpen(false)} />
+      <Modal
+        isOpen={isConfirmModalOpen}
+        title="삭제 확인"
+        message={confirmMessage}
+        onClose={closeConfirmModal}
+        showCancel
+        cancelText="취소"
+        confirmText="삭제"
+        confirmVariant="danger"
+        onConfirm={handleConfirmAction}
+        isConfirmLoading={isConfirmLoading}
+      />
 
       {/* 헤더 */}
       <header className="flex justify-between items-center h-[60px] px-6 bg-white/80 backdrop-blur-md sticky top-0 z-50 shadow-sm transition-all">

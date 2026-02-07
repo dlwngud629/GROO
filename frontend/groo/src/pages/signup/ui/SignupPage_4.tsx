@@ -29,6 +29,10 @@ const SignupPage_4 = () => {
     if (!location.state) {
       showAlert("회원가입 정보가 없습니다. 다시 시도해주세요.");
       navigate("/signup/1");
+      return;
+    }
+    if (typeof location.state.region === "string") {
+      setSelectedRegion(location.state.region);
     }
   }, [location, navigate]);
 
@@ -48,7 +52,14 @@ const SignupPage_4 = () => {
     <SignupLayout
       step={4}
       title={<><span className="text-[#A3C68C]">활동 지역</span>을<br />선택해주세요.</>}
-      onBack={() => navigate("/signup/3", { state: location.state })}
+      onBack={() =>
+        navigate("/signup/3", {
+          state: {
+            ...location.state,
+            region: selectedRegion || location.state?.region,
+          },
+        })
+      }
       onNext={handleSubmit}
       isNextDisabled={!selectedRegion}
     >
@@ -59,10 +70,7 @@ const SignupPage_4 = () => {
       />
 
       <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
-        <div className="bg-white rounded-[32px] p-8 shadow-sm border border-white">
-          <label className="text-[11px] font-black text-[#A3C68C] uppercase tracking-[0.2em] mb-4 block ml-1 opacity-70">
-            Select Your Region
-          </label>
+        <div className="bg-white rounded-[32px] p-8 shadow-sm border border-white ">
           <Select
             options={regionOptions}
             value={selectedRegion}

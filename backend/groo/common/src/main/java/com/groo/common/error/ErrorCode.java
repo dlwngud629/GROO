@@ -58,7 +58,7 @@ public enum ErrorCode {
     EVENT_NOT_FOUND(404, "등록된 일정을 찾을 수 없습니다."),
 
     // 6. 파일 (FILE)
-    FILE_SIZE_EXCEEDED(400, "파일 용량이 10MB를 초과했습니다."),
+    FILE_SIZE_EXCEEDED(413, "파일 용량 제한을 초과했습니다."),
     FILE_UPLOAD_FAIL(500, "파일 업로드에 실패했습니다."),
     INVALID_FILE_TYPE(400, "지원하지 않는 파일 형식입니다."),
 

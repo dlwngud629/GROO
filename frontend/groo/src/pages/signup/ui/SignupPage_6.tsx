@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { memberApi } from "../../../shared/api/member";
 import { useAuthStore } from "../../../entities/user/model/store";
+import { markChildOnboardingPending } from "../../../shared/lib/onboarding";
 import Modal from "../../../shared/ui/Modal/Modal";
 import SignupLayout from "../../../shared/ui/Layout/SignupLayout";
 import Input from "../../../shared/ui/Input/Input";
@@ -30,6 +31,13 @@ const SignupPage_6 = () => {
     if (!location.state) {
       showAlert("회원가입 정보가 없습니다. 다시 시도해주세요.");
       navigate("/signup/1");
+      return;
+    }
+    if (typeof location.state.password === "string") {
+      setPassword(location.state.password);
+    }
+    if (typeof location.state.passwordConfirm === "string") {
+      setPasswordConfirm(location.state.passwordConfirm);
     }
   }, [location, navigate]);
 
@@ -58,6 +66,7 @@ const SignupPage_6 = () => {
 
       if (res?.code === "SUCCESS") {
         if (res.data.accessToken) {
+          markChildOnboardingPending();
           setAccessToken(res.data.accessToken);
         }
         navigate("/signup/finish", { state: { isKakao } });
@@ -75,7 +84,15 @@ const SignupPage_6 = () => {
     <SignupLayout
       step={6}
       title={isKakao ? <><span className="text-[#A3C68C]">가입</span>을 완료할까요?</> : <><span className="text-[#A3C68C]">비밀번호</span>를<br />설정해주세요.</>}
-      onBack={() => navigate("/signup/5", { state: location.state })}
+      onBack={() =>
+        navigate("/signup/5", {
+          state: {
+            ...location.state,
+            password,
+            passwordConfirm,
+          },
+        })
+      }
       onNext={handleSignup}
       nextButtonText="회원가입 하기"
       isNextDisabled={!isKakao && !isPasswordMatch}
