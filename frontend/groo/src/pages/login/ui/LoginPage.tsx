@@ -24,9 +24,10 @@ const LoginPage = () => {
   };
 
   const onLogin = async () => {
-    if (!email || !password || isLoading) return;
+    const normalizedEmail = email.trim();
+    if (!normalizedEmail || !password || isLoading) return;
     try {
-      await handleEmailLogin(email, password);
+      await handleEmailLogin(normalizedEmail, password);
     } catch (error: any) {
       const msg = error.response?.data?.message || "아이디 또는 비밀번호를 확인해주세요.";
       showAlert(msg);
@@ -34,11 +35,11 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="flex flex-col h-screen bg-white font-nanum relative">
+    <div className="flex flex-col min-h-[100dvh] bg-[#F9F5F0] font-nanum relative max-w-[450px] mx-auto">
       {/* 화면 전체를 막는 투명 오버레이 (isLoading 시에만 나타남) */}
       {isLoading && <div className="absolute inset-0 z-[100] cursor-wait" />}
 
-      <div className={`flex-1 flex flex-col max-w-[400px] w-full mx-auto px-6 py-8 transition-opacity duration-300 ${isLoading ? 'opacity-60' : 'opacity-100'}`}>
+      <div className={`flex-1 flex flex-col max-w-[400px] w-full mx-auto px-6 pt-8 pb-6 transition-opacity duration-300 ${isLoading ? 'opacity-60' : 'opacity-100'}`}>
         <Modal
           isOpen={isModalOpen}
           message={modalMessage}
@@ -59,6 +60,12 @@ const LoginPage = () => {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             disabled={isLoading}
+            autoComplete="email"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                void onLogin();
+              }
+            }}
           />
           <Input
             type={showPassword ? "text" : "password"}
@@ -66,6 +73,12 @@ const LoginPage = () => {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             disabled={isLoading}
+            autoComplete="current-password"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                void onLogin();
+              }
+            }}
             rightElement={
               <button 
                 onClick={() => setShowPassword(!showPassword)} 
@@ -82,7 +95,7 @@ const LoginPage = () => {
               variant="primary"
               size="full"
               onClick={onLogin}
-              disabled={isLoading || !email || !password}
+              disabled={isLoading || !email.trim() || !password}
             >
               {isLoading ? "로그인 중..." : "로그인"}
             </Button>
@@ -105,7 +118,7 @@ const LoginPage = () => {
           </Button>
         </div>
 
-        <div className="mt-auto pt-8 pb-4 text-center">
+        <div className="mt-auto pt-8 text-center" style={{ paddingBottom: "calc(16px + var(--safe-area-bottom))" }}>
           <nav className="inline-flex items-center gap-6 text-sm text-gray-400 font-bold">
             <button 
               className={`transition-colors ${isLoading ? 'cursor-not-allowed opacity-50' : 'hover:text-[#50483d]'}`} 

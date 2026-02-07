@@ -15,6 +15,7 @@ import com.groo.domain.board.entity.Post;
 import com.groo.domain.board.entity.PostHistory;
 import com.groo.domain.board.service.PostDetail;
 import com.groo.domain.board.service.PostService;
+import com.groo.domain.board.service.RecommendationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -30,6 +32,7 @@ public class PostApiService {
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final PostService postService;
+    private final RecommendationService recommendationService;
 
     @Transactional(readOnly = true)
     public PostListResponse getPosts(
@@ -59,8 +62,15 @@ public class PostApiService {
                 ? fetchedPosts.subList(0, requestSize)
                 : fetchedPosts;
 
+        Set<Long> recommendedPostIds = recommendationService.getRecommendedPostIds(
+                currentMemberId,
+                posts.stream()
+                        .map(Post::getPostId)
+                        .toList()
+        );
+
         List<PostListItem> items = posts.stream()
-                .map(this::toPostListItem)
+                .map(post -> toPostListItem(post, recommendedPostIds.contains(post.getPostId())))
                 .toList();
 
         Long nextCursor = hasNext && !posts.isEmpty()
@@ -85,6 +95,7 @@ public class PostApiService {
                 post.getBoard().getBoardId(),
                 post.getTitle(),
                 post.getMember().getMemberId(),
+                post.getMember().getNickname(),
                 formatDateTime(post.getCreatedAt()),
                 post.getRecommendationCount(),
                 content,
@@ -130,14 +141,16 @@ public class PostApiService {
         postService.deletePost(postId, memberId);
     }
 
-    private PostListItem toPostListItem(Post post) {
+    private PostListItem toPostListItem(Post post, boolean recommended) {
         return new PostListItem(
                 post.getPostId(),
                 post.getBoard().getBoardId(),
                 post.getTitle(),
                 post.getMember().getMemberId(),
+                post.getMember().getNickname(),
                 formatDateTime(post.getCreatedAt()),
-                post.getRecommendationCount()
+                post.getRecommendationCount(),
+                recommended
         );
     }
 

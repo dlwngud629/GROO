@@ -1,6 +1,7 @@
 // 회원가입3_닉네임 입력 페이지
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { Plus } from "lucide-react";
 import { memberApi } from "../../../shared/api/member";
 import Modal from "../../../shared/ui/Modal/Modal";
 import SignupLayout from "../../../shared/ui/Layout/SignupLayout";
@@ -111,7 +112,7 @@ const SignupPage_3 = () => {
   return (
     <SignupLayout
       step={3}
-      title={<><span className="text-green-500">닉네임</span>과<br /><span className="text-green-500">프로필 사진</span>을 입력해주세요.</>}
+      title={<><span className="text-[#A3C68C]">닉네임</span>과<br /><span className="text-[#A3C68C]">프로필 사진</span>을 입력해주세요.</>}
       onBack={() => navigate(location.state?.isKakao ? "/login" : "/signup/2")}
       onNext={handleSubmit}
       isNextDisabled={!nickname.trim() || checkResult !== "available"}
@@ -123,7 +124,7 @@ const SignupPage_3 = () => {
         onClose={() => setIsModalOpen(false)}
       />
 
-      <div className="flex flex-col items-center mb-10">
+      <div className="flex flex-col items-center mb-12 animate-in fade-in zoom-in-95 duration-500">
         <input
           id="profile-image-input"
           type="file"
@@ -131,51 +132,60 @@ const SignupPage_3 = () => {
           onChange={handleImageSelect}
           className="hidden"
         />
-        <label
-          htmlFor="profile-image-input"
-          className="w-32 h-32 rounded-full bg-gray-100 border-2 border-gray-200 flex items-center justify-center cursor-pointer overflow-hidden mb-4 shadow-inner"
-        >
-          {profileImagePreview ? (
-            <img src={profileImagePreview} alt="Profile" className="w-full h-full object-cover" />
-          ) : (
-            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#C0C0C0" strokeWidth="1.5">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-              <circle cx="12" cy="7" r="4" />
-            </svg>
-          )}
-        </label>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => document.getElementById("profile-image-input")?.click()}
-        >
-          프로필 사진 수정하기
-        </Button>
+        <div className="relative group">
+          <label
+            htmlFor="profile-image-input"
+            className="block w-36 h-36 bg-white p-2 pb-8 rounded-sm shadow-xl rotate-[-2deg] transition-transform hover:rotate-0 duration-300 cursor-pointer border border-[#EADFC8]/30"
+          >
+            <div className="w-full h-full bg-gray-50 overflow-hidden relative border border-[#EADFC8]/20">
+              {profileImagePreview ? (
+                <img src={profileImagePreview} alt="Profile" className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-[#EADFC8]">
+                  <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </div>
+              )}
+            </div>
+            <div className="absolute bottom-1 left-0 right-0 text-center text-[9px] font-black text-[#A3C68C] opacity-40 tracking-widest uppercase">My Avatar</div>
+          </label>
+          <button 
+            onClick={() => document.getElementById("profile-image-input")?.click()}
+            className="absolute -bottom-2 -right-2 w-10 h-10 bg-[#A3C68C] text-white rounded-full flex items-center justify-center shadow-lg border-2 border-white active:scale-90 transition-transform"
+          >
+            <Plus size={24} strokeWidth={3} />
+          </button>
+        </div>
       </div>
 
-      <Input
-        placeholder="닉네임"
-        value={nickname}
-        onChange={(e) => {
-          setNickname(e.target.value);
-          setCheckResult("none");
-        }}
-        error={checkResult === "duplicated" ? "이미 사용 중인 닉네임입니다." : ""}
-        rightElement={
-          <Button
-            variant="ghost"
-            size="sm"
-            className="bg-gray-100 hover:bg-gray-200 text-gray-600"
-            onClick={handleCheckNickname}
-            disabled={isChecking || !nickname.trim()}
-          >
-            {isChecking ? "확인중" : "중복확인"}
-          </Button>
-        }
-      />
-      {checkResult === "available" && (
-        <p className="text-green-500 text-xs ml-1 mt-1 font-bold">사용 가능한 닉네임입니다.</p>
-      )}
+      <div className="space-y-4">
+        <Input
+          placeholder="나를 부를 이름을 지어주세요"
+          value={nickname}
+          onChange={(e) => {
+            setNickname(e.target.value);
+            setCheckResult("none");
+          }}
+          error={checkResult === "duplicated" ? "이미 사용 중인 닉네임입니다." : ""}
+          className="text-lg"
+          rightElement={
+            <Button
+              variant="ghost"
+              size="none"
+              className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${nickname.trim() ? "bg-[#E6F5EB] text-[#A3C68C]" : "bg-gray-50 text-gray-300"}`}
+              onClick={handleCheckNickname}
+              disabled={isChecking || !nickname.trim()}
+            >
+              {isChecking ? "확인중" : "중복확인"}
+            </Button>
+          }
+        />
+        {checkResult === "available" && (
+          <p className="text-[#A3C68C] text-[11px] ml-2 mt-1 font-black flex items-center gap-1 animate-in fade-in">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#A3C68C]" />
+            사용 가능한 닉네임입니다.
+          </p>
+        )}
+      </div>
     </SignupLayout>
   );
 };

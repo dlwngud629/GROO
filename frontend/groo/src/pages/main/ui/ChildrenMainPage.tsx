@@ -81,9 +81,13 @@ const ChildrenMainPage = () => {
         <main className="flex-1 flex flex-col items-center justify-center relative px-6 py-4 min-h-0">
           {/* Character and Floating Animation */}
           <div className="flex flex-col items-center mb-6">
-            <div className="mb-2 flex flex-col items-center bg-white/40 px-4 py-1.5 rounded-full border border-white/50 backdrop-blur-sm shadow-sm">
-              <span className="text-[13px] font-black text-[#5D564E] tracking-tight">{dateString}</span>
-              <span className="text-[9px] font-bold text-[#A3C68C] uppercase tracking-widest -mt-0.5">Ssukssuki & {selectedChild?.nickname}</span>
+            <div className="mb-2 flex flex-col items-center bg-white/45 px-5 py-2.5 rounded-2xl border border-white/60 backdrop-blur-sm shadow-sm">
+              <span className="text-[24px] leading-tight font-black text-[#7A4F2E] tracking-tight">
+                {selectedChild?.nickname || "우리 아이"}
+              </span>
+              <span className="text-[12px] font-black text-[#6F8F74] mt-0.5">
+                {dateString}
+              </span>
             </div>
 
             <motion.div 
@@ -95,7 +99,7 @@ const ChildrenMainPage = () => {
               <img
                 src={treeBasic}
                 alt="Character"
-                className="relative w-40 h-40 sm:w-48 sm:h-48 object-contain drop-shadow-2xl"
+                className="relative w-56 h-56 sm:w-64 sm:h-64 object-contain drop-shadow-2xl"
               />
             </motion.div>
           </div>
@@ -103,30 +107,36 @@ const ChildrenMainPage = () => {
           {/* Action Buttons - Cute Tree Style for Kids */}
           <div className="w-full space-y-4 mb-8 max-w-[340px] shrink-0">
             <button
-              className="w-full bg-white/80 backdrop-blur-md rounded-[40px] rounded-tl-xl p-5 flex items-center gap-5 shadow-lg shadow-black/5 hover:scale-[1.05] active:scale-95 transition-all border border-white group relative"
+              className="w-full bg-white/85 backdrop-blur-md rounded-[28px] p-4 flex items-center gap-4 shadow-lg shadow-black/5 hover:scale-[1.03] active:scale-95 transition-all border border-[#F3E9DA] group relative"
               onClick={() => navigate("/avatar")}
             >
-              <div className="absolute top-0 right-10 w-4 h-1 bg-[#8B5E3C]/10 rounded-full"></div>
-              <div className="w-12 h-12 rounded-[20px] bg-gradient-to-br from-[#FFD93D] to-[#FF923F] flex items-center justify-center text-white shadow-md group-hover:rotate-12 transition-transform">
-                <Sparkles size={24} />
+              <div className="w-12 h-12 rounded-2xl bg-[linear-gradient(140deg,#FFD770_0%,#FFB55A_100%)] flex items-center justify-center text-white shadow-md group-hover:rotate-12 transition-transform">
+                <Sparkles size={22} />
               </div>
-              <div className="text-left">
-                <div className="text-[10px] text-slate-400 font-black uppercase tracking-widest mb-0.5">Customize</div>
-                <div className="text-[17px] font-black text-[#A3C68C]">쑥쑥이 꾸며주기</div>
+              <div className="text-left flex-1">
+                <div className="text-[18px] font-black text-[#7A4F2E] leading-tight">
+                  쑥쑥이 꾸며주기
+                </div>
+                <div className="text-[12px] font-bold text-[#6F8F74] mt-0.5">
+                  모자랑 옷을 골라서 예쁘게 꾸며봐요
+                </div>
               </div>
             </button>
 
             <button
-              className="w-full bg-white/80 backdrop-blur-md rounded-[40px] rounded-tr-xl p-5 flex items-center gap-5 shadow-lg shadow-black/5 hover:scale-[1.05] active:scale-95 transition-all border border-white group relative"
+              className="w-full bg-white/85 backdrop-blur-md rounded-[28px] p-4 flex items-center gap-4 shadow-lg shadow-black/5 hover:scale-[1.03] active:scale-95 transition-all border border-[#E4EFE7] group relative"
               onClick={() => navigate("/chat/children")}
             >
-              <div className="absolute top-0 left-10 w-4 h-1 bg-[#8B5E3C]/10 rounded-full"></div>
-              <div className="w-12 h-12 rounded-[20px] bg-gradient-to-br from-[#A5D6A7] to-[#81C784] flex items-center justify-center text-white shadow-md group-hover:scale-110 transition-transform">
-                <MessageCircle size={24} />
+              <div className="w-12 h-12 rounded-2xl bg-[linear-gradient(140deg,#A7D39D_0%,#83BF8D_100%)] flex items-center justify-center text-white shadow-md group-hover:scale-110 transition-transform">
+                <MessageCircle size={22} />
               </div>
-              <div className="text-left">
-                <div className="text-[10px] text-slate-400 font-black uppercase tracking-widest mb-0.5">Talk Together</div>
-                <div className="text-[17px] font-black text-[#A3C68C]">쑥쑥이랑 대화하기</div>
+              <div className="text-left flex-1">
+                <div className="text-[18px] font-black text-[#7A4F2E] leading-tight">
+                  쑥쑥이랑 대화하기
+                </div>
+                <div className="text-[12px] font-bold text-[#6F8F74] mt-0.5">
+                  오늘 기분이 어떤지 쑥쑥이에게 말해봐요
+                </div>
               </div>
             </button>
           </div>

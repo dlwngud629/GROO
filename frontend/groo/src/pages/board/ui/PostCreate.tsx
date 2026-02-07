@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Smile } from "lucide-react";
 import { boardApi } from "../../../shared/api/board";
 import { useBoardStore } from "../../../entities/board/model/store";
@@ -9,7 +9,14 @@ import Button from "../../../shared/ui/Button/Button";
 
 const PostCreate = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { boards, setBoards } = useBoardStore();
+  const parsedEditPostId = Number(searchParams.get("postId"));
+  const isEditMode =
+    searchParams.get("mode") === "edit" &&
+    Number.isFinite(parsedEditPostId) &&
+    parsedEditPostId > 0;
+  const editPostId = isEditMode ? parsedEditPostId : null;
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [selectedBoardId, setSelectedBoardId] = useState<number | null>(null);
@@ -32,7 +39,7 @@ const PostCreate = () => {
           const firstSelectableBoard = boardList.find(
             (board: any) => board.boardName !== "인기글",
           );
-          if (firstSelectableBoard) {
+          if (firstSelectableBoard && !isEditMode) {
             setSelectedBoardId(firstSelectableBoard.boardId);
           }
         }
@@ -40,11 +47,78 @@ const PostCreate = () => {
         console.error("Failed to fetch boards:", error);
       }
     };
-    fetchBoards();
-  }, [setBoards]);
+    void fetchBoards();
+  }, [isEditMode, setBoards]);
+
+  useEffect(() => {
+    if (!isEditMode || !editPostId) return;
+    let cancelled = false;
+
+    const fetchPostDetail = async () => {
+      setIsLoading(true);
+      try {
+        const response = await boardApi.getPostDetail(editPostId);
+        if (cancelled) return;
+        if (response.data.code === "SUCCESS") {
+          const postDetail = response.data.data;
+          setTitle(postDetail.title ?? "");
+          setContent(postDetail.content ?? "");
+          setSelectedBoardId(postDetail.boardId);
+        } else {
+          showAlert("게시글 정보를 불러오지 못했습니다.");
+        }
+      } catch (error: any) {
+        if (!cancelled) {
+          const errorCode = error?.response?.data?.code;
+          if (errorCode === "POST_NOT_FOUND") {
+            showAlert("이미 삭제되었거나 존재하지 않는 게시글입니다.");
+          } else {
+            showAlert("게시글 정보를 불러오지 못했습니다.");
+          }
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    void fetchPostDetail();
+    return () => {
+      cancelled = true;
+    };
+  }, [editPostId, isEditMode]);
 
   const handleComplete = async () => {
     if (!title.trim() || !content.trim() || isLoading) return;
+
+    if (isEditMode) {
+      if (!editPostId) {
+        showAlert("수정할 게시글 정보가 올바르지 않습니다.");
+        return;
+      }
+      setIsLoading(true);
+      try {
+        const response = await boardApi.updatePost(editPostId, title, content);
+        if (response.data.code === "SUCCESS") {
+          navigate(`/boards/${editPostId}`, { replace: true });
+        }
+      } catch (error: any) {
+        const errorData = error.response?.data;
+        if (errorData?.code === "INVALID_INPUT_VALUE") {
+          showAlert("입력값이 올바르지 않습니다.");
+        } else if (errorData?.code === "POST_NOT_FOUND") {
+          showAlert("존재하지 않는 게시글입니다.");
+        } else if (errorData?.code === "UNAUTHORIZED_POST_ACCESS") {
+          showAlert("작성자만 게시글을 수정할 수 있습니다.");
+        } else {
+          showAlert("게시글 수정에 실패했습니다.");
+        }
+      } finally {
+        setIsLoading(false);
+      }
+      return;
+    }
 
     if (!selectedBoardId) {
       showAlert("게시판을 선택해주세요.");
@@ -94,16 +168,22 @@ const PostCreate = () => {
         >
           취소
         </button>
-        <span className="text-lg font-black text-[#5D564E] tracking-tight italic opacity-80">Write</span>
+        <span className="text-lg opacity-90 groo-header-title">
+          {isEditMode ? "글수정" : "글쓰기"}
+        </span>
         <Button
           variant="ghost"
           size="none"
-          className={`text-sm font-black transition-all ${title && content ? "text-[#A3C68C] hover:scale-105" : "text-[#EADFC8] pointer-events-none"}`}
+          className={`text-sm font-black transition-all ${
+            title.trim() && content.trim()
+              ? "text-[#A3C68C] hover:scale-105"
+              : "text-[#EADFC8] pointer-events-none"
+          }`}
           onClick={handleComplete}
           isLoading={isLoading}
-          disabled={!title || !content}
+          disabled={!title.trim() || !content.trim()}
         >
-          완료
+          {isEditMode ? "수정" : "완료"}
         </Button>
       </header>
 
@@ -119,30 +199,44 @@ const PostCreate = () => {
             disabled={isLoading}
           />
 
-          <div className="py-6 shrink-0">
-            <label className="text-[11px] font-black text-[#A3C68C] uppercase tracking-[0.2em] mb-4 block ml-1 opacity-70">
-              Select Category
-            </label>
-            <div className="flex gap-2 flex-wrap">
-              {boards
-                .filter((board: any) => board.boardName !== "인기글")
-                .map((board: any) => (
-                  <button
-                    key={board.boardId}
-                    type="button"
-                    disabled={isLoading}
-                    onClick={() => setSelectedBoardId(board.boardId)}
-                    className={`px-5 py-2 rounded-full text-[13px] font-black transition-all duration-300 ${
-                      selectedBoardId === board.boardId
-                        ? "bg-[#A3C68C] text-white shadow-lg shadow-[#A3C68C]/20 scale-105"
-                        : "bg-gray-50 text-[#8B7E74] hover:bg-white hover:text-[#A3C68C] border border-transparent hover:border-[#E6F5EB]"
-                    }`}
-                  >
-                    {board.boardName}
-                  </button>
-                ))}
+          {!isEditMode && (
+            <div className="py-6 shrink-0">
+              <label className="text-[11px] font-black text-[#A3C68C] tracking-[0.2em] mb-4 block ml-1 opacity-70">
+                게시판 선택
+              </label>
+              <div className="flex gap-2 flex-wrap">
+                {boards
+                  .filter((board: any) => board.boardName !== "인기글")
+                  .map((board: any) => (
+                    <button
+                      key={board.boardId}
+                      type="button"
+                      disabled={isLoading}
+                      onClick={() => setSelectedBoardId(board.boardId)}
+                      className={`px-5 py-2 rounded-full text-[13px] font-black transition-all duration-300 ${
+                        selectedBoardId === board.boardId
+                          ? "bg-[#A3C68C] text-white shadow-lg shadow-[#A3C68C]/20 scale-105"
+                          : "bg-gray-50 text-[#8B7E74] hover:bg-white hover:text-[#A3C68C] border border-transparent hover:border-[#E6F5EB]"
+                      }`}
+                    >
+                      {board.boardName}
+                    </button>
+                  ))}
+              </div>
             </div>
-          </div>
+          )}
+
+          {isEditMode && (
+            <div className="py-6 shrink-0">
+              <label className="text-[11px] font-black text-[#A3C68C] tracking-[0.2em] mb-4 block ml-1 opacity-70">
+                게시판
+              </label>
+              <div className="inline-flex px-4 py-2 rounded-full text-[13px] font-black bg-[#E6F5EB] text-[#6F8F74]">
+                {boards.find((board: any) => board.boardId === selectedBoardId)
+                  ?.boardName ?? "불러오는 중"}
+              </div>
+            </div>
+          )}
 
           <textarea
             className="flex-1 py-4 text-base font-medium text-[#5D564E] border-none outline-none resize-none leading-relaxed placeholder:text-[#EADFC8]/50 min-h-[250px]"
@@ -159,8 +253,18 @@ const PostCreate = () => {
             <Smile size={18} strokeWidth={3} />
           </div>
           <p className="text-[12px] text-[#5D564E] font-bold leading-relaxed">
-            게시글을 작성하면 <span className="text-[#A3C68C]">1 마일리지</span>를 드려요!<br />
-            서로를 존중하는 예쁜 마음으로 글을 남겨주세요.
+            {isEditMode ? (
+              <>
+                수정 내용은 게시글 이력으로 남아요.<br />
+                변경 전에 제목과 내용을 다시 한번 확인해주세요.
+              </>
+            ) : (
+              <>
+                게시글을 작성하면 <span className="text-[#A3C68C]">1 마일리지</span>를 드려요!
+                <br />
+                서로를 존중하는 예쁜 마음으로 글을 남겨주세요.
+              </>
+            )}
           </p>
         </div>
       </div>

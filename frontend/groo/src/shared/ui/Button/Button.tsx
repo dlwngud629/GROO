@@ -25,13 +25,13 @@ const Button = ({
   
   const variants = {
     primary: "bg-[#50483d] text-white hover:bg-[#5d564e] shadow-sm", // groo-brown-1
-    secondary: "bg-[#8A9A6D] text-white hover:bg-[#7a8a5d]", // groo-green-1 (Sage Green)
+    secondary: "bg-[#95B48A] text-white hover:bg-[#7a8a5d]", // groo-green-1 (Sage Green)
     outline: "border border-gray-300 text-gray-600 hover:bg-gray-50",
     ghost: "text-gray-500 hover:bg-gray-100 hover:text-gray-700",
     kakao: "bg-[#FEE500] text-[#3C1E1E] hover:bg-[#FDE500] shadow-sm",
-    "gradient-green": "bg-gradient-to-br from-[#8A9A6D] to-[#6B7B4E] text-white shadow-lg",
+    "gradient-green": "bg-gradient-to-br from-[#95B48A] to-[#6B7B4E] text-white shadow-lg",
     "gradient-teal": "bg-gradient-to-br from-teal-500 to-cyan-500 text-white shadow-lg",
-    "gradient-mixed": "bg-gradient-to-r from-[#8A9A6D] via-[#7A8A5D] to-[#50483d] text-white shadow-lg",
+    "gradient-mixed": "bg-gradient-to-r from-[#95B48A] via-[#7A8A5D] to-[#50483d] text-white shadow-lg",
   };
 
   const sizes = {
@@ -69,3 +69,4 @@ const Button = ({
 };
 
 export default Button;
+

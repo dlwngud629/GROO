@@ -59,7 +59,7 @@ const SignupPage_5 = () => {
   return (
     <SignupLayout
       step={5}
-      title={<><span className="text-green-500">생년월일</span>과 <span className="text-green-500">성별</span>을 입력하세요.</>}
+      title={<><span className="text-[#A3C68C]">생년월일</span>과<br /><span className="text-[#A3C68C]">성별</span>을 알려주세요.</>}
       onBack={() => navigate("/signup/4", { state: location.state })}
       onNext={handleSubmit}
       isNextDisabled={!isFormValid}
@@ -71,34 +71,40 @@ const SignupPage_5 = () => {
         onClose={() => setIsModalOpen(false)}
       />
 
-      <div className="space-y-10">
-        <div className="flex gap-2">
-          <Select options={yearOptions} value={year} onChange={(e) => setYear(e.target.value)} containerClassName="flex-[1.5]" />
-          <Select options={monthOptions} value={month} onChange={(e) => setMonth(e.target.value)} containerClassName="flex-1" />
-          <Select options={dayOptions} value={day} onChange={(e) => setDay(e.target.value)} containerClassName="flex-1" />
+      <div className="space-y-12 animate-in fade-in slide-in-from-bottom-2 duration-500">
+        <div className="space-y-4">
+          <label className="text-[11px] font-black text-[#A3C68C] uppercase tracking-[0.2em] mb-3 ml-1 opacity-70">Birthday</label>
+          <div className="flex gap-2">
+            <Select options={yearOptions} value={year} onChange={(e) => setYear(e.target.value)} containerClassName="flex-[1.5]" className="font-bold" />
+            <Select options={monthOptions} value={month} onChange={(e) => setMonth(e.target.value)} containerClassName="flex-1" className="font-bold" />
+            <Select options={dayOptions} value={day} onChange={(e) => setDay(e.target.value)} containerClassName="flex-1" className="font-bold" />
+          </div>
         </div>
 
-        <div className="flex gap-4">
-          {["M", "F"].map((g) => (
-            <label
-              key={g}
-              className={`flex-1 h-14 flex items-center justify-center border-2 rounded-xl cursor-pointer transition-all ${
-                gender === g
-                  ? "border-green-500 bg-green-50 text-green-600 font-bold"
-                  : "border-gray-200 text-gray-400 font-medium"
-              }`}
-            >
-              <input
-                type="radio"
-                name="gender"
-                value={g}
-                checked={gender === g}
-                onChange={(e) => setGender(e.target.value as "M" | "F")}
-                className="hidden"
-              />
-              <span className="text-lg">{g === "M" ? "남성" : "여성"}</span>
-            </label>
-          ))}
+        <div className="space-y-4">
+          <label className="text-[11px] font-black text-[#A3C68C] uppercase tracking-[0.2em] mb-3 ml-1 opacity-70">Gender</label>
+          <div className="flex gap-4">
+            {["M", "F"].map((g) => (
+              <label
+                key={g}
+                className={`flex-1 h-[64px] flex items-center justify-center border-2 rounded-[24px] cursor-pointer transition-all duration-300 ${
+                  gender === g
+                    ? "border-[#A3C68C] bg-[#E6F5EB] text-[#A3C68C] shadow-md shadow-[#A3C68C]/10 scale-[1.02]"
+                    : "border-gray-100 bg-white text-gray-300 opacity-60"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="gender"
+                  value={g}
+                  checked={gender === g}
+                  onChange={(e) => setGender(e.target.value as "M" | "F")}
+                  className="hidden"
+                />
+                <span className="text-base font-black uppercase tracking-widest">{g === "M" ? "Boy" : "Girl"}</span>
+              </label>
+            ))}
+          </div>
         </div>
       </div>
     </SignupLayout>

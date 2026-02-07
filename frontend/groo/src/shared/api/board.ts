@@ -41,6 +41,13 @@ export const boardApi = {
   createPost: (boardId: number, title: string, content: string) =>
     api.post(`/boards/${boardId}/posts`, { title, content }),
 
+  // 게시글 수정
+  updatePost: (postId: number, title: string, content: string) =>
+    api.post(`/posts/${postId}/histories`, { title, content }),
+
+  // 게시글 삭제
+  deletePost: (postId: number) => api.delete(`/posts/${postId}`),
+
   // 댓글 작성
   createComment: (postId: number, content: string) =>
     api.post(`/posts/${postId}/comments`, { commentContent: content }),

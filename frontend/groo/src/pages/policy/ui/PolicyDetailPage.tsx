@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { ArrowLeft, ExternalLink, Calendar, Users, Info, Heart } from "lucide-react";
 import { policyApi } from "../../../shared/api/policy";
 import type { Policy } from "../../../shared/api/policy";
 
@@ -10,72 +11,49 @@ const PolicyDetailPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // 카테고리 배지 색상
-  const getCategoryColor = (category: string) => {
-    const colors: Record<string, string> = {
-      영유아: "bg-pink-100 text-pink-700",
-      아동: "bg-blue-100 text-blue-700",
-      청소년: "bg-purple-100 text-purple-700",
-      청년: "bg-green-100 text-green-700",
-      중장년: "bg-yellow-100 text-yellow-700",
-      노년: "bg-gray-100 text-gray-700",
-      임신: "bg-rose-100 text-rose-700",
-      출산: "bg-orange-100 text-orange-700",
-    };
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+      return;
+    }
+    navigate("/policy", { replace: true });
+  };
 
-    return colors[category] || "bg-gray-100 text-gray-700";
+  const getCategoryStyle = (category: string) => {
+    const firstCat = category.split(",")[0].trim();
+    const styleMap: Record<string, string> = {
+      영유아: "bg-[#E6F5EB] text-[#A3C68C]",
+      아동: "bg-blue-50 text-blue-400",
+      청소년: "bg-purple-50 text-purple-400",
+      청년: "bg-green-50 text-green-400",
+      임신: "bg-[#FFF0E3] text-[#F4A261]",
+      출산: "bg-orange-50 text-orange-400",
+    };
+    return styleMap[firstCat] || "bg-gray-50 text-gray-400";
   };
 
   useEffect(() => {
     const fetchPolicy = async () => {
       if (!policyId) return;
-
       try {
         setLoading(true);
-
-        // API 호출
         const response = await policyApi.getPolicyDetail(Number(policyId));
         setPolicy(response.data);
       } catch (err) {
-        console.error("정책 상세 조회 실패:", err);
         setError("정책 정보를 불러오는데 실패했습니다.");
       } finally {
         setLoading(false);
       }
     };
-
     fetchPolicy();
   }, [policyId]);
 
-  const getRegionName = (region: string) => {
-    const regionMap: Record<string, string> = {
-      SEOUL: "서울",
-      BUSAN: "부산",
-      DAEGU: "대구",
-      INCHEON: "인천",
-      GWANGJU: "광주",
-      DAEJEON: "대전",
-      ULSAN: "울산",
-      SEJONG: "세종",
-      GYEONGGI: "경기",
-      GANGWON: "강원",
-      CHUNGBUK: "충북",
-      CHUNGNAM: "충남",
-      JEONBUK: "전북",
-      JEONNAM: "전남",
-      GYEONGBUK: "경북",
-      GYEONGNAM: "경남",
-      JEJU: "제주",
-    };
-    return regionMap[region] || region;
-  };
-
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F5F5F5] flex items-center justify-center font-nanum max-w-[450px] mx-auto">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">로딩 중...</p>
+      <div className="min-h-screen bg-[#F9F5F0] flex items-center justify-center max-w-[450px] mx-auto">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-10 h-10 border-4 border-[#A3C68C]/20 border-t-[#A3C68C] rounded-full animate-spin" />
+          <p className="text-xs text-[#8B7E74] font-black tracking-widest">정책 정보를 불러오는 중</p>
         </div>
       </div>
     );
@@ -83,128 +61,119 @@ const PolicyDetailPage = () => {
 
   if (error || !policy) {
     return (
-      <div className="min-h-screen bg-[#F5F5F5] flex items-center justify-center p-4 font-nanum max-w-[450px] mx-auto">
-        <div className="text-center">
-          <p className="text-red-500 mb-4">
-            {error || "정책을 찾을 수 없습니다."}
-          </p>
-          <button
-            onClick={() => navigate("/policy")}
-            className="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700"
-          >
-            목록으로 돌아가기
-          </button>
+      <div className="min-h-screen bg-[#F9F5F0] flex items-center justify-center p-6 max-w-[450px] mx-auto">
+        <div className="bg-white rounded-[40px] p-10 shadow-sm border border-white flex flex-col items-center text-center">
+          <Info size={48} className="text-red-200 mb-4" />
+          <p className="text-[#5D564E] font-black mb-6">{error || "정책을 찾을 수 없습니다."}</p>
+          <button onClick={() => navigate("/policy")} className="px-8 py-3 bg-[#A3C68C] text-white rounded-full font-black text-sm shadow-lg shadow-[#A3C68C]/20 active:scale-95 transition-all">목록으로 돌아가기</button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F5F5] pb-20 font-nanum max-w-[450px] mx-auto">
+    <div className="min-h-screen bg-[#F9F5F0] font-nanum max-w-[450px] mx-auto flex flex-col relative pb-10">
       {/* 헤더 */}
-      <div className="py-[15px] px-5">
-        <div className="flex justify-between items-center">
-          <div className="cursor-pointer" onClick={() => navigate("/policy")}>
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#000"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <line x1="19" y1="12" x2="5" y2="12"></line>
-              <polyline points="12 19 5 12 12 5"></polyline>
-            </svg>
-          </div>
-          <h1 className="text-lg font-bold text-gray-800 absolute left-1/2 -translate-x-1/2">
-            정책 상세
-          </h1>
-          <div className="w-6"></div>
-        </div>
-      </div>
+      <header className="p-5 bg-white/50 backdrop-blur-md h-[60px] flex items-center shrink-0 border-b border-[#EADFC8]/30 sticky top-0 z-50 relative">
+        <button
+          type="button"
+          onClick={handleBack}
+          className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/50 transition-colors active:scale-90 z-10"
+          aria-label="뒤로가기"
+        >
+          <ArrowLeft size={24} className="text-[#5D564E]" strokeWidth={2.5} />
+        </button>
+        <h1 className="absolute left-1/2 -translate-x-1/2 text-lg opacity-90 pointer-events-none groo-header-title">
+          정책 상세
+        </h1>
+        <div className="w-10 h-10" aria-hidden />
+      </header>
 
-      {/* 컨텐츠 */}
-      <div className="p-4 space-y-4">
-        {/* 제목 및 기본 정보 */}
-        <div className="bg-white rounded-lg shadow-sm p-6 mb-4">
-          <div className="flex items-start justify-between mb-4">
-            <h2 className="text-2xl font-bold text-gray-800 flex-1 pr-4">
-              {policy.title}
-            </h2>
-            <span className="text-sm bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full whitespace-nowrap">
-              {getRegionName(policy.regionCode)}
-            </span>
-          </div>
-
+      <div className="flex-1 overflow-y-auto px-6 py-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+        {/* 메인 정보 카드 */}
+        <section className="bg-white rounded-[40px] p-8 shadow-sm border border-white mb-6 relative overflow-hidden">
+          <div className="absolute top-0 right-12 w-8 h-1.5 bg-[#A3C68C]/10 rounded-full" />
+          
           <div className="flex flex-wrap gap-2 mb-4">
-            {policy.category.split(",").map((cat, index) => (
-              <span
-                key={index}
-                className={`text-sm px-3 py-1 rounded-full ${getCategoryColor(cat.trim())}`}
-              >
-                {cat.trim()}
+            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${getCategoryStyle(policy.category)}`}>
+              {policy.category.split(",")[0]}
+            </span>
+            {policy.regionName && (
+              <span className="px-2.5 py-0.5 rounded-full bg-white text-[#8B7E74] text-[10px] font-black uppercase tracking-wider border border-[#EADFC8]/50">
+                {policy.regionName}
               </span>
-            ))}
+            )}
           </div>
 
-          <div className="grid grid-cols-2 gap-4 text-sm">
-            <div className="bg-gray-50 p-3 rounded-lg">
-              <p className="text-gray-500 mb-1">대상 연령</p>
-              <p className="font-semibold text-gray-800">
-                {policy.minAge}세 ~{" "}
-                {policy.maxAge === 150 ? "제한없음" : `${policy.maxAge}세`}
+          <h2 className="text-2xl font-black text-[#5D564E] leading-tight mb-8">
+            {policy.title}
+          </h2>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="bg-[#FDFCFB] p-4 rounded-3xl border border-[#EADFC8]/30">
+              <div className="flex items-center gap-2 mb-1.5 opacity-60">
+                <Users size={14} className="text-[#A3C68C]" strokeWidth={3} />
+                <span className="text-[10px] font-black text-[#8B7E74] tracking-widest">연령</span>
+              </div>
+              <p className="text-[13px] font-black text-[#5D564E]">
+                {policy.minAge}세 ~ {policy.maxAge === 150 ? "제한없음" : `${policy.maxAge}세`}
               </p>
             </div>
-            <div className="bg-gray-50 p-3 rounded-lg">
-              <p className="text-gray-500 mb-1">신청 기간</p>
-              <p className="font-semibold text-gray-800">
-                {policy.startDate && policy.endDate
-                  ? `${new Date(policy.startDate).toLocaleDateString("ko-KR")} ~ ${new Date(policy.endDate).toLocaleDateString("ko-KR")}`
-                  : "상시"}
+            <div className="bg-[#FDFCFB] p-4 rounded-3xl border border-[#EADFC8]/30">
+              <div className="flex items-center gap-2 mb-1.5 opacity-60">
+                <Calendar size={14} className="text-[#F4A261]" strokeWidth={3} />
+                <span className="text-[10px] font-black text-[#8B7E74] tracking-widest">기간</span>
+              </div>
+              <p className="text-[13px] font-black text-[#5D564E]">
+                {policy.endDate ? "상시 또는 마감일 확인" : "정보 없음"}
               </p>
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* 정책 내용 */}
-        <div className="bg-white rounded-lg shadow-sm p-6 mb-4">
-          <h3 className="text-lg font-bold text-gray-800 mb-3">정책 내용</h3>
-          <p className="text-gray-700 leading-relaxed whitespace-pre-line">
+        {/* 정책 내용 카드 */}
+        <section className="bg-white rounded-[32px] p-8 shadow-sm border border-white mb-6">
+          <div className="flex items-center gap-2 mb-6">
+            <div className="w-8 h-8 rounded-xl bg-[#E6F5EB] flex items-center justify-center text-[#A3C68C]">
+              <Info size={18} strokeWidth={3} />
+            </div>
+            <h3 className="text-base font-black text-[#5D564E]">정책 상세 내용</h3>
+          </div>
+          <p className="text-[15px] text-[#5D564E] leading-relaxed whitespace-pre-wrap font-medium">
             {policy.content}
           </p>
-        </div>
+        </section>
 
-        {/* 추가 정보 */}
-        <div className="bg-white rounded-lg shadow-sm p-6 mb-4">
-          <h3 className="text-lg font-bold text-gray-800 mb-3">추가 정보</h3>
-          <div className="space-y-2 text-sm text-gray-600">
-            <p>
-              <span className="font-semibold">정책 ID:</span>{" "}
-              {policy.externalId}
-            </p>
-            <p>
-              <span className="font-semibold">등록일:</span>{" "}
-              {policy.createdAt
-                ? new Date(policy.createdAt).toLocaleDateString("ko-KR")
-                : "-"}
-            </p>
+        {/* 추가 정보 카드 */}
+        <section className="bg-white rounded-[32px] p-8 shadow-sm border border-white mb-8">
+          <div className="flex items-center gap-2 mb-6">
+            <div className="w-8 h-8 rounded-xl bg-[#FFF0E3] flex items-center justify-center text-[#F4A261]">
+              <Heart size={18} fill="#F4A261" strokeWidth={0} />
+            </div>
+            <h3 className="text-base font-black text-[#5D564E]">기타 안내</h3>
           </div>
-        </div>
+          <div className="space-y-3">
+            <div className="flex justify-between items-center text-xs py-1 border-b border-gray-50">
+              <span className="font-bold text-[#8B7E74]">등록일</span>
+              <span className="font-black text-[#5D564E]">{policy.createdAt ? new Date(policy.createdAt).toLocaleDateString("ko-KR") : "-"}</span>
+            </div>
+            <div className="flex justify-between items-center text-xs py-1 border-b border-gray-50">
+              <span className="font-bold text-[#8B7E74]">정책 ID</span>
+              <span className="font-black text-[#5D564E]">{policy.externalId}</span>
+            </div>
+          </div>
+        </section>
 
-        {/* 상세 페이지 이동 버튼 */}
-        <div className="bg-transparent p-4">
-          <a
-            href={policy.detailUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="block w-full bg-[#52C41A80] text-white text-center font-semibold py-4 rounded-lg hover:bg-[#8A9A6D] transition-colors"
-          >
-            복지로에서 자세히 보기
-          </a>
-        </div>
+        {/* 액션 버튼 */}
+        <a
+          href={policy.detailUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center justify-center gap-3 w-full bg-[#5D564E] text-white py-5 rounded-[28px] font-black text-base shadow-xl shadow-[#5D564E]/20 hover:scale-[1.02] active:scale-95 transition-all group"
+        >
+          복지로에서 자세히 보기
+          <ExternalLink size={20} className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
+        </a>
       </div>
     </div>
   );

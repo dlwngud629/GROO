@@ -32,6 +32,7 @@ public class CommentApiService {
                 .map(comment -> new CommentItem(
                         comment.getPostCommentId(),
                         comment.getMember().getMemberId(),
+                        comment.getMember().getNickname(),
                         comment.getCommentContent(),
                         formatDateTime(comment.getCreatedAt())
                 ))

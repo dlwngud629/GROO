@@ -32,7 +32,10 @@ const ParentMainPage = () => {
         onClose={() => setIsModalOpen(false)}
       />
 
-      <div className="relative w-full h-[calc(100vh-80px)] bg-[#F9F5F0] text-slate-800 overflow-hidden font-nanum max-w-[450px] mx-auto box-border flex flex-col">
+      <div
+        className="relative w-full bg-[#F9F5F0] text-slate-800 overflow-hidden font-nanum max-w-[450px] mx-auto box-border flex flex-col"
+        style={{ minHeight: "calc(100dvh - 80px - var(--safe-area-bottom))" }}
+      >
         {/* Unified Earth Background (No Sky) */}
         <RotatingEarth />
 
@@ -66,7 +69,7 @@ const ParentMainPage = () => {
                 onClick={() => navigate("/profile")}
               >
                   <div className="flex flex-col items-end leading-none">
-                      <span className="text-[8px] text-[#A3C68C] font-black tracking-tight mb-0.5 uppercase">Point</span>
+                      <span className="text-[8px] text-[#A3C68C] font-black tracking-tight mb-0.5">마일리지</span>
                       <span className="text-xs font-black text-[#5D564E]">
                         {user?.mileage != null ? user.mileage.toLocaleString() : 0}
                       </span>
@@ -144,7 +147,7 @@ const ParentMainPage = () => {
                 ) : (
                   <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-[#FDFCFB] rounded-full">
                     <Plus size={32} className="text-[#EADFC8]" />
-                    <span className="text-[10px] text-[#EADFC8] font-black uppercase tracking-widest">Add Photo</span>
+                    <span className="text-[10px] text-[#EADFC8] font-black tracking-tight">사진 등록</span>
                   </div>
                 )}
               </label>
@@ -157,31 +160,40 @@ const ParentMainPage = () => {
             </div>
           </main>
 
-          {/* Action Cards - Cute Tree Style */}
-          <div className="px-8 pb-10 grid grid-cols-2 gap-5 shrink-0">
-            <button 
-              onClick={() => selectedChild ? navigate("/report/child", { state: { childId: selectedChild.childId } }) : showAlert("자녀를 선택해주세요.")}
-              className="bg-white/80 backdrop-blur-md rounded-[40px] rounded-bl-xl p-5 text-left shadow-[0_10px_30px_rgba(163,198,140,0.2)] hover:scale-[1.05] active:scale-95 transition-all group relative border border-white"
-            >
-              <div className="absolute bottom-0 left-8 w-4 h-1 bg-[#8B7E74]/20 rounded-full"></div>
-              <div className="w-10 h-10 rounded-2xl bg-[#E6F5EB] flex items-center justify-center mb-3 text-[#A3C68C] shadow-sm group-hover:rotate-6 transition-transform">
-                <Activity size={20} />
-              </div>
-              <div className="text-[10px] text-[#A3C68C] font-black uppercase tracking-[0.1em] mb-1">Our Child</div>
-              <div className="text-[16px] font-black text-[#5D564E] leading-tight">아기 리포트</div>
-            </button>
+          {/* Action Cards - 하단 배경 고정 레이어 */}
+          <div
+            className="shrink-0 px-8 pt-6 pb-10 bg-[#F9F5F0]"
+            style={{ paddingBottom: "calc(40px + var(--safe-area-bottom))" }}
+          >
+            <div className="grid grid-cols-2 gap-5">
+              <button 
+                onClick={() => selectedChild ? navigate("/report/child", { state: { childId: selectedChild.childId } }) : showAlert("자녀를 선택해주세요.")}
+                className="bg-white/88 backdrop-blur-md rounded-[26px] p-4 text-left shadow-[0_12px_24px_rgba(163,198,140,0.18)] hover:scale-[1.02] active:scale-95 transition-all group relative border border-[#E4EFE7]"
+              >
+                <div className="w-10 h-10 rounded-2xl bg-[color-mix(in_oklab,#A3C68C_22%,white)] flex items-center justify-center mb-3 text-[#6F8F74] shadow-sm group-hover:rotate-6 transition-transform">
+                  <Activity size={20} />
+                </div>
+                <div className="text-[10px] text-[#6F8F74] font-black tracking-tight mb-1">아이 성장</div>
+                <div className="text-[16px] font-black text-[#5D564E] leading-tight">아기 리포트</div>
+                <div className="text-[11px] font-bold text-[#8B7E74] mt-1.5 leading-tight">
+                  오늘 변화와 활동을 확인해요
+                </div>
+              </button>
 
-            <button 
-              onClick={() => navigate("/report/parent")}
-              className="bg-white/80 backdrop-blur-md rounded-[40px] rounded-br-xl p-5 text-left shadow-[0_10px_30px_rgba(244,162,97,0.15)] hover:scale-[1.05] active:scale-95 transition-all group relative border border-white"
-            >
-              <div className="absolute bottom-0 right-8 w-4 h-1 bg-[#8B7E74]/20 rounded-full"></div>
-              <div className="w-10 h-10 rounded-2xl bg-[#FFF0E3] flex items-center justify-center mb-3 text-[#F4A261] shadow-sm group-hover:-rotate-6 transition-transform">
-                <Heart size={20} fill="#F4A261" strokeWidth={0} />
-              </div>
-              <div className="text-[10px] text-[#F4A261] font-black uppercase tracking-[0.1em] mb-1">For Parent</div>
-              <div className="text-[16px] font-black text-[#5D564E] leading-tight">부모 리포트</div>
-            </button>
+              <button 
+                onClick={() => navigate("/report/parent")}
+                className="bg-white/88 backdrop-blur-md rounded-[26px] p-4 text-left shadow-[0_12px_24px_rgba(199,133,74,0.16)] hover:scale-[1.02] active:scale-95 transition-all group relative border border-[#F2E5D7]"
+              >
+                <div className="w-10 h-10 rounded-2xl bg-[color-mix(in_oklab,#C7854A_20%,white)] flex items-center justify-center mb-3 text-[#9A6438] shadow-sm group-hover:-rotate-6 transition-transform">
+                  <Heart size={20} fill="#F4A261" strokeWidth={0} />
+                </div>
+                <div className="text-[10px] text-[#9A6438] font-black tracking-tight mb-1">부모 기록</div>
+                <div className="text-[16px] font-black text-[#5D564E] leading-tight">부모 리포트</div>
+                <div className="text-[11px] font-bold text-[#8B7E74] mt-1.5 leading-tight">
+                  양육 리듬과 감정 흐름을 확인해요
+                </div>
+              </button>
+            </div>
           </div>
         </div>
       </div>
