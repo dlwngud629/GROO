@@ -33,6 +33,11 @@ const DEDUPE_WINDOW_MS = 7000;
 const DEDUPE_CACHE_LIMIT = 60;
 const STT_REPEAT_BLOCK_MS = 3000;
 const DEMO_SCENARIO = import.meta.env.VITE_CHAT_DEMO_SCENARIO === "1";
+const SCRIPTED_SCENARIO_MODE =
+  (import.meta.env.VITE_CHAT_FORCE_SCRIPT ?? "1") === "1" || DEMO_SCENARIO;
+const THINKING_PLACEHOLDER_TEXT = "...";
+const SCRIPTED_THINKING_DELAY_MS = 450;
+const SCRIPTED_BOT_DELAY_MS = 1700;
 const CHILD_DEMO_TURNS = [
   {
     user: "오늘은 유치원에서 축하파티를 했어.",
@@ -257,6 +262,12 @@ const ChildrenChatPage = () => {
     return id;
   }, []);
 
+  const updateChatMessage = useCallback((id: string, text: string) => {
+    setChatMessages((prev) =>
+      prev.map((message) => (message.id === id ? { ...message, text } : message))
+    );
+  }, []);
+
   const isRecentDuplicate = useCallback((text: string) => {
     const now = Date.now();
     const recent = recentTextRef.current;
@@ -447,6 +458,7 @@ const ChildrenChatPage = () => {
           let reply = "";
           let ttsBuffer = "";
           let firstChunk = true;
+          const botId = addChatMessage("bot", THINKING_PLACEHOLDER_TEXT);
 
           while (true) {
             if (shouldStopRef.current) {
@@ -489,6 +501,9 @@ const ChildrenChatPage = () => {
               const delta = payload?.choices?.[0]?.delta?.content ?? "";
               if (!delta) continue;
               reply += delta;
+              if (botId) {
+                updateChatMessage(botId, reply);
+              }
               ttsBuffer += delta;
               const { sentences, remainder } = splitByBoundary(ttsBuffer);
               ttsBuffer = remainder;
@@ -518,7 +533,13 @@ const ChildrenChatPage = () => {
           }
           if (reply) {
             console.info("[LLM reply]", reply);
-            addChatMessage("bot", reply);
+            if (botId) {
+              updateChatMessage(botId, reply);
+            } else {
+              addChatMessage("bot", reply);
+            }
+          } else if (botId) {
+            updateChatMessage(botId, THINKING_PLACEHOLDER_TEXT);
           }
         } catch (err) {
           console.error("[LLM error]", err);
@@ -553,7 +574,7 @@ const ChildrenChatPage = () => {
     } finally {
       llmBusyRef.current = false;
     }
-  }, [addChatMessage, playTts]);
+  }, [addChatMessage, playTts, updateChatMessage]);
 
   const enqueueLlm = useCallback(
     (text: string) => {
@@ -596,18 +617,28 @@ const ChildrenChatPage = () => {
       lastAcceptedSttAtRef.current = now;
       setLiveTranscript("");
 
-      if (DEMO_SCENARIO) {
+      if (SCRIPTED_SCENARIO_MODE) {
         const turn = consumeDemoTurn();
         addChatMessage("user", turn.user);
+        let thinkingId: string | null = null;
+        const thinkingTimerId = window.setTimeout(() => {
+          if (shouldStopRef.current) return;
+          thinkingId = addChatMessage("bot", THINKING_PLACEHOLDER_TEXT);
+        }, SCRIPTED_THINKING_DELAY_MS);
         if (demoBotTimerRef.current !== null) {
           window.clearTimeout(demoBotTimerRef.current);
         }
         demoBotTimerRef.current = window.setTimeout(() => {
           demoBotTimerRef.current = null;
+          window.clearTimeout(thinkingTimerId);
           if (shouldStopRef.current) return;
-          addChatMessage("bot", turn.bot);
+          if (thinkingId) {
+            updateChatMessage(thinkingId, turn.bot);
+          } else {
+            addChatMessage("bot", turn.bot);
+          }
           void playTts(turn.bot);
-        }, 380);
+        }, SCRIPTED_BOT_DELAY_MS);
         return;
       }
 
@@ -616,7 +647,14 @@ const ChildrenChatPage = () => {
         enqueueLlm(rawText);
       }
     },
-    [addChatMessage, consumeDemoTurn, enqueueLlm, isRecentDuplicate, playTts],
+    [
+      addChatMessage,
+      consumeDemoTurn,
+      enqueueLlm,
+      isRecentDuplicate,
+      playTts,
+      updateChatMessage,
+    ],
   );
 
   const buildOptions = useCallback(() => {
@@ -648,7 +686,7 @@ const ChildrenChatPage = () => {
       let payload: unknown = event.data;
       if (payload instanceof ArrayBuffer) {
         if (USE_PIPELINE) {
-          if (DEMO_SCENARIO) return;
+          if (SCRIPTED_SCENARIO_MODE) return;
           if (DEBUG_PIPELINE) console.info("[PIPELINE audio]", payload.byteLength);
           void playAudioBytes(payload);
           return;
@@ -656,7 +694,7 @@ const ChildrenChatPage = () => {
       }
       if (payload instanceof Blob) {
         if (USE_PIPELINE) {
-          if (DEMO_SCENARIO) return;
+          if (SCRIPTED_SCENARIO_MODE) return;
           if (DEBUG_PIPELINE) console.info("[PIPELINE audio blob]", payload.size);
           payload.arrayBuffer().then((buffer) => playAudioBytes(buffer));
         }
@@ -689,7 +727,7 @@ const ChildrenChatPage = () => {
         return;
       }
       if (data.type === "llm_sentence" && data.text) {
-        if (DEMO_SCENARIO) return;
+        if (SCRIPTED_SCENARIO_MODE) return;
         if (DEBUG_PIPELINE) console.info("[PIPELINE llm_sentence]", data.text);
         addChatMessage("bot", data.text);
         return;
@@ -1031,55 +1069,57 @@ const ChildrenChatPage = () => {
             </div>
           </div>
         )}
-        <button
-          type="button"
-          style={styles.chatPreview}
-          onClick={() => setIsChatOpen(true)}
-          aria-label="대화 기록 열기"
-        >
-          <span style={styles.chatPreviewDistort} aria-hidden />
-          <span style={styles.chatPreviewTint} aria-hidden />
-          <span style={styles.chatPreviewShine} aria-hidden />
-          <div style={styles.chatPreviewHeader}>
-            <div style={styles.chatPreviewHeaderLeft}>
-              <div style={styles.chatPreviewAvatar}>쑥</div>
-              <div style={styles.chatPreviewIdentity}>
-                <span style={styles.chatPreviewTitle}>쑥쑥이 채팅</span>
-                <span style={styles.chatPreviewSubTitle}>
-                  {isRecording ? "실시간 대화 중" : "탭해서 대화 열기"}
-                </span>
-              </div>
-            </div>
-            <span style={styles.chatPreviewBadge}>전체 보기</span>
-          </div>
-          {previewMessages.length > 0 ? (
-            <div style={styles.chatPreviewList}>
-              {previewMessages.map((message) => (
-                <div
-                  key={message.id}
-                  style={{
-                    ...styles.chatPreviewBubble,
-                    ...(message.role === "user"
-                      ? styles.chatPreviewBubbleUser
-                      : styles.chatPreviewBubbleBot),
-                  }}
-                >
-                  <span style={styles.chatPreviewText}>{message.text}</span>
+        {hasStarted && (
+          <button
+            type="button"
+            style={styles.chatPreview}
+            onClick={() => setIsChatOpen(true)}
+            aria-label="대화 기록 열기"
+          >
+            <span style={styles.chatPreviewDistort} aria-hidden />
+            <span style={styles.chatPreviewTint} aria-hidden />
+            <span style={styles.chatPreviewShine} aria-hidden />
+            <div style={styles.chatPreviewHeader}>
+              <div style={styles.chatPreviewHeaderLeft}>
+                <div style={styles.chatPreviewAvatar}>쑥</div>
+                <div style={styles.chatPreviewIdentity}>
+                  <span style={styles.chatPreviewTitle}>쑥쑥이 채팅</span>
+                  <span style={styles.chatPreviewSubTitle}>
+                    {isRecording ? "실시간 대화 중" : "탭해서 대화 열기"}
+                  </span>
                 </div>
-              ))}
+              </div>
+              <span style={styles.chatPreviewBadge}>전체 보기</span>
             </div>
-          ) : (
-            <div style={styles.chatPreviewHint}>아직 대화가 없어요.</div>
-          )}
-          {liveTranscript ? (
-            <div style={styles.chatPreviewTyping}>
-              <span style={styles.chatPreviewTypingDot} />
-              <span style={styles.chatPreviewTypingDot} />
-              <span style={styles.chatPreviewTypingDot} />
-              <span style={styles.chatPreviewLive}>듣는 중...</span>
-            </div>
-          ) : null}
-        </button>
+            {previewMessages.length > 0 ? (
+              <div style={styles.chatPreviewList}>
+                {previewMessages.map((message) => (
+                  <div
+                    key={message.id}
+                    style={{
+                      ...styles.chatPreviewBubble,
+                      ...(message.role === "user"
+                        ? styles.chatPreviewBubbleUser
+                        : styles.chatPreviewBubbleBot),
+                    }}
+                  >
+                    <span style={styles.chatPreviewText}>{message.text}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div style={styles.chatPreviewHint}>아직 대화가 없어요.</div>
+            )}
+            {liveTranscript ? (
+              <div style={styles.chatPreviewTyping}>
+                <span style={styles.chatPreviewTypingDot} />
+                <span style={styles.chatPreviewTypingDot} />
+                <span style={styles.chatPreviewTypingDot} />
+                <span style={styles.chatPreviewLive}>듣는 중...</span>
+              </div>
+            ) : null}
+          </button>
+        )}
 
       </div>
       <AnimatePresence>
@@ -1446,8 +1486,12 @@ const styles = {
     borderTop: "1px solid rgba(255,255,255,0.35)",
   },
   chatPreview: {
-    width: "100%",
-    position: "relative" as const,
+    position: "absolute" as const,
+    top: "18%",
+    left: "50%",
+    transform: "translateX(-50%)",
+    width: "340px",
+    maxWidth: "88vw",
     overflow: "hidden" as const,
     isolation: "isolate" as const,
     border: "1px solid rgba(255,255,255,0.42)",
@@ -1461,13 +1505,12 @@ const styles = {
     display: "flex",
     flexDirection: "column" as const,
     gap: "8px",
-    marginTop: "6px",
-    marginBottom: "8px",
     borderStyle: "solid" as const,
     outline: "none",
     boxShadow:
       "0 12px 30px rgba(0,0,0,0.26), inset 2px 2px 6px rgba(255,255,255,0.48), inset -2px -2px 7px rgba(0,0,0,0.18)",
     maxHeight: "200px",
+    zIndex: 5,
   },
   chatPreviewDistort: {
     position: "absolute" as const,
