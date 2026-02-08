@@ -264,9 +264,9 @@ pipeline {
             npm ci
             # npm run build
             # tsc 체크를 건너뛰고 vite로만 빌드 강제 실행
-            VITE_AI_BASE_URL=/ai \
-            VITE_AI_WS_URL=/ai \
-            VITE_AI_PIPELINE=1 \
+            export VITE_AI_BASE_URL=/ai
+            export VITE_AI_WS_URL=/ai
+            export VITE_AI_PIPELINE=1
             npx vite build
 	        '''
 
