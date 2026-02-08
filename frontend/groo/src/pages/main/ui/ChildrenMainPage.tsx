@@ -5,7 +5,6 @@ import { Users, Sparkles, MessageCircle } from "lucide-react";
 import { childApi, type ChildData } from "../../../shared/api/child";
 import { memberApi } from "../../../shared/api/member";
 import { useAuthStore } from "../../../entities/user/model/store";
-import { RotatingEarth, OrbitingPlanet } from "./components/RotatingEarth";
 import treeBasic from "../../chat/assets/tree_basic.png";
 import Modal from "../../../shared/ui/Modal/Modal";
 
@@ -141,9 +140,7 @@ const ChildrenMainPage = () => {
 
           <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-white/5 rounded-full blur-[80px]" />
         </div>
-      ) : (
-        <RotatingEarth />
-      )}
+      ) : null}
 
       {/* Content Layer */}
       <div className="relative z-10 flex flex-col h-full flex-1">
@@ -216,14 +213,6 @@ const ChildrenMainPage = () => {
               animate={{ y: [0, -15, 0], scale: [1, 1.03, 1] }}
               transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
             >
-              {!isNightMode && (
-                <div className="absolute top-1/2 left-1/2 w-0 h-0 flex items-center justify-center pointer-events-none">
-                  <div className="absolute opacity-20"><OrbitingPlanet radius={110} size={22} color="#EADFC8" detailColor="#D6C4A0" duration={20} delay={0} /></div>
-                  <div className="absolute opacity-20"><OrbitingPlanet radius={150} size={34} color="#E6DCC3" detailColor="#C8B996" duration={35} delay={2} /></div>
-                  <div className="absolute opacity-20"><OrbitingPlanet radius={200} size={28} color="#F0E6D2" detailColor="#E0D4B8" duration={50} delay={5} /></div>
-                </div>
-              )}
-
               <div className={`absolute inset-0 rounded-full blur-3xl scale-150 ${isNightMode ? "bg-[#9EB4FF]/30" : "bg-white/30"}`} />
               <img
                 src={treeBasic}
