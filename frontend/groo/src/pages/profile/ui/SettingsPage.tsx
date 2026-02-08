@@ -67,6 +67,22 @@ const SettingsPage = () => {
     } catch (e) { showAlert("비밀번호가 일치하지 않거나 오류가 발생했습니다."); } finally { setIsLoading(false); }
   };
 
+  const handleWithdrawSocial = async () => {
+    setIsLoading(true);
+    try {
+      // 소셜 로그인 사용자는 비밀번호 없이 탈퇴 (서버에서 socialLoginYn 체크함)
+      const res = await memberApi.withdraw(""); 
+      if (res.code === "SUCCESS") {
+        clearClientState();
+        navigate("/login", { replace: true });
+      } else showAlert(res.message || "탈퇴에 실패했습니다.");
+    } catch (e) { 
+      showAlert("탈퇴 처리 중 오류가 발생했습니다."); 
+    } finally { 
+      setIsLoading(false); 
+    }
+  };
+
   const itemClass = `flex items-center justify-between py-4 px-4 cursor-pointer rounded-[20px] transition-all active:scale-[0.98] ${
     isNightMode ? "hover:bg-white/10" : "hover:bg-gray-50"
   }`;
@@ -86,7 +102,26 @@ const SettingsPage = () => {
             <p className="text-sm text-center mb-8 opacity-40 leading-relaxed whitespace-pre-wrap">{confirmMessage}</p>
             <div className="flex gap-2 w-full">
               <Button variant="ghost" size="full" onClick={closeConfirmModal}>취소</Button>
-              <Button variant="primary" size="full" className={confirmAction === 'withdraw' ? "bg-red-400 !text-white" : ""} onClick={() => confirmAction === 'logout' ? handleLogout() : (closeConfirmModal(), setIsPasswordModalOpen(true))} isLoading={isLoading}>확인</Button>
+              <Button 
+                variant="primary" 
+                size="full" 
+                className={confirmAction === 'withdraw' ? "bg-red-400 !text-white" : ""} 
+                onClick={() => {
+                  if (confirmAction === 'logout') {
+                    handleLogout();
+                  } else {
+                    closeConfirmModal();
+                    if (user?.socialLoginYn) {
+                      handleWithdrawSocial();
+                    } else {
+                      setIsPasswordModalOpen(true);
+                    }
+                  }
+                }} 
+                isLoading={isLoading}
+              >
+                확인
+              </Button>
             </div>
           </div>
         </div>
