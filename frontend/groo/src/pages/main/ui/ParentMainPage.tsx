@@ -131,9 +131,13 @@ const ParentMainPage = () => {
         <div className="relative z-10 flex flex-col h-full flex-1">
           {/* Header Area */}
           <header
-            className={`h-[60px] backdrop-blur-md sticky top-0 z-50 px-6 flex items-center justify-between shrink-0 transition-colors duration-500 ${
+            className={`backdrop-blur-md sticky top-0 z-50 px-6 flex items-center justify-between shrink-0 transition-colors duration-500 ${
               isNightMode ? "bg-[#0F172A]/50 border-b border-white/10" : "bg-white/50 border-b border-[#EADFC8]/30"
             }`}
+            style={{ 
+              height: "calc(60px + var(--safe-area-top))",
+              paddingTop: "var(--safe-area-top)"
+            }}
           >
             <div className="flex-1 flex justify-start">
               <button 
@@ -196,7 +200,7 @@ const ParentMainPage = () => {
           </header>
 
           {/* Main Visual Area */}
-          <main className="flex-1 flex flex-col items-center justify-start relative min-h-0 pt-6 pb-2">
+          <main className="flex flex-col items-center justify-start relative pt-6 pb-2">
             <div className="mb-6 relative z-30 w-full flex justify-center px-6">
               <button 
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
@@ -277,7 +281,7 @@ const ParentMainPage = () => {
           </main>
 
           {/* Action Cards Area */}
-          <div className="px-8 pb-[110px] mb-4 shrink-0 relative z-10">
+          <div className="px-8 mt-2 mb-8 shrink-0 relative z-10">
             <div className="grid grid-cols-2 gap-5">
               <button 
                 onClick={() => selectedChild ? navigate("/report/child", { state: { childId: selectedChild.childId } }) : showAlert("자녀를 선택해주세요.")}

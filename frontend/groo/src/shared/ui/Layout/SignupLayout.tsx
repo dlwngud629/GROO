@@ -44,7 +44,11 @@ const SignupLayout = ({
     <div className="flex flex-col min-h-[100dvh] bg-[#F9F5F0] max-w-[450px] mx-auto font-nanum overflow-hidden">
       {/* 헤더 */}
       <header
-        className="px-6 bg-white/50 backdrop-blur-md border-b border-[#EADFC8]/30 sticky top-0 z-20 h-[60px] flex items-center shrink-0"
+        className="px-6 bg-white/50 backdrop-blur-md border-b border-[#EADFC8]/30 sticky top-0 z-20 flex items-center shrink-0"
+        style={{ 
+          height: "calc(60px + var(--safe-area-top))",
+          paddingTop: "var(--safe-area-top)"
+        }}
       >
         <div className="flex justify-between items-center w-full">
           <button

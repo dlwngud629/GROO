@@ -146,9 +146,13 @@ const ChildrenMainPage = () => {
       <div className="relative z-10 flex flex-col h-full flex-1">
         {/* Header - ParentMainPage와 동일 구조 */}
         <header
-          className={`h-[60px] backdrop-blur-md sticky top-0 z-50 px-6 flex items-center justify-between shrink-0 transition-colors duration-500 ${
+          className={`backdrop-blur-md sticky top-0 z-50 px-6 flex items-center justify-between shrink-0 transition-colors duration-500 ${
             isNightMode ? "bg-[#0F172A]/50 border-b border-white/10" : "bg-white/50 border-b border-[#EADFC8]/30"
           }`}
+          style={{ 
+            height: "calc(60px + var(--safe-area-top))",
+            paddingTop: "var(--safe-area-top)"
+          }}
         >
           <div className="flex-1 flex justify-start">
             <button 

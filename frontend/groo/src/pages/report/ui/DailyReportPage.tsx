@@ -174,9 +174,13 @@ const DailyReportPage = () => {
 
       {/* Header */}
       <header
-        className={`p-5 backdrop-blur-md h-[60px] flex items-center shrink-0 border-b sticky top-0 z-50 relative ${
+        className={`p-5 backdrop-blur-md flex items-center shrink-0 border-b sticky top-0 z-50 relative ${
           isNightMode ? "bg-[#2D376D]/88 border-[#6D7DBA]/50" : "bg-white/50 border-[#EADFC8]/30"
         }`}
+        style={{ 
+          height: "calc(60px + var(--safe-area-top))",
+          paddingTop: "var(--safe-area-top)"
+        }}
       >
         <button 
           onClick={handleBack} 

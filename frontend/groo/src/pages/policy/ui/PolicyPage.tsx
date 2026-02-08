@@ -116,7 +116,13 @@ const PolicyPage = () => {
     <div className={`min-h-[100dvh] font-nanum flex flex-col w-full max-w-[450px] mx-auto relative pb-20 transition-colors duration-700 ${isNightMode ? "bg-transparent text-white" : "bg-[#F9F5F0] text-[#5D564E]"}`}>
       <Modal isOpen={isModalOpen} message={modalMessage} onClose={() => setIsModalOpen(false)} />
 
-      <header className={`backdrop-blur-md z-20 shrink-0 border-b sticky top-0 transition-colors duration-500 ${isNightMode ? "bg-[#0F172A]/50 border-white/10" : "bg-white/50 border-[#EADFC8]/30"}`}>
+      <header 
+        className={`backdrop-blur-md z-20 shrink-0 border-b sticky top-0 transition-colors duration-500 ${isNightMode ? "bg-[#0F172A]/50 border-white/10" : "bg-white/50 border-[#EADFC8]/30"}`}
+        style={{ 
+          height: "calc(60px + var(--safe-area-top))",
+          paddingTop: "var(--safe-area-top)"
+        }}
+      >
         <div className="flex items-center justify-between h-[60px] px-6 relative">
           <div className="flex-1 flex justify-start">
             <button onClick={() => navigate("/main/parent")} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-black border transition-all active:scale-95 ${isNightMode ? "bg-white/10 text-white border-white/20 hover:bg-white/20" : "bg-white/80 text-[#A3C68C] border-white shadow-sm hover:bg-white"}`}><ChevronLeft size={12} strokeWidth={3} />메인으로</button>

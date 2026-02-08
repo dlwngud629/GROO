@@ -231,7 +231,13 @@ const BoardPage = () => {
     <div className={`min-h-[100dvh] font-nanum flex flex-col w-full max-w-[450px] mx-auto relative transition-colors duration-700 ${isNightMode ? "bg-transparent text-white" : "bg-[#F9F5F0] text-[#5D564E]"}`}>
       <Modal isOpen={isModalOpen} message={modalMessage} onClose={() => setIsModalOpen(false)} />
 
-      <header className={`backdrop-blur-md z-20 shrink-0 border-b sticky top-0 transition-colors duration-500 ${isNightMode ? "bg-[#0F172A]/50 border-white/10" : "bg-white/50 border-[#EADFC8]/30"}`}>
+      <header 
+        className={`backdrop-blur-md z-20 shrink-0 border-b sticky top-0 transition-colors duration-500 ${isNightMode ? "bg-[#0F172A]/50 border-white/10" : "bg-white/50 border-[#EADFC8]/30"}`}
+        style={{ 
+          height: "calc(60px + var(--safe-area-top))",
+          paddingTop: "var(--safe-area-top)"
+        }}
+      >
         <div className="flex items-center justify-between h-[60px] px-6 relative">
           <button
             onClick={() => navigate("/boards/create")}

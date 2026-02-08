@@ -17,10 +17,9 @@ const LoginPage = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [prefersDark, setPrefersDark] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return window.matchMedia("(prefers-color-scheme: dark)").matches;
-  });
+  
+  // 로그인 화면은 시스템 설정과 관계없이 항상 밝은 테마 유지 (서비스 첫인상 통일)
+  const isNightMode = false;
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMessage, setModalMessage] = useState("");
@@ -29,18 +28,6 @@ const LoginPage = () => {
     setModalMessage(msg);
     setIsModalOpen(true);
   };
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-    const handleChange = (event: MediaQueryListEvent) => setPrefersDark(event.matches);
-    setPrefersDark(mediaQuery.matches);
-    mediaQuery.addEventListener("change", handleChange);
-    return () => mediaQuery.removeEventListener("change", handleChange);
-  }, []);
-
-  // 로그인 전에는 시스템 테마를 따르고, 로그인 후에는 사용자 설정을 우선한다.
-  const isNightMode = user ? storedIsNightMode : prefersDark;
 
   const onLogin = async () => {
     const normalizedEmail = email.trim();
