@@ -30,11 +30,29 @@ const ENV_HTTP_BASE = import.meta.env.VITE_AI_BASE_URL as string | undefined;
 const ENV_WS_BASE = import.meta.env.VITE_AI_WS_URL as string | undefined;
 const USE_PIPELINE = import.meta.env.VITE_AI_PIPELINE === "1";
 const DEBUG_PIPELINE = import.meta.env.VITE_AI_DEBUG === "1";
-const HTTP_BASE = ENV_HTTP_BASE ? ENV_HTTP_BASE.replace(/\/$/, "") : "";
-const WS_BASE = ENV_WS_BASE ? ENV_WS_BASE.replace(/\/$/, "") : "";
+const IS_PROD = import.meta.env.MODE === "production";
+const isLocalHostName = () => {
+  if (typeof window === "undefined") return false;
+  const host = window.location.hostname;
+  return host === "localhost" || host === "127.0.0.1";
+};
+const FALLBACK_AI_BASE = IS_PROD && !isLocalHostName() ? "/ai" : "";
+const FALLBACK_WS_PIPELINE = "/ai/pipeline";
+const FALLBACK_WS_SOCKET = "/ai/ws";
+const isLocalBase = (value?: string) =>
+  !!value && /(localhost|127\.0\.0\.1)/i.test(value);
+const normalizeBase = (value?: string) => {
+  if (!value) return "";
+  if (IS_PROD && isLocalBase(value)) return "";
+  return value.replace(/\/$/, "");
+};
+const HTTP_BASE = normalizeBase(ENV_HTTP_BASE) || FALLBACK_AI_BASE;
+const WS_BASE = normalizeBase(ENV_WS_BASE) || FALLBACK_AI_BASE;
 
-const buildHttpUrl = (path: string) =>
-  HTTP_BASE ? `${HTTP_BASE}${path}` : path;
+const buildHttpUrl = (path: string) => {
+  if (HTTP_BASE === "/ai") return `/ai${path}`;
+  return HTTP_BASE ? `${HTTP_BASE}${path}` : path;
+};
 
 const appendWsPath = (base: string, path: string) => {
   if (base.endsWith(path)) return base;
@@ -47,6 +65,12 @@ const appendWsPath = (base: string, path: string) => {
 const buildWsUrl = (path: string) => {
   const safePath = path.startsWith("/") ? path : `/${path}`;
   if (WS_BASE) {
+    if (WS_BASE === "/ai") {
+      const wsOrigin = window.location.origin.replace(/^http/, "ws");
+      const prodPath =
+        safePath === "/pipeline" ? FALLBACK_WS_PIPELINE : FALLBACK_WS_SOCKET;
+      return `${wsOrigin}${prodPath}`;
+    }
     return appendWsPath(WS_BASE, safePath);
   }
   if (HTTP_BASE) {
