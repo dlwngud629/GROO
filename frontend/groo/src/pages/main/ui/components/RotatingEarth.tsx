@@ -13,7 +13,20 @@ const CloudShape = ({ className, style }: { className?: string; style?: React.CS
   </svg>
 );
 
-export const RotatingEarth = () => {
+type RotatingEarthProps = {
+  nightMode?: boolean;
+};
+
+type OrbitingPlanetProps = {
+  radius: number;
+  size: number;
+  color: string;
+  detailColor: string;
+  duration: number;
+  delay?: number;
+};
+
+export const RotatingEarth = ({ nightMode = false }: RotatingEarthProps) => {
   // 진짜 구름 모양의 요소들 (하늘에 둥둥 떠다니는 느낌)
   const clouds = [
     { width: 120, top: '15%', left: '-20%', duration: 45, delay: 0, opacity: 0.6 },
@@ -22,37 +35,89 @@ export const RotatingEarth = () => {
     { width: 150, top: '80%', left: '-30%', duration: 50, delay: 8, opacity: 0.3 },
     { width: 100, top: '10%', left: '-10%', duration: 40, delay: 15, opacity: 0.5 },
   ];
-
   return (
-    <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden bg-[#F9F5F0]">
-      {/* 부드럽게 흐르는 구름 애니메이션 */}
-      {clouds.map((cloud, index) => (
-        <motion.div
-          key={`cloud-${index}`}
-          className="absolute text-white blur-xl"
-          style={{
-            width: cloud.width,
-            height: cloud.width * 0.6,
-            top: cloud.top,
-            left: cloud.left,
-            opacity: cloud.opacity,
-          }}
-          animate={{
-            x: ['0vw', '140vw'], // 화면 왼쪽 끝에서 오른쪽 끝까지 이동
-          }}
-          transition={{
-            duration: cloud.duration,
-            repeat: Infinity,
-            delay: cloud.delay,
-            ease: "linear",
-          }}
-        >
-          <CloudShape className="w-full h-full" />
-        </motion.div>
-      ))}
+    <div
+      className={`absolute inset-0 z-0 pointer-events-none overflow-hidden ${
+        nightMode ? "bg-transparent" : "bg-[#F9F5F0]"
+      }`}
+    >
+      {nightMode ? null : (
+        <>
+          {/* 부드럽게 흐르는 구름 애니메이션 */}
+          {clouds.map((cloud, index) => (
+            <motion.div
+              key={`cloud-${index}`}
+              className="absolute blur-xl text-white"
+              style={{
+                width: cloud.width,
+                height: cloud.width * 0.6,
+                top: cloud.top,
+                left: cloud.left,
+                opacity: cloud.opacity,
+              }}
+              animate={{
+                x: ['0vw', '140vw'], // 화면 왼쪽 끝에서 오른쪽 끝까지 이동
+              }}
+              transition={{
+                duration: cloud.duration,
+                repeat: Infinity,
+                delay: cloud.delay,
+                ease: "linear",
+              }}
+            >
+              <CloudShape className="w-full h-full" />
+            </motion.div>
+          ))}
+        </>
+      )}
 
       {/* 배경에 아주 은은한 그라데이션으로 깊이감 추가 */}
-      <div className="absolute inset-0 bg-gradient-to-b from-white/20 to-transparent pointer-events-none" />
+      <div
+        className={`absolute inset-0 pointer-events-none ${
+          nightMode
+            ? "bg-transparent"
+            : "bg-gradient-to-b from-white/20 to-transparent"
+        }`}
+      />
     </div>
+  );
+};
+
+export const OrbitingPlanet = ({
+  radius,
+  size,
+  color,
+  detailColor,
+  duration,
+  delay = 0,
+}: OrbitingPlanetProps) => {
+  return (
+    <motion.div
+      className="absolute top-1/2 left-1/2 w-0 h-0"
+      animate={{ rotate: 360 }}
+      transition={{ duration, repeat: Infinity, ease: "linear", delay }}
+    >
+      <div
+        className="absolute rounded-full"
+        style={{
+          width: `${size}px`,
+          height: `${size}px`,
+          transform: `translate(${radius}px, ${-size / 2}px)`,
+          background: `radial-gradient(circle at 30% 30%, #FFFFFF 0%, ${color} 58%, ${detailColor} 100%)`,
+          boxShadow: `0 0 ${Math.max(8, size * 0.45)}px ${color}66`,
+        }}
+      >
+        <div
+          className="absolute rounded-full opacity-45"
+          style={{
+            width: `${Math.max(4, size * 0.24)}px`,
+            height: `${Math.max(4, size * 0.24)}px`,
+            top: `${Math.max(2, size * 0.18)}px`,
+            left: `${Math.max(2, size * 0.2)}px`,
+            backgroundColor: detailColor,
+          }}
+        />
+      </div>
+    </motion.div>
   );
 };

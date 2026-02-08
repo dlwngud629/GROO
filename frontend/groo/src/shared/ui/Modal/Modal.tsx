@@ -13,7 +13,7 @@ interface ModalProps {
   onConfirm?: () => void | Promise<void>;
   onCancel?: () => void;
   isConfirmLoading?: boolean;
-  confirmVariant?: "primary" | "danger";
+  confirmVariant?: "primary" | "danger" | "neutral";
   inputValue?: string;
   onInputChange?: (value: string) => void;
   inputType?: "text" | "password";
@@ -45,6 +45,8 @@ const Modal = ({
   const confirmButtonClass =
     confirmVariant === "danger"
       ? "bg-[#D96B6B] hover:bg-[#C95A5A] text-white"
+      : confirmVariant === "neutral"
+      ? "bg-[#8B6B4A] hover:bg-[#7B5D3F] text-white"
       : "bg-[#A3C68C] hover:bg-[#95B48A] text-white";
 
   const handleBackdropClose = () => {

@@ -1,10 +1,11 @@
-import { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, MoreVertical, Heart, MessageCircle, X } from "lucide-react";
 import { boardApi } from "../../../shared/api/board";
 import { mileageApi } from "../../../shared/api/mileage";
 import { useAuthStore } from "../../../entities/user/model/store";
 import { useBoardStore } from "../../../entities/board/model/store";
+import { NightBackground } from "../../main/ui/components/NightBackground";
 import Modal from "../../../shared/ui/Modal/Modal";
 import Button from "../../../shared/ui/Button/Button";
 
@@ -43,9 +44,11 @@ const PostDetail = () => {
   const { postId } = useParams<{ postId: string }>();
   const navigate = useNavigate();
   const { user } = useAuthStore();
+  const isNightMode = useAuthStore((state) => state.isNightMode);
   const updatePostInList = useBoardStore((state) => state.updatePostInList);
   const removePostInList = useBoardStore((state) => state.removePostInList);
   const setLikedPost = useBoardStore((state) => state.setLikedPost);
+  
   const [post, setPost] = useState<PostDetailData | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -54,46 +57,17 @@ const PostDetail = () => {
   const [commentText, setCommentText] = useState("");
   const [isLiked, setIsLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
-  const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
-  const [editingCommentText, setEditingCommentText] = useState("");
   const [showPostMenu, setShowPostMenu] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMessage, setModalMessage] = useState("");
-  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
-  const [confirmMessage, setConfirmMessage] = useState("");
-  const [confirmAction, setConfirmAction] = useState<(() => Promise<void>) | null>(null);
-  const [isConfirmLoading, setIsConfirmLoading] = useState(false);
   const postMenuRef = useRef<HTMLDivElement | null>(null);
 
-  const showAlert = (message: string) => {
-    setModalMessage(message);
-    setIsModalOpen(true);
-  };
+  const showAlert = (message: string) => { setModalMessage(message); setIsModalOpen(true); };
 
-  const openConfirmModal = (message: string, action: () => Promise<void>) => {
-    setConfirmMessage(message);
-    setConfirmAction(() => action);
-    setIsConfirmModalOpen(true);
-  };
-
-  const closeConfirmModal = () => {
-    if (isConfirmLoading) return;
-    setIsConfirmModalOpen(false);
-    setConfirmMessage("");
-    setConfirmAction(null);
-  };
-
-  const handleConfirmAction = async () => {
-    if (!confirmAction || isConfirmLoading) return;
-    setIsConfirmLoading(true);
-    try {
-      await confirmAction();
-      setIsConfirmModalOpen(false);
-      setConfirmMessage("");
-      setConfirmAction(null);
-    } finally {
-      setIsConfirmLoading(false);
-    }
+  const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setCommentText(e.target.value);
+    e.target.style.height = "auto";
+    e.target.style.height = `${Math.min(Math.max(e.target.scrollHeight, 128), 300)}px`;
   };
 
   useEffect(() => {
@@ -106,127 +80,40 @@ const PostDetail = () => {
           boardApi.getComments(Number(postId)),
           boardApi.checkRecommendation(Number(postId)),
         ]);
-
-        if (postRes.data.code === "SUCCESS") {
-          setPost(postRes.data.data);
-          setLikeCount(postRes.data.data.recommendationCount || 0);
-        }
+        if (postRes.data.code === "SUCCESS") { setPost(postRes.data.data); setLikeCount(postRes.data.data.recommendationCount || 0); }
         const liked = likedRes.data?.data?.recommended === true;
         setIsLiked(liked);
         setLikedPost(Number(postId), liked);
-        if (commentRes.data.code === "SUCCESS") {
-          setComments(commentRes.data.data.items);
-        }
-      } catch (error) {
-        console.error("Failed to fetch data:", error);
-      } finally {
-        setIsLoading(false);
-      }
+        if (commentRes.data.code === "SUCCESS") setComments(commentRes.data.data.items || []);
+      } catch (error) { console.error("Fetch error", error); } finally { setIsLoading(false); }
     };
     fetchData();
-  }, [postId]);
+  }, [postId, setLikedPost]);
 
   useEffect(() => {
-    if (!showPostMenu) return;
-
-    const handleOutsideClick = (event: MouseEvent | TouchEvent) => {
-      if (
-        postMenuRef.current &&
-        !postMenuRef.current.contains(event.target as Node)
-      ) {
-        setShowPostMenu(false);
-      }
-    };
-
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setShowPostMenu(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleOutsideClick);
-    document.addEventListener("touchstart", handleOutsideClick);
-    document.addEventListener("keydown", handleEscape);
-    return () => {
-      document.removeEventListener("mousedown", handleOutsideClick);
-      document.removeEventListener("touchstart", handleOutsideClick);
-      document.removeEventListener("keydown", handleEscape);
-    };
+    const handleOutsideClick = (e: any) => { if (postMenuRef.current && !postMenuRef.current.contains(e.target)) setShowPostMenu(false); };
+    if (showPostMenu) document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, [showPostMenu]);
 
   const handleLikeToggle = async () => {
     if (!postId || isActionLoading) return;
-    const numericPostId = Number(postId);
     const nextLiked = !isLiked;
     const nextLikeCount = Math.max(0, likeCount + (nextLiked ? 1 : -1));
-
     setIsLiked(nextLiked);
     setLikeCount(nextLikeCount);
-    setLikedPost(numericPostId, nextLiked);
-    if (post) {
-      const updatedPost = {
-        ...post,
-        liked: nextLiked,
-        recommendationCount: nextLikeCount,
-      };
-      setPost(updatedPost);
-      updatePostInList(updatedPost);
-    }
-
+    setLikedPost(Number(postId), nextLiked);
+    if (post) { const updated = { ...post, liked: nextLiked, recommendationCount: nextLikeCount }; setPost(updated); updatePostInList(updated); }
     setIsActionLoading(true);
-    try {
-      if (nextLiked) {
-        await boardApi.recommendPost(numericPostId);
-      } else {
-        await boardApi.cancelRecommendPost(numericPostId);
-      }
-    } catch (error) {
-      setIsLiked(!nextLiked);
-      setLikeCount(likeCount);
-      setLikedPost(numericPostId, !nextLiked);
-      if (post) {
-        const rollbackPost = {
-          ...post,
-          liked: !nextLiked,
-          recommendationCount: likeCount,
-        };
-        setPost(rollbackPost);
-        updatePostInList(rollbackPost);
-      }
-      showAlert("좋아요 처리 중 오류가 발생했습니다.");
-    } finally {
-      setIsActionLoading(false);
-    }
-  };
-
-  const handlePostEdit = () => {
-    if (!post || user?.memberId !== post.memberId) return;
-    setShowPostMenu(false);
-    navigate(`/boards/create?mode=edit&postId=${post.postId}`);
+    try { if (nextLiked) await boardApi.recommendPost(Number(postId)); else await boardApi.cancelRecommendPost(Number(postId)); } 
+    catch (e) { showAlert("오류가 발생했습니다."); } finally { setIsActionLoading(false); }
   };
 
   const handlePostDelete = async () => {
-    if (!post || user?.memberId !== post.memberId || isActionLoading) return;
-    setShowPostMenu(false);
-    openConfirmModal("게시글을 삭제하시겠습니까?", async () => {
-      setIsActionLoading(true);
-      try {
-        await boardApi.deletePost(post.postId);
-        removePostInList(post.postId);
-        navigate("/boards", { replace: true });
-      } catch (error: any) {
-        const errorCode = error?.response?.data?.code;
-        if (errorCode === "UNAUTHORIZED_POST_ACCESS") {
-          showAlert("작성자만 게시글을 삭제할 수 있습니다.");
-        } else if (errorCode === "POST_NOT_FOUND") {
-          showAlert("이미 삭제되었거나 존재하지 않는 게시글입니다.");
-        } else {
-          showAlert("게시글 삭제에 실패했습니다.");
-        }
-      } finally {
-        setIsActionLoading(false);
-      }
-    });
+    if (!post || isActionLoading) return;
+    setIsActionLoading(true);
+    try { await boardApi.deletePost(post.postId); removePostInList(post.postId); navigate("/boards", { replace: true }); } 
+    catch (e) { showAlert("삭제에 실패했습니다."); } finally { setIsActionLoading(false); }
   };
 
   const handleCommentSubmit = async () => {
@@ -234,260 +121,68 @@ const PostDetail = () => {
     setIsActionLoading(true);
     try {
       await boardApi.createComment(Number(postId), commentText);
-      try {
-        await mileageApi.add(1);
-      } catch (mileageError) {
-        console.error("마일리지 추가 실패:", mileageError);
-      }
-      setCommentText("");
-      setShowCommentInput(false);
-      const commentRes = await boardApi.getComments(Number(postId));
-      if (commentRes.data.code === "SUCCESS") {
-        setComments(commentRes.data.data.items);
-      }
-    } catch (error) {
-      showAlert("댓글 작성에 실패했습니다.");
-    } finally {
-      setIsActionLoading(false);
-    }
+      await mileageApi.add(1).catch(() => {});
+      setCommentText(""); setShowCommentInput(false);
+      const res = await boardApi.getComments(Number(postId));
+      if (res.data.code === "SUCCESS") setComments(res.data.data.items || []);
+    } finally { setIsActionLoading(false); }
   };
 
-  const handleCommentUpdate = async (commentId: number) => {
-    if (!postId || !editingCommentText.trim() || isActionLoading) return;
-    setIsActionLoading(true);
-    try {
-      await boardApi.updateComment(Number(postId), commentId, editingCommentText);
-      const commentRes = await boardApi.getComments(Number(postId));
-      if (commentRes.data.code === "SUCCESS") {
-        setComments(commentRes.data.data.items);
-      }
-      setEditingCommentId(null);
-      setEditingCommentText("");
-    } catch (error) {
-      showAlert("댓글 수정에 실패했습니다.");
-    } finally {
-      setIsActionLoading(false);
-    }
-  };
-
-  const handleCommentDelete = async (commentId: number) => {
-    if (!postId || isActionLoading) return;
-    openConfirmModal("댓글을 삭제하시겠습니까?", async () => {
-      setIsActionLoading(true);
-      try {
-        await boardApi.deleteComment(Number(postId), commentId);
-        const commentRes = await boardApi.getComments(Number(postId));
-        if (commentRes.data.code === "SUCCESS") {
-          setComments(commentRes.data.data.items);
-        }
-      } catch (error) {
-        showAlert("댓글 삭제에 실패했습니다.");
-      } finally {
-        setIsActionLoading(false);
-      }
-    });
-  };
-
-  if (isLoading) return (
-    <div className="flex justify-center items-center h-screen font-nanum text-gray-400 font-bold">
-      데이터를 불러오는 중...
-    </div>
-  );
-  if (!post) return (
-    <div className="flex justify-center items-center h-screen font-nanum text-gray-400 font-bold">
-      게시글을 찾을 수 없습니다.
-    </div>
-  );
+  if (isLoading) return <div className={`h-[100dvh] flex items-center justify-center font-nanum font-bold relative ${isNightMode ? "bg-[#0F172A] text-white/40" : "bg-[#F9F5F0] text-gray-400"}`}><NightBackground /> <span className="relative z-10">불러오는 중...</span></div>;
+  if (!post) return <div className="h-[100dvh] flex items-center justify-center">게시글을 찾을 수 없습니다.</div>;
 
   return (
-    <div className="bg-[#F9F5F0] h-screen flex flex-col font-nanum max-w-[450px] mx-auto relative">
+    <div className={`h-[100dvh] flex flex-col font-nanum max-w-[450px] mx-auto overflow-hidden relative transition-colors duration-700 ${isNightMode ? "bg-[#0F172A] text-white" : "bg-[#F9F5F0] text-[#5D564E]"}`}>
+      <NightBackground />
       <Modal isOpen={isModalOpen} message={modalMessage} onClose={() => setIsModalOpen(false)} />
-      <Modal
-        isOpen={isConfirmModalOpen}
-        title="삭제 확인"
-        message={confirmMessage}
-        onClose={closeConfirmModal}
-        showCancel
-        cancelText="취소"
-        confirmText="삭제"
-        confirmVariant="danger"
-        onConfirm={handleConfirmAction}
-        isConfirmLoading={isConfirmLoading}
-      />
 
-      {/* 헤더 */}
-      <header className="flex justify-between items-center h-[60px] px-6 bg-white/80 backdrop-blur-md sticky top-0 z-50 shadow-sm transition-all">
-        <button 
-          onClick={() => navigate(-1)} 
-          className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/50 transition-colors active:scale-90"
-        >
-          <ArrowLeft size={24} className="text-[#5D564E]" strokeWidth={2.5} />
-        </button>
-        <h2 className="text-lg opacity-90 groo-header-title">게시글</h2>
-        {user?.memberId === post.memberId ? (
-          <div className="relative" ref={postMenuRef}>
-            <button
-              onClick={() => setShowPostMenu((prev) => !prev)}
-              className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/50 transition-colors active:scale-90"
-              aria-label="게시글 메뉴"
-            >
-              <MoreVertical size={24} className="text-[#8B7E74]" />
-            </button>
-            {showPostMenu && (
-              <div className="absolute right-0 mt-2 w-28 rounded-xl border border-[#EADFC8]/60 bg-white shadow-lg overflow-hidden z-[120]">
-                <button
-                  onClick={handlePostEdit}
-                  className="w-full px-4 py-2.5 text-left text-sm font-bold text-[#5D564E] hover:bg-[#F9F5F0] transition-colors"
-                >
-                  수정
-                </button>
-                <button
-                  onClick={handlePostDelete}
-                  className="w-full px-4 py-2.5 text-left text-sm font-bold text-[#D96B6B] hover:bg-[#FFF3F3] transition-colors"
-                >
-                  삭제
-                </button>
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="w-10 h-10" />
-        )}
+      <header className={`shrink-0 h-[60px] backdrop-blur-md z-50 flex items-center justify-between px-6 border-b transition-colors duration-500 ${isNightMode ? "bg-[#0F172A]/50 border-white/10" : "bg-white/50 border-b border-[#EADFC8]/30"}`}>
+        <button onClick={() => navigate(-1)} className={`w-10 h-10 flex items-center justify-center rounded-full transition-all active:scale-95 relative z-10 ${isNightMode ? "bg-white/10 text-white border border-white/20" : "bg-white/80 text-[#5D564E] border border-white shadow-sm"}`}><ArrowLeft size={22} strokeWidth={3} /></button>
+        <span className="groo-header-title text-lg relative z-10">게시글</span>
+        <div className="relative z-10" ref={postMenuRef}>
+          {user?.memberId === post.memberId && <button onClick={() => setShowPostMenu(!showPostMenu)} className={`w-10 h-10 flex items-center justify-center rounded-full transition-all ${isNightMode ? "bg-white/5" : "bg-white/50"}`}><MoreVertical size={24} /></button>}
+          {showPostMenu && <div className={`absolute right-0 mt-2 w-28 rounded-2xl border shadow-2xl overflow-hidden z-[120] ${isNightMode ? "bg-[#1E293B] border-white/10" : "bg-white border-gray-100"}`}><button onClick={() => navigate(`/boards/create?mode=edit&postId=${post.postId}`)} className="w-full px-4 py-3 text-left text-sm font-bold hover:bg-white/5 transition-all">수정</button><button onClick={handlePostDelete} className="w-full px-4 py-3 text-left text-sm font-bold text-red-400 hover:bg-red-500/10 transition-all">삭제</button></div>}
+        </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto px-6 py-6 animate-in slide-in-from-bottom-4 duration-500">
-        {/* 게시글 카드 */}
-        <div className="bg-white rounded-[32px] p-6 shadow-sm mb-6 border border-white">
-          <div className="mb-6">
-            <h1 className="text-2xl font-black text-[#5D564E] leading-snug mb-4">{post.title}</h1>
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-full bg-[#E6F5EB] flex items-center justify-center text-[#A3C68C] shadow-inner">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-              </div>
-              <div>
-                <p className="text-sm font-black text-gray-700">{post.nickname || `사용자${post.memberId}`}</p>
-                <div className="flex items-center gap-2 text-[11px] text-[#8B7E74] font-bold mt-0.5">
-                  <span>{formatCreatedAtLabel(post.createdAt)}</span>
-                </div>
-              </div>
-            </div>
+      <div className="flex-1 overflow-y-auto px-6 py-8 space-y-8 animate-in slide-in-from-bottom-4 duration-500 relative z-10 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+        <div className={`rounded-[32px] p-8 border transition-all duration-500 ${isNightMode ? "bg-white/5 border-white/10 backdrop-blur-md shadow-sm" : "bg-white border-white shadow-sm"}`}>
+          <h1 className={`text-2xl font-black leading-snug mb-6`}>{post.title}</h1>
+          <div className="flex items-center gap-3 mb-8 opacity-80">
+            <div className={`w-11 h-11 rounded-full flex items-center justify-center ${isNightMode ? "bg-white/10" : "bg-[#E6F5EB] text-[#A3C68C]"}`}><MessageCircle size={24} /></div>
+            <div><p className="text-sm font-black">{post.nickname || "익명"}</p><p className="text-[11px] font-bold opacity-40">{formatCreatedAtLabel(post.createdAt)}</p></div>
           </div>
-
-          <div className="text-[15px] text-gray-600 leading-relaxed min-h-[120px] whitespace-pre-wrap font-medium">
-            {post.content}
-          </div>
+          <div className="text-[15px] leading-relaxed whitespace-pre-wrap font-medium opacity-90">{post.content}</div>
         </div>
 
-        {/* 댓글 목록 */}
-        <div className="pb-24">
-          <h3 className="text-[11px] font-black text-[#A3C68C] uppercase tracking-widest mb-4 flex items-center gap-2 px-2">
-            <MessageCircle size={16} strokeWidth={3} />
-            댓글 <span className="opacity-60">{comments.length}</span>
-          </h3>
-          <div className="space-y-4">
-            {comments.map((comment) => (
-              <div key={comment.postCommentId} className="flex gap-3 group animate-in fade-in slide-in-from-bottom-2 duration-300 fill-mode-backwards" style={{ animationDelay: `${comment.postCommentId % 5 * 50}ms` }}>
-                <div className="w-9 h-9 rounded-full bg-white flex items-center justify-center text-[#EADFC8] shadow-sm shrink-0 mt-1">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                </div>
-                <div className="flex-1">
-                  <div className="bg-white rounded-2xl rounded-tl-none p-4 shadow-sm border border-gray-50 relative">
-                    <div className="flex justify-between items-start mb-1">
-                      <span className="text-xs font-black text-gray-700 flex items-center gap-1.5">
-                        <span>{comment.nickname || "익명"}</span>
-                        {comment.memberId === post.memberId && (
-                          <span className="px-1.5 py-0.5 rounded-md bg-[#E6F5EB] text-[#6F8F74] text-[9px] font-extrabold">
-                            (작성자)
-                          </span>
-                        )}
-                      </span>
-                      <span className="text-[10px] text-[#8B7E74] font-bold">{formatCreatedAtLabel(comment.createdAt)}</span>
-                    </div>
-                    
-                    {editingCommentId === comment.postCommentId ? (
-                      <div className="mt-2 space-y-2">
-                        <textarea
-                          value={editingCommentText}
-                          onChange={(e) => setEditingCommentText(e.target.value)}
-                          className="w-full p-3 bg-gray-50 border-none rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#A3C68C]/20 transition-all resize-none"
-                          rows={3}
-                          autoFocus
-                        />
-                        <div className="flex gap-2 justify-end">
-                          <button onClick={() => setEditingCommentId(null)} className="text-xs font-bold text-gray-400 px-3 py-1.5 hover:bg-gray-100 rounded-lg transition-colors">취소</button>
-                          <button onClick={() => handleCommentUpdate(comment.postCommentId)} className="text-xs font-bold text-[#A3C68C] px-3 py-1.5 bg-[#E6F5EB] rounded-lg hover:bg-[#D4EAD9] transition-colors">저장</button>
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="text-[13px] text-gray-600 leading-snug">{comment.commentContent || comment.content}</p>
-                    )}
-                  </div>
-                  
-                  {user?.memberId === comment.memberId && editingCommentId !== comment.postCommentId && (
-                    <div className="flex gap-3 mt-1 ml-2">
-                      <button onClick={() => { setEditingCommentId(comment.postCommentId); setEditingCommentText(comment.commentContent || comment.content || ""); }} className="text-[10px] font-bold text-[#8B7E74] hover:text-[#5D564E] transition-colors">수정</button>
-                      <button onClick={() => handleCommentDelete(comment.postCommentId)} className="text-[10px] font-bold text-red-300 hover:text-red-400 transition-colors">삭제</button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
+        <div className="space-y-4">
+          <h3 className={`text-[11px] font-black uppercase tracking-widest px-2 opacity-40`}>Comments ({comments.length})</h3>
+          {comments.map(c => (
+            <div key={c.postCommentId} className={`rounded-2xl rounded-tl-none p-4 border transition-all ${isNightMode ? "bg-white/5 border-white/5" : "bg-white border-gray-50 shadow-sm"}`}>
+              <div className="flex justify-between mb-1 opacity-60"><span className="text-xs font-black">{c.nickname || "익명"}</span><span className="text-[10px] font-bold">{formatCreatedAtLabel(c.createdAt)}</span></div>
+              <p className="text-[13px] leading-snug opacity-80">{c.commentContent || c.content}</p>
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* 하단 고정 액션 바 */}
-      <footer className="h-[80px] px-6 flex items-center justify-between bg-white/90 backdrop-blur-lg shadow-[0_-10px_30px_rgba(93,86,78,0.05)] rounded-t-[30px] fixed bottom-0 w-full max-w-[450px]">
-        <button 
-          onClick={handleLikeToggle}
-          disabled={isActionLoading}
-          className={`flex items-center gap-2 px-5 py-3 rounded-full transition-all active:scale-95 shadow-sm border ${
-            isLiked 
-              ? "bg-[#FFF0E3] border-[#FFE4D6] text-[#F4A261]" 
-              : "bg-white border-gray-100 text-gray-400 hover:bg-gray-50"
-          }`}
-        >
-          <Heart size={22} fill={isLiked ? "currentColor" : "none"} strokeWidth={2.5} className={isLiked ? "animate-pulse" : ""} />
-          <span className="text-sm font-extrabold">{likeCount}</span>
-        </button>
-        
-        <button 
-          onClick={() => setShowCommentInput(true)}
-          className="flex-1 ml-3 bg-[#5D564E] text-white h-[50px] rounded-full font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#5D564E]/20 active:scale-[0.98] transition-all hover:bg-[#6d665e]"
-        >
-          <MessageCircle size={20} />
-          댓글쓰기
-        </button>
+      <footer className={`shrink-0 min-h-[80px] pb-[var(--safe-area-bottom)] px-6 flex items-center justify-between border-t transition-colors duration-500 relative z-10 ${isNightMode ? "bg-[#0F172A] border-white/10" : "bg-white border-[#EADFC8]/30"}`}>
+        <button onClick={handleLikeToggle} className={`flex items-center gap-2 px-5 py-3 rounded-full transition-all border ${isLiked ? "bg-[#FFF0E3] text-[#F4A261] border-[#FFE4D6]" : isNightMode ? "bg-white/5 border-white/10 text-white/40" : "bg-white border-gray-100 text-gray-300"}`}><Heart size={22} fill={isLiked ? "currentColor" : "none"} strokeWidth={2.5} /><span className="text-sm font-black">{likeCount}</span></button>
+        <button onClick={() => setShowCommentInput(true)} className={`flex-1 ml-3 h-[50px] rounded-full font-black text-sm flex items-center justify-center gap-2 text-white ${isNightMode ? "bg-white/10 hover:bg-white/20" : "bg-[#5D564E]"}`}><MessageCircle size={20} /> 댓글쓰기</button>
       </footer>
 
-      {/* 댓글 입력 시트 (Bottom Sheet 형태) */}
       {showCommentInput && (
-        <div className="fixed inset-0 bg-black/40 flex items-end justify-center z-[200] p-0 animate-in fade-in duration-200">
-          <div className="bg-white w-full max-w-[450px] rounded-t-[32px] p-6 shadow-2xl animate-in slide-in-from-bottom duration-300">
-            <div className="flex justify-between items-center mb-6">
-              <h3 className="text-lg font-bold text-[#50483d]">댓글 작성</h3>
-              <button onClick={() => setShowCommentInput(false)} className="p-2 -mr-2 text-gray-400 hover:text-gray-600 transition-colors">
-                <X size={24} />
-              </button>
-            </div>
-            <textarea
-              value={commentText}
-              onChange={(e) => setCommentText(e.target.value)}
-              placeholder="따뜻한 댓글을 남겨주세요"
-              className="w-full h-32 p-4 bg-gray-50 border border-gray-100 rounded-2xl resize-none outline-none focus:border-[#95B48A] focus:bg-white transition-all text-sm leading-relaxed"
-              autoFocus
+        <div className="fixed inset-0 flex items-end justify-center z-[200] bg-black/60 animate-in fade-in" onClick={() => setShowCommentInput(false)}>
+          <div className={`w-full max-w-[450px] rounded-t-[32px] p-8 shadow-2xl animate-in slide-in-from-bottom duration-500 ${isNightMode ? "bg-[#1E293B] border-t border-white/10" : "bg-white"}`} onClick={e => e.stopPropagation()}>
+            <textarea 
+              value={commentText} 
+              onChange={handleTextareaChange}
+              placeholder="따뜻한 댓글을 남겨주세요" 
+              className={`w-full p-4 rounded-2xl resize-none outline-none text-sm transition-all overflow-y-auto ${isNightMode ? "bg-white/5 border border-white/10 text-white" : "bg-gray-50 border border-gray-100"}`} 
+              style={{ height: "128px" }}
+              autoFocus 
             />
-            <div className="mt-6">
-              <Button
-                variant="primary"
-                size="full"
-                onClick={handleCommentSubmit}
-                isLoading={isActionLoading}
-                disabled={!commentText.trim()}
-              >
-                등록하기
-              </Button>
-            </div>
+            <div className="mt-6"><Button variant="primary" size="full" onClick={handleCommentSubmit} isLoading={isActionLoading} disabled={!commentText.trim()}>등록하기</Button></div>
           </div>
         </div>
       )}
@@ -496,4 +191,3 @@ const PostDetail = () => {
 };
 
 export default PostDetail;
-

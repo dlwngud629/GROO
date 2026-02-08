@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, ChevronRight } from "lucide-react";
+import { Search, ChevronLeft } from "lucide-react";
 import PolicyCard from "./PolicyCard";
 import PolicyFilter from "./PolicyFilter";
 import type { FilterValues } from "./PolicyFilter";
@@ -18,11 +18,8 @@ const ITEMS_PER_PAGE = 20;
 const PolicyPage = () => {
   const navigate = useNavigate();
   const { user } = useAuthStore();
-  const {
-    allPolicies: cachedPolicies,
-    isLoaded: isCacheLoaded,
-    setPolicies: setCachedPolicies,
-  } = usePolicyStore();
+  const isNightMode = useAuthStore((state) => state.isNightMode);
+  const { allPolicies: cachedPolicies, isLoaded: isCacheLoaded, setPolicies: setCachedPolicies } = usePolicyStore();
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const hasInitializedRef = useRef(false);
@@ -46,19 +43,13 @@ const PolicyPage = () => {
       const params: any = { page, size: ITEMS_PER_PAGE, sort: "latest" };
       if (activeFilters.region) params.region = activeFilters.region;
       if (activeFilters.category) params.category = activeFilters.category;
-
       const response = await policyApi.getPolicies(params);
       const pageContent = response.data.content || [];
       setDisplayedPolicies(pageContent);
       setCurrentPage(response.data.number ?? page);
       setTotalPages(Math.max(1, response.data.totalPages || 1));
-
-      if (page === 0 && !activeFilters.region && !activeFilters.category) {
-        setCachedPolicies(pageContent);
-      }
-    } catch (e) {
-      console.error(e);
-    }
+      if (page === 0 && !activeFilters.region && !activeFilters.category) setCachedPolicies(pageContent);
+    } catch (e) { console.error(e); }
   }, [setCachedPolicies]);
 
   const fetchRecommendedPolicies = useCallback(async (page: number) => {
@@ -68,45 +59,25 @@ const PolicyPage = () => {
       setDisplayedPolicies(pageContent);
       setCurrentPage(response.data.number ?? page);
       setTotalPages(Math.max(1, response.data.totalPages || 1));
-    } catch (e) {
-      console.error(e);
-    }
+    } catch (e) { console.error(e); }
   }, []);
 
-  // 초기 로드: 캐시가 있으면 즉시 렌더링하고, 첫 페이지 메타(totalPages 등)는 항상 서버에서 갱신한다.
   useEffect(() => {
     if (hasInitializedRef.current) return;
     hasInitializedRef.current = true;
-
-    if (isCacheLoaded && cachedPolicies.length > 0) {
-      setDisplayedPolicies(cachedPolicies);
-    }
-
+    if (isCacheLoaded && cachedPolicies.length > 0) setDisplayedPolicies(cachedPolicies);
     setLoading(true);
     fetchGeneralPolicies(0, { region: "", category: "" }).finally(() => setLoading(false));
-
     childApi.getChildren().then(res => setChildren(res.data)).catch(() => {});
   }, [cachedPolicies, fetchGeneralPolicies, isCacheLoaded]);
 
   const handleToggleCustomMode = async () => {
-    if (!user || children.length === 0) {
-      showAlert(children.length === 0 ? "자녀 정보를 먼저 등록해주세요." : "로그인이 필요합니다.");
-      return;
-    }
+    if (!user || children.length === 0) { showAlert(children.length === 0 ? "자녀 정보를 먼저 등록해주세요." : "로그인이 필요합니다."); return; }
     const newMode = !isCustomMode;
     setIsCustomMode(newMode);
     setLoading(true);
     if (newMode) await fetchRecommendedPolicies(0);
     else await fetchGeneralPolicies(0, filters);
-    setLoading(false);
-    scrollToTop();
-  };
-
-  const handleFilterChange = async (newFilters: FilterValues) => {
-    if (isCustomMode) return;
-    setFilters(newFilters);
-    setLoading(true);
-    await fetchGeneralPolicies(0, newFilters);
     setLoading(false);
     scrollToTop();
   };
@@ -132,41 +103,39 @@ const PolicyPage = () => {
 
   if (!isCacheLoaded && loading && displayedPolicies.length === 0) {
     return (
-      <div className="bg-[#F9F5F0] h-screen flex items-center justify-center max-w-[450px] mx-auto">
+      <div className={`min-h-[100dvh] flex items-center justify-center max-w-[450px] mx-auto ${isNightMode ? "bg-transparent" : "bg-[#F9F5F0]"}`}>
         <div className="flex flex-col items-center gap-4">
-          <div className="w-10 h-10 border-4 border-[#A3C68C]/20 border-t-[#A3C68C] rounded-full animate-spin" />
-          <p className="text-xs text-[#8B7E74] font-black tracking-widest uppercase">Finding Benefits</p>
+          <div className={`w-10 h-10 border-4 rounded-full animate-spin ${isNightMode ? "border-white/10 border-t-white" : "border-[#A3C68C]/20 border-t-[#A3C68C]"}`} />
+          <p className={`text-xs font-black tracking-widest uppercase ${isNightMode ? "text-white/40" : "text-[#8B7E74]"}`}>Finding Benefits</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="bg-[#F9F5F0] min-h-screen font-nanum flex flex-col w-full max-w-[450px] mx-auto relative pb-10">
+    <div className={`min-h-[100dvh] font-nanum flex flex-col w-full max-w-[450px] mx-auto relative pb-20 transition-colors duration-700 ${isNightMode ? "bg-transparent text-white" : "bg-[#F9F5F0] text-[#5D564E]"}`}>
       <Modal isOpen={isModalOpen} message={modalMessage} onClose={() => setIsModalOpen(false)} />
 
-      <header className="bg-white/50 backdrop-blur-md z-20 shrink-0 border-b border-[#EADFC8]/30 sticky top-0">
+      <header className={`backdrop-blur-md z-20 shrink-0 border-b sticky top-0 transition-colors duration-500 ${isNightMode ? "bg-[#0F172A]/50 border-white/10" : "bg-white/50 border-[#EADFC8]/30"}`}>
         <div className="flex items-center justify-between h-[60px] px-6 relative">
-          <div className="w-10" />
-          <img src="/Logo_groo.png" alt="Groo" className="h-7 absolute left-1/2 -translate-x-1/2 opacity-80" />
-          <div className="w-10" />
+          <div className="flex-1 flex justify-start">
+            <button onClick={() => navigate("/main/parent")} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-black border transition-all active:scale-95 ${isNightMode ? "bg-white/10 text-white border-white/20 hover:bg-white/20" : "bg-white/80 text-[#A3C68C] border-white shadow-sm hover:bg-white"}`}><ChevronLeft size={12} strokeWidth={3} />메인으로</button>
+          </div>
+          <img src="/Logo_groo.png" alt="Groo" className="h-7 absolute left-1/2 -translate-x-1/2 opacity-90 object-contain" />
+          <div className="flex-1" />
         </div>
 
         <div className="px-6 py-4 space-y-4">
-          <div className="flex items-center justify-between bg-white/40 p-3 rounded-2xl border border-white/50 backdrop-blur-sm shadow-sm">
-            <span className="text-[15px] font-black text-[#5D564E] tracking-tight ml-1">내 맞춤 정책 보기</span>
+          <div className={`flex items-center justify-between p-3.5 rounded-2xl border backdrop-blur-sm transition-all ${isNightMode ? "bg-white/5 border-white/10" : "bg-white/40 border-white/50 shadow-sm"}`}>
+            <span className={`text-[15px] font-black tracking-tight ml-1 ${isNightMode ? "text-white" : "text-[#5D564E]"}`}>내 맞춤 정책 보기</span>
             <CustomToggle isOn={isCustomMode} onToggle={handleToggleCustomMode} disabled={!user || children.length === 0} />
           </div>
-
-          {!isCustomMode ? <PolicyFilter onFilterChange={handleFilterChange} /> : (
+          {!isCustomMode ? <PolicyFilter onFilterChange={(f) => { setFilters(f); setLoading(true); fetchGeneralPolicies(0, f).finally(() => setLoading(false)); scrollToTop(); }} /> : (
             children.length > 0 && (
-              <div className="bg-[#E6F5EB]/60 border border-white p-4 rounded-3xl shadow-sm animate-in zoom-in-95 duration-300">
-                <div className="text-[13px] text-[#5D564E] font-bold leading-relaxed flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#A3C68C] shrink-0" />
-                  <span className="block">
-                    <strong>우리 자녀</strong>와 <br />
-                    <strong>{user?.region}</strong> 지역에 맞는 정책이에요!
-                  </span>
+              <div className={`p-4 rounded-3xl border animate-in zoom-in-95 duration-300 transition-all ${isNightMode ? "bg-white/5 border-white/10" : "bg-[#E6F5EB]/60 border-[#E6F5EB]"}`}>
+                <div className={`text-[13px] font-bold leading-relaxed flex items-center gap-2 ${isNightMode ? "text-white/80" : "text-[#5D564E]"}`}>
+                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isNightMode ? "bg-white shadow-[0_0_8px_white]" : "bg-[#A3C68C]"}`} />
+                  <span><strong>우리 자녀</strong>와 <strong>{user?.region}</strong> 지역에 맞는 정책이에요!</span>
                 </div>
               </div>
             )
@@ -174,60 +143,24 @@ const PolicyPage = () => {
         </div>
       </header>
 
-      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-6 py-6 relative min-h-[400px]">
+      <div ref={scrollContainerRef} className="flex-1 px-6 py-6 relative">
         {loading && (
-          <div className="absolute inset-0 z-30 bg-[#F9F5F0]/40 backdrop-blur-[1px] flex justify-center pt-20">
-            <div className="w-10 h-10 border-4 border-[#A3C68C]/20 border-t-[#A3C68C] rounded-full animate-spin shadow-sm" />
-          </div>
+          <div className="absolute inset-0 z-30 flex justify-center pt-20 backdrop-blur-[1px]"><div className={`w-10 h-10 border-4 rounded-full animate-spin ${isNightMode ? "border-white/10 border-t-white" : "border-[#A3C68C]/20 border-t-[#A3C68C]"}`} /></div>
         )}
-
         {displayedPolicies.length === 0 && !loading ? (
-          <div className="text-center py-24 flex flex-col items-center">
-            <div className="w-20 h-20 bg-white rounded-[32px] flex items-center justify-center text-[#EADFC8] shadow-sm border border-white mb-6">
-              <Search size={32} strokeWidth={1.5} />
-            </div>
-            <p className="text-[#5D564E] font-black opacity-40">찾으시는 정책이 없어요</p>
-          </div>
+          <div className="text-center py-24 flex flex-col items-center opacity-20"><div className="w-20 h-20 rounded-[32px] flex items-center justify-center border mb-6"><Search size={32} /></div><p className="font-black">찾으시는 정책이 없어요</p></div>
         ) : (
-          <div className={`space-y-4 transition-all duration-300 ${loading ? 'opacity-30 scale-[0.98]' : 'opacity-100 scale-100'}`}>
-            {displayedPolicies.map((policy, index) => (
-              <div key={policy.policyId} className="animate-in fade-in slide-in-from-bottom-2 duration-300 fill-mode-backwards" style={{ animationDelay: `${(index % 10) * 30}ms` }}>
-                <PolicyCard policy={policy} onClick={() => navigate(`/policy/${policy.policyId}`)} />
-              </div>
+          <div className={`space-y-4 transition-all duration-300 ${loading ? 'opacity-30' : 'opacity-100'}`}>
+            {displayedPolicies.map((p, i) => (
+              <div key={p.policyId} className="animate-in fade-in slide-in-from-bottom-2 duration-300 fill-mode-backwards" style={{ animationDelay: `${(i % 10) * 30}ms` }}><PolicyCard policy={p} onClick={() => navigate(`/policy/${p.policyId}`)} /></div>
             ))}
-
-            {(totalPages > 1 || currentPage > 0) && (
-              <div className="flex justify-center items-center gap-2 mt-12 mb-10 pb-20">
-                <button 
-                  onClick={() => handlePageChange(currentPage - 1)} 
-                  disabled={currentPage === 0 || loading} 
-                  className="w-10 h-10 rounded-full flex items-center justify-center bg-white text-[#8B7E74] shadow-sm border border-gray-100 disabled:opacity-30 active:scale-90 transition-all"
-                >
-                  ←
-                </button>
-                
-                {getPageNumbers().map((pageNum) => (
-                  <button 
-                    key={pageNum} 
-                    onClick={() => handlePageChange(pageNum)} 
-                    disabled={loading} 
-                    className={`w-10 h-10 rounded-full text-sm font-black transition-all ${
-                      currentPage === pageNum 
-                        ? "bg-[#A3C68C] text-white shadow-lg shadow-[#A3C68C]/20 scale-110" 
-                        : "bg-white text-[#8B7E74] hover:text-[#A3C68C] shadow-sm"
-                    }`}
-                  >
-                    {pageNum + 1}
-                  </button>
+            {(totalPages > 1) && (
+              <div className="flex justify-center items-center gap-2 mt-12 mb-10 pb-10">
+                <button onClick={() => handlePageChange(currentPage - 1)} disabled={currentPage === 0 || loading} className={`w-10 h-10 rounded-full flex items-center justify-center border transition-all ${isNightMode ? "bg-white/5 border-white/10" : "bg-white border-white shadow-sm"}`}>←</button>
+                {getPageNumbers().map((pn) => (
+                  <button key={pn} onClick={() => handlePageChange(pn)} disabled={loading} className={`w-10 h-10 rounded-full text-sm font-black transition-all ${currentPage === pn ? (isNightMode ? "bg-white text-[#0F172A] scale-110" : "bg-[#A3C68C] text-white scale-110 shadow-md") : (isNightMode ? "bg-white/5 text-white/40" : "bg-white text-[#8B7E74] shadow-sm")}`}>{pn + 1}</button>
                 ))}
-                
-                <button 
-                  onClick={() => handlePageChange(currentPage + 1)} 
-                  disabled={currentPage >= totalPages - 1 || loading} 
-                  className="w-10 h-10 rounded-full flex items-center justify-center bg-white text-[#8B7E74] shadow-sm border border-gray-100 disabled:opacity-30 active:scale-90 transition-all"
-                >
-                  →
-                </button>
+                <button onClick={() => handlePageChange(currentPage + 1)} disabled={currentPage >= totalPages - 1 || loading} className={`w-10 h-10 rounded-full flex items-center justify-center border transition-all ${isNightMode ? "bg-white/5 border-white/10" : "bg-white border-white shadow-sm"}`}>→</button>
               </div>
             )}
           </div>

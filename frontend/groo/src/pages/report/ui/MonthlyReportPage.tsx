@@ -5,6 +5,7 @@ import { reportApi } from "../../../shared/api/report";
 import type { ReportItem } from "../../../shared/api/report";
 import { childApi } from "../../../shared/api/child";
 import { useAuthStore } from "../../../entities/user/model/store";
+import { NightBackground } from "../../main/ui/components/NightBackground";
 import emotion1 from "../../../shared/assets/report/emotion1.png";
 import emotion2 from "../../../shared/assets/report/emotion2.png";
 import emotion3 from "../../../shared/assets/report/emotion3.png";
@@ -16,6 +17,7 @@ type ReportType = "parent" | "child";
 const MonthlyReportPage = () => {
   const navigate = useNavigate();
   const { user } = useAuthStore();
+  const isNightMode = useAuthStore((state) => state.isNightMode);
   const [reportType, setReportType] = useState<ReportType>("parent");
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
@@ -156,9 +158,15 @@ const MonthlyReportPage = () => {
           type="button"
           className={`aspect-square rounded-2xl relative transition-all flex flex-col items-center justify-center pt-1 ${
             isSelected
-              ? "bg-[#E6F5EB] ring-2 ring-[#A3C68C] text-[#5D564E]"
+              ? isNightMode
+                ? "bg-white ring-2 ring-white text-[#0F172A]"
+                : "bg-[#E6F5EB] ring-2 ring-[#A3C68C] text-[#5D564E]"
+              : isNightMode
+              ? "bg-white/5 hover:bg-white/10 text-white/60"
               : "bg-transparent hover:bg-[#F7F2EC] text-[#5D564E]"
-          } ${isToday && !isSelected ? "ring-1 ring-[#F4A261]/60" : ""}`}
+          } ${isToday && !isSelected ? (isNightMode ? "ring-1 ring-[#F4A261]/60" : "ring-1 ring-[#F4A261]/60") : ""} active:scale-95 focus-visible:outline-none ${
+            isNightMode ? "focus-visible:ring-2 focus-visible:ring-[#AFC1F2]" : "focus-visible:ring-2 focus-visible:ring-[#A3C68C]/40"
+          }`}
           onClick={() => setSelectedDate(new Date(year, month, day))}
         >
           <span className="text-sm font-black">{day}</span>
@@ -166,7 +174,7 @@ const MonthlyReportPage = () => {
             <img
               src={getEmotionImage(dayReport.emotionScore)}
               alt="emotion"
-              className="w-4 h-4 object-contain mt-1"
+              className={`w-4 h-4 object-contain mt-1 ${isNightMode && isSelected ? "" : ""}`}
             />
           )}
         </button>,
@@ -178,39 +186,70 @@ const MonthlyReportPage = () => {
 
   if (isLoading) {
     return (
-      <div className="bg-[#F9F5F0] min-h-screen flex flex-col font-nanum groo-report-font max-w-[450px] mx-auto">
-        <div className="flex-1 flex flex-col items-center justify-center gap-4">
-          <div className="w-12 h-12 border-4 border-[#A3C68C] border-t-transparent rounded-full animate-spin" />
-          <div className="text-[#8B7E74] font-bold">리포트를 불러오는 중이에요</div>
+      <div
+        className={`min-h-screen flex flex-col font-nanum groo-report-font max-w-[450px] mx-auto relative overflow-hidden transition-colors duration-700 ${
+          isNightMode ? "bg-[#0F172A] text-white" : "bg-[#F9F5F0] text-[#5D564E]"
+        }`}
+      >
+        <NightBackground />
+        <div className="flex-1 flex flex-col items-center justify-center gap-4 relative z-10">
+          <div
+            className={`w-12 h-12 border-4 border-t-transparent rounded-full animate-spin ${
+              isNightMode ? "border-[#AFC1F2]" : "border-[#A3C68C]"
+            }`}
+          />
+          <div className={`font-bold ${isNightMode ? "text-white/40" : "text-[#8B7E74]"}`}>리포트를 불러오는 중이에요</div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="bg-[#F9F5F0] min-h-screen flex flex-col font-nanum groo-report-font max-w-[450px] mx-auto">
-      <header className="p-5 bg-white/50 backdrop-blur-md h-[60px] flex items-center shrink-0 border-b border-[#EADFC8]/30 sticky top-0 z-40 relative">
+    <div
+      className={`min-h-screen flex flex-col font-nanum groo-report-font max-w-[450px] mx-auto relative overflow-hidden transition-colors duration-700 ${
+        isNightMode ? "bg-[#0F172A] text-white" : "bg-[#F9F5F0] text-[#5D564E]"
+      }`}
+    >
+      <NightBackground />
+      <header
+        className={`p-5 backdrop-blur-md h-[60px] flex items-center shrink-0 border-b sticky top-0 z-40 transition-colors duration-500 ${
+          isNightMode ? "bg-[#0F172A]/50 border-white/10" : "bg-white/50 border-[#EADFC8]/30"
+        }`}
+      >
         <button
           onClick={handleBack}
-          className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/50 transition-colors active:scale-90 z-10"
+          className={`w-10 h-10 flex items-center justify-center rounded-full transition-all active:scale-90 z-10 focus-visible:outline-none ${
+            isNightMode
+              ? "bg-white/10 text-white border border-white/20"
+              : "bg-white/50 text-[#5D564E] border-[#EADFC8]/40 shadow-sm"
+          }`}
           aria-label="뒤로가기"
         >
-          <ArrowLeft size={24} className="text-[#5D564E]" strokeWidth={2.5} />
+          <ArrowLeft size={24} className={isNightMode ? "text-white" : "text-[#5D564E]"} strokeWidth={2.5} />
         </button>
-        <h1 className="absolute left-1/2 -translate-x-1/2 text-lg font-black text-[#5D564E] tracking-tight opacity-90 pointer-events-none">
+        <h1
+          className={`absolute left-1/2 -translate-x-1/2 text-lg font-black tracking-tight opacity-90 pointer-events-none ${
+            isNightMode ? "text-white" : "text-[#5D564E]"
+          }`}
+        >
           월간 리포트
         </h1>
-        <div className="w-10 h-10" aria-hidden />
       </header>
 
-      <div className="flex-1 overflow-y-auto px-6 py-7">
-        <section className="bg-white rounded-[34px] p-4 shadow-sm border border-white mb-5">
-          <div className="flex bg-[#F9F5F0] rounded-full p-1 mb-4">
+      <div className="flex-1 overflow-y-auto px-6 py-7 relative z-10">
+        <section className={`rounded-[34px] p-4 shadow-sm border mb-5 transition-all duration-500 ${isNightMode ? "bg-white/5 border-white/10 backdrop-blur-xl" : "bg-white border-white"}`}>
+          <div className={`flex rounded-full p-1 mb-4 transition-colors ${isNightMode ? "bg-white/5 border border-white/10" : "bg-[#F9F5F0]"}`}>
             <button
               type="button"
               onClick={() => setReportType("child")}
               className={`flex-1 py-2 rounded-full text-sm font-black transition-all ${
-                reportType === "child" ? "bg-[#A3C68C] text-white shadow-sm" : "text-[#8B7E74]"
+                reportType === "child"
+                  ? isNightMode
+                    ? "bg-white text-[#0F172A] shadow-lg shadow-white/5"
+                    : "bg-[#A3C68C] text-white shadow-sm"
+                  : isNightMode
+                  ? "text-white/40 hover:bg-white/5"
+                  : "text-[#8B7E74] hover:bg-[#F1ECE5]"
               }`}
             >
               아이 리포트
@@ -219,7 +258,13 @@ const MonthlyReportPage = () => {
               type="button"
               onClick={() => setReportType("parent")}
               className={`flex-1 py-2 rounded-full text-sm font-black transition-all ${
-                reportType === "parent" ? "bg-[#A3C68C] text-white shadow-sm" : "text-[#8B7E74]"
+                reportType === "parent"
+                  ? isNightMode
+                    ? "bg-white text-[#0F172A] shadow-lg shadow-white/5"
+                    : "bg-[#A3C68C] text-white shadow-sm"
+                  : isNightMode
+                  ? "text-white/40 hover:bg-white/5"
+                  : "text-[#8B7E74] hover:bg-[#F1ECE5]"
               }`}
             >
               부모 리포트
@@ -230,25 +275,29 @@ const MonthlyReportPage = () => {
             <button
               type="button"
               onClick={handlePreviousMonth}
-              className="w-9 h-9 rounded-full bg-[#F7F2EC] flex items-center justify-center hover:bg-[#EFE7DE] transition-colors"
+              className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
+                isNightMode ? "bg-white/10 hover:bg-white/20" : "bg-[#F7F2EC] hover:bg-[#EFE7DE]"
+              } active:scale-95 focus-visible:outline-none`}
             >
-              <ChevronLeft size={18} className="text-[#8B7E74]" />
+              <ChevronLeft size={18} className={isNightMode ? "text-white" : "text-[#8B7E74]"} />
             </button>
-            <h3 className="text-lg font-black text-[#5D564E]">
+            <h3 className={`text-lg font-black ${isNightMode ? "text-white" : "text-[#5D564E]"}`}>
               {currentDate.getFullYear()}년 {monthNames[currentDate.getMonth()]}
             </h3>
             <button
               type="button"
               onClick={handleNextMonth}
-              className="w-9 h-9 rounded-full bg-[#F7F2EC] flex items-center justify-center hover:bg-[#EFE7DE] transition-colors"
+              className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
+                isNightMode ? "bg-white/10 hover:bg-white/20" : "bg-[#F7F2EC] hover:bg-[#EFE7DE]"
+              } active:scale-95 focus-visible:outline-none`}
             >
-              <ChevronRight size={18} className="text-[#8B7E74]" />
+              <ChevronRight size={18} className={isNightMode ? "text-white" : "text-[#8B7E74]"} />
             </button>
           </div>
 
           <div className="grid grid-cols-7 gap-2 mb-2">
             {weekDays.map((day) => (
-              <div key={day} className="text-center text-[11px] font-black text-[#8B7E74] opacity-70">
+              <div key={day} className={`text-center text-[11px] font-black opacity-70 ${isNightMode ? "text-white/40" : "text-[#8B7E74]"}`}>
                 {day}
               </div>
             ))}
@@ -257,15 +306,15 @@ const MonthlyReportPage = () => {
         </section>
 
         {currentReport ? (
-          <section className="bg-white rounded-[34px] p-6 shadow-sm border border-white animate-in fade-in duration-300">
+          <section className={`rounded-[34px] p-6 shadow-sm border animate-in fade-in duration-300 transition-all duration-500 ${isNightMode ? "bg-white/5 border-white/10 backdrop-blur-xl" : "bg-white border-white"}`}>
             <div className="flex items-center justify-between mb-5">
               <div>
-                <p className="text-[11px] font-black text-[#8B7E74] tracking-widest opacity-70">
+                <p className={`text-[11px] font-black tracking-widest opacity-70 ${isNightMode ? "text-white/40" : "text-[#8B7E74]"}`}>
                   선택 날짜
                 </p>
-                <h2 className="text-xl font-black text-[#5D564E] mt-1">{formatDateLabel(selectedDate)}</h2>
+                <h2 className={`text-xl font-black mt-1 ${isNightMode ? "text-white" : "text-[#5D564E]"}`}>{formatDateLabel(selectedDate)}</h2>
               </div>
-              <div className="w-12 h-12 rounded-full bg-[#FDFCFB] border border-[#EADFC8]/50 flex items-center justify-center">
+              <div className={`w-12 h-12 rounded-full border flex items-center justify-center transition-all ${isNightMode ? "bg-white/10 border-white/20" : "bg-[#FDFCFB] border-[#EADFC8]/50"}`}>
                 <img
                   src={getEmotionImage(currentReport.emotionScore)}
                   alt="emotion"
@@ -275,17 +324,17 @@ const MonthlyReportPage = () => {
             </div>
 
             <div className="space-y-4">
-              <div className="bg-[#FDFCFB] rounded-2xl p-4 border border-[#EADFC8]/30">
-                <h3 className="text-[11px] font-black text-[#A3C68C] tracking-widest mb-2">오늘의 요약</h3>
-                <p className="text-sm text-[#5D564E] font-bold leading-relaxed break-keep">
+              <div className={`rounded-2xl p-4 border transition-all duration-200 ${isNightMode ? "bg-white/5 border-white/5 hover:bg-white/10" : "bg-[#FDFCFB] border-[#EADFC8]/30 hover:bg-[#FFFFFF]"}`}>
+                <h3 className={`text-[11px] font-black tracking-widest mb-2 ${isNightMode ? "text-[#A3C68C]" : "text-[#A3C68C]"}`}>오늘의 요약</h3>
+                <p className={`text-sm font-bold leading-relaxed break-keep ${isNightMode ? "text-white/90" : "text-[#5D564E]"}`}>
                   {currentReport.summary}
                 </p>
               </div>
 
               {currentReport.topPost && (
-                <div className="bg-[#FFF9F3] rounded-2xl p-4 border border-[#F7E4CF]">
-                  <h3 className="text-[11px] font-black text-[#F4A261] tracking-widest mb-2">추천 게시글</h3>
-                  <p className="text-sm text-[#8B7E74] font-bold italic leading-relaxed">
+                <div className={`rounded-2xl p-4 border transition-all duration-200 ${isNightMode ? "bg-white/5 border-white/5" : "bg-[#FFF9F3] border-[#F7E4CF]"}`}>
+                  <h3 className={`text-[11px] font-black tracking-widest mb-2 ${isNightMode ? "text-[#F4A261]" : "text-[#F4A261]"}`}>추천 게시글</h3>
+                  <p className={`text-sm font-bold italic leading-relaxed ${isNightMode ? "text-white/60" : "text-[#8B7E74]"}`}>
                     "{currentReport.topPost}"
                   </p>
                 </div>
@@ -293,18 +342,18 @@ const MonthlyReportPage = () => {
 
               <div className="space-y-3">
                 {currentReport.event && (
-                  <div className="bg-[#FFF9E6]/80 rounded-2xl p-4 border border-[#F8EBC2]">
-                    <h3 className="text-[10px] font-black text-[#F4A261] tracking-widest mb-2">일정 안내</h3>
-                    <p className="text-xs text-[#8B7E74] font-black leading-tight">
+                  <div className={`rounded-2xl p-4 border transition-all duration-200 ${isNightMode ? "bg-white/5 border-white/5" : "bg-[#FFF9E6]/80 border-[#F8EBC2]"}`}>
+                    <h3 className={`text-[10px] font-black tracking-widest mb-2 ${isNightMode ? "text-[#F4A261]" : "text-[#F4A261]"}`}>일정 안내</h3>
+                    <p className={`text-xs font-black leading-tight ${isNightMode ? "text-white/70" : "text-[#8B7E74]"}`}>
                       {currentReport.event}
                     </p>
                   </div>
                 )}
 
                 {currentReport.subsidy && (
-                  <div className="bg-[#E6F5EB]/80 rounded-2xl p-4 border border-[#CFE8D7]">
-                    <h3 className="text-[10px] font-black text-[#A3C68C] tracking-widest mb-2">혜택 정보</h3>
-                    <p className="text-xs text-[#5D564E] font-black leading-tight line-clamp-3">
+                  <div className={`rounded-2xl p-4 border transition-all duration-200 ${isNightMode ? "bg-white/5 border-white/5" : "bg-[#E6F5EB]/80 border-[#CFE8D7]"}`}>
+                    <h3 className={`text-[10px] font-black tracking-widest mb-2 ${isNightMode ? "text-[#A3C68C]" : "text-[#A3C68C]"}`}>혜택 정보</h3>
+                    <p className={`text-xs font-black leading-tight line-clamp-3 ${isNightMode ? "text-white/90" : "text-[#5D564E]"}`}>
                       {currentReport.subsidy}
                     </p>
                     {currentReport.subsidyUrl && (
@@ -312,7 +361,7 @@ const MonthlyReportPage = () => {
                         href={currentReport.subsidyUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-2 inline-block text-[10px] font-black text-[#6F8F74] underline underline-offset-2"
+                        className={`mt-2 inline-block text-[10px] font-black underline underline-offset-2 transition-colors focus-visible:outline-none ${isNightMode ? "text-[#A3C68C] hover:text-white" : "text-[#6F8F74] hover:text-[#5E8168]"}`}
                       >
                         자세히 보기 →
                       </a>
@@ -323,16 +372,16 @@ const MonthlyReportPage = () => {
             </div>
           </section>
         ) : (
-          <div className="flex flex-col items-center justify-center py-12 text-[#8B7E74] gap-3 bg-white rounded-[34px] border border-[#EADFC8]/40 shadow-sm">
-            <div className="w-12 h-12 rounded-full bg-[#F7F2EC] flex items-center justify-center">
-              <Search size={20} className="text-[#B7ACA3]" />
+          <div className={`flex flex-col items-center justify-center py-12 gap-3 rounded-[34px] border shadow-sm transition-all duration-500 ${isNightMode ? "bg-white/5 border-white/10 backdrop-blur-xl" : "bg-white border-[#EADFC8]/40"}`}>
+            <div className={`w-12 h-12 rounded-full flex items-center justify-center transition-all ${isNightMode ? "bg-white/10" : "bg-[#F7F2EC]"}`}>
+              <Search size={20} className={isNightMode ? "text-white/40" : "text-[#B7ACA3]"} />
             </div>
-            <p className="text-sm font-black">선택한 날짜의 리포트가 없어요</p>
-            <p className="text-xs font-bold opacity-70">달력에서 다른 날짜를 눌러 확인해보세요.</p>
+            <p className={`text-sm font-black ${isNightMode ? "text-white/60" : "text-[#8B7E74]"}`}>선택한 날짜의 리포트가 없어요</p>
+            <p className={`text-xs font-bold opacity-70 ${isNightMode ? "text-white/30" : ""}`}>달력에서 다른 날짜를 눌러 확인해보세요.</p>
           </div>
         )}
 
-        <div className="mt-4 flex items-center justify-center gap-2 text-[11px] text-[#8B7E74] font-black opacity-70">
+        <div className={`mt-4 mb-10 flex items-center justify-center gap-2 text-[11px] font-black opacity-70 ${isNightMode ? "text-white/30" : "text-[#8B7E74]"}`}>
           <Sparkles size={14} />
           매일 쌓인 기록을 한 번에 확인할 수 있어요.
         </div>

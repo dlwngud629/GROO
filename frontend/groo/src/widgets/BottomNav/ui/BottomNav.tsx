@@ -1,18 +1,21 @@
 import React from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Calendar, Wallet, Home, Mic, Users } from "lucide-react";
+import { useAuthStore } from "../../../entities/user/model/store";
 
 interface NavItemProps {
   icon: React.ComponentType<{ size?: number; strokeWidth?: number }>;
   label: string;
   path: string;
   isActive: boolean;
+  isNightMode: boolean;
   navigate: (path: string) => void;
 }
 
 const BottomNav = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const isNightMode = useAuthStore((state) => state.isNightMode);
 
   const isActive = (path: string) => {
     if (path === "/boards") return location.pathname.startsWith("/boards");
@@ -30,14 +33,19 @@ const BottomNav = () => {
         paddingBottom: "calc(8px + var(--safe-area-bottom))",
       }}
     >
-      {/* Background with Blur - Glassmorphism style */}
-      <div className="absolute inset-0 bg-white/80 backdrop-blur-xl border-t border-[#EADFC8]/30 rounded-t-[32px] shadow-[0_-10px_40px_rgba(93,86,78,0.05)]"></div>
+      {/* Background Layer - Semi-transparent with Blur for readability */}
+      <div className={`absolute inset-0 transition-all duration-500 rounded-t-[32px] backdrop-blur-xl ${
+        isNightMode 
+          ? "bg-[#080E23]/80 border-t border-[#7D92D4]/20 shadow-2xl" 
+          : "bg-white/80 border-t border-[#EADFC8]/30 shadow-[0_-10px_40px_rgba(93,86,78,0.05)]"
+      }`}></div>
 
       <NavItem 
         icon={Calendar} 
         label="일정" 
         path="/calendar" 
         isActive={isActive("/calendar")} 
+        isNightMode={isNightMode}
         navigate={navigate} 
       />
       
@@ -46,21 +54,28 @@ const BottomNav = () => {
         label="지원금" 
         path="/policy" 
         isActive={isActive("/policy")} 
+        isNightMode={isNightMode}
         navigate={navigate} 
       />
 
-      {/* Floating Home Button - Brighter Sprout Green Gradient */}
+      {/* Floating Home Button - Moonlight Glass Style */}
       <div className="relative z-10 mb-6 group">
-        <div className="absolute inset-0 bg-[#8B7E74]/16 rounded-full blur-xl scale-125 opacity-0 group-hover:opacity-100 transition-opacity" />
+        <div className={`absolute inset-0 rounded-full blur-xl scale-110 opacity-0 group-hover:opacity-100 transition-opacity ${
+          isNightMode ? "bg-[#A3C68C]/30" : "bg-white/40"
+        }`} />
         <button
           onClick={() => navigate("/main/parent")}
-          className={`w-16 h-16 rounded-full flex flex-col items-center justify-center shadow-lg transition-all active:scale-90 border-[6px] border-[#F9F5F0] relative z-10 ${
+          className={`w-16 h-16 rounded-full flex flex-col items-center justify-center backdrop-blur-md shadow-lg transition-all active:scale-90 border relative z-10 ${
             isActive("/main/parent") 
-              ? "bg-white text-[#A3C68C] shadow-[#A3C68C]/20"
-              : "bg-white text-[#EADFC8] hover:text-[#8B7E74]"
+              ? isNightMode 
+                ? "bg-white/10 border-white/20 text-white shadow-[0_0_15px_rgba(255,255,255,0.3)]"
+                : "bg-white border-[#F9F5F0] text-[#A3C68C] shadow-md"
+              : isNightMode
+                ? "bg-black/20 border-white/10 text-white/50 hover:bg-white/10 hover:text-white"
+                : "bg-white border-[#F9F5F0] text-[#EADFC8] hover:text-[#A3C68C]"
           }`}
         >
-          <Home size={28} strokeWidth={3} />
+          <Home size={28} strokeWidth={isActive("/main/parent") ? 3 : 2.5} />
         </button>
       </div>
 
@@ -69,6 +84,7 @@ const BottomNav = () => {
         label="AI 챗봇" 
         path="/chat/parent" 
         isActive={isActive("/chat/parent")} 
+        isNightMode={isNightMode}
         navigate={navigate} 
       />
       
@@ -77,17 +93,20 @@ const BottomNav = () => {
         label="커뮤니티" 
         path="/boards" 
         isActive={isActive("/boards")} 
+        isNightMode={isNightMode}
         navigate={navigate} 
       />
     </div>
   );
 };
 
-const NavItem = ({ icon: Icon, label, path, isActive, navigate }: NavItemProps) => (
+const NavItem = ({ icon: Icon, label, path, isActive, isNightMode, navigate }: NavItemProps) => (
   <button
     onClick={() => navigate(path)}
     className={`relative z-10 flex flex-col items-center gap-1 pb-3 w-16 transition-all duration-300 active:scale-90 ${
-      isActive ? "text-[#A3C68C] font-black" : "text-[#EADFC8] font-bold hover:text-[#8B7E74]"
+      isActive 
+        ? isNightMode ? "text-[#CCDBFF] font-black" : "text-[#A3C68C] font-black"
+        : isNightMode ? "text-[#8EA6E8]/60 font-bold hover:text-[#CCDBFF]" : "text-[#EADFC8] font-bold hover:text-[#8B7E74]"
     }`}
   >
     <div className={`transition-transform duration-300 ${isActive ? "-translate-y-1" : "translate-y-0"}`}>
@@ -95,7 +114,9 @@ const NavItem = ({ icon: Icon, label, path, isActive, navigate }: NavItemProps) 
     </div>
     <span className="text-[10px] tracking-tight">{label}</span>
     {isActive && (
-      <div className="absolute bottom-1 w-1 h-1 rounded-full bg-[#A3C68C] animate-in zoom-in duration-300" />
+      <div className={`absolute bottom-1 w-1 h-1 rounded-full animate-in zoom-in duration-300 ${
+        isNightMode ? "bg-[#CCDBFF]" : "bg-[#A3C68C]"
+      }`} />
     )}
   </button>
 );

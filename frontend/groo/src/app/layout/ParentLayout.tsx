@@ -8,12 +8,14 @@ import {
   clearChildOnboardingPending,
   isChildOnboardingPending,
 } from "../../shared/lib/onboarding";
+import { NightBackground } from "../../pages/main/ui/components/NightBackground";
 
 const ParentLayout = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const accessToken = useAuthStore((state) => state.accessToken);
   const hasHydrated = useAuthStore((state) => state.hasHydrated);
+  const isNightMode = useAuthStore((state) => state.isNightMode);
   const [childrenCount, setChildrenCount] = useState<number | null>(null);
 
   useEffect(() => {
@@ -55,9 +57,14 @@ const ParentLayout = () => {
   }, [accessToken, childrenCount, hasHydrated, location.pathname, navigate]);
 
   return (
-    <div className="flex flex-col w-full bg-gray-50 relative max-w-[450px] mx-auto min-h-[100dvh]">
+    <div className={`flex flex-col w-full relative max-w-[450px] mx-auto min-h-[100dvh] overflow-hidden transition-colors duration-700 ${
+      isNightMode ? "bg-[#0F172A] text-white" : "bg-[#F9F5F0]"
+    }`}>
+      {/* Global Background Layer */}
+      <NightBackground />
+
       <div
-        className="flex-1"
+        className="flex-1 relative z-10"
         style={{ paddingBottom: "calc(80px + var(--safe-area-bottom))" }}
       >
         <PageTransition key={location.pathname}>

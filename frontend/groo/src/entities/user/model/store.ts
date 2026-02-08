@@ -20,10 +20,12 @@ interface AuthState {
   user: UserInfo | null;
   isAuthenticated: boolean;
   hasHydrated: boolean;
+  isNightMode: boolean;
 
   setAccessToken: (token: string | null) => void;
   setUser: (user: UserInfo | null) => void;
   setHasHydrated: (value: boolean) => void;
+  setIsNightMode: (value: boolean) => void;
   logout: () => void;
 }
 
@@ -34,11 +36,13 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       isAuthenticated: false,
       hasHydrated: false,
+      isNightMode: false,
 
       setAccessToken: (token) =>
         set({ accessToken: token, isAuthenticated: !!token }),
       setUser: (user) => set({ user }),
       setHasHydrated: (value) => set({ hasHydrated: value }),
+      setIsNightMode: (value) => set({ isNightMode: value }),
       logout: () => set({ accessToken: null, user: null, isAuthenticated: false }),
     }),
     {
