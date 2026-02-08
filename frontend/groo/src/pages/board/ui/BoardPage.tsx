@@ -88,7 +88,16 @@ const BoardPage = () => {
         const items = response.data.data.items || response.data.data;
         const cursor = response.data.data.nextCursor;
         const postsWithLiked = items.map((post: any) => toPostWithLikeState(post, likedPostMap));
-        addPosts(postsWithLiked);
+        
+        // 전체 목록을 합친 후 "인기글"인 경우 재정렬
+        const currentBoard = boards.find(b => b.boardId === requestBoardId);
+        if (currentBoard?.boardName === "인기글") {
+          const allPosts = [...posts, ...postsWithLiked].sort((a, b) => b.recommendationCount - a.recommendationCount);
+          setPosts(allPosts);
+        } else {
+          addPosts(postsWithLiked);
+        }
+        
         setNextCursor(cursor);
       }
     } catch (error) {
@@ -96,7 +105,7 @@ const BoardPage = () => {
     } finally {
       setIsMoreLoading(false);
     }
-  }, [addPosts, currentBoardId, isInitialLoading, isMoreLoading, likedPostMap, nextCursor, setNextCursor]);
+  }, [addPosts, currentBoardId, isInitialLoading, isMoreLoading, likedPostMap, nextCursor, setNextCursor, boards, posts, setPosts]);
 
   const lastPostElementRef = useCallback(
     (node: HTMLDivElement) => {
@@ -146,7 +155,14 @@ const BoardPage = () => {
         if (response.data.code === "SUCCESS") {
           const items = response.data.data.items || response.data.data;
           const cursor = response.data.data.nextCursor;
-          const postsWithLiked = items.map((post: any) => toPostWithLikeState(post, likedPostMap));
+          let postsWithLiked = items.map((post: any) => toPostWithLikeState(post, likedPostMap));
+          
+          // "인기글" 게시판인 경우 좋아요 순으로 정렬
+          const currentBoard = boards.find(b => b.boardId === requestBoardId);
+          if (currentBoard?.boardName === "인기글") {
+            postsWithLiked = [...postsWithLiked].sort((a, b) => b.recommendationCount - a.recommendationCount);
+          }
+
           setPosts(postsWithLiked);
           setNextCursor(cursor);
         }
@@ -162,7 +178,7 @@ const BoardPage = () => {
       }
     };
     void fetchInitialPosts();
-  }, [currentBoardId, setPosts, setNextCursor]);
+  }, [currentBoardId, setPosts, setNextCursor, boards, likedPostMap]);
 
   const handleCloseSearchModal = () => {
     setShowSearchModal(false);

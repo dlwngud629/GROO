@@ -167,19 +167,28 @@ const ParentMainPage = () => {
                   {isNightMode ? <Sun size={14} /> : <Moon size={14} />}
                 </button>
                 <div 
-                  className={`flex items-center gap-2 pl-3 pr-1 py-1 rounded-full border transition-all cursor-pointer active:scale-95 ${
-                    isNightMode ? "bg-white/5 border-white/10" : "bg-white/60 border-white shadow-sm"
+                  className={`flex items-center gap-2 pl-3 pr-1 py-1 rounded-full border transition-all cursor-pointer active:scale-95 group ${
+                    isNightMode ? "bg-white/5 border-white/10 hover:bg-white/10" : "bg-white/60 border-[#EADFC8]/40 shadow-sm hover:bg-white hover:border-[#EADFC8]/60"
                   }`}
                   onClick={() => navigate("/profile")}
                 >
-                    <div className="flex flex-col items-end leading-none pr-1">
-                      <span className={`text-[8px] font-black tracking-tight mb-0.5 ${isNightMode ? "text-white/60" : "text-[#A3C68C]"}`}>마일리지</span>
-                      <span className={`text-xs font-black ${isNightMode ? "text-white" : "text-[#5D564E]"}`}>
-                          {user?.mileage != null ? user.mileage.toLocaleString() : 0}
+                    <div className="flex flex-col items-end leading-none pr-1.5 min-w-fit">
+                      <div className="flex items-center gap-1 mb-0.5 whitespace-nowrap">
+                        <span className={`text-[8px] font-black tracking-tighter ${isNightMode ? "text-white/40" : "text-[#A3C68C]"}`}>마이페이지</span>
+                        <div className={`w-1 h-1 rounded-full ${isNightMode ? "bg-white/20" : "bg-[#A3C68C]/30"}`} />
+                      </div>
+                      <span className={`text-xs font-black whitespace-nowrap ${isNightMode ? "text-white" : "text-[#5D564E]"}`}>
+                          {user?.mileage != null ? user.mileage.toLocaleString() : 0} <span className="text-[9px] font-bold opacity-50">M</span>
                       </span>
                     </div>
-                    <div className="w-7 h-7 rounded-full bg-white p-0.5 shadow-inner overflow-hidden">
-                        <img src={user?.profileImageUrl || "/default_profile.png"} alt="Profile" className="w-full h-full rounded-full object-cover" />
+                    <div className={`w-7 h-7 rounded-full p-0.5 overflow-hidden transition-all duration-500 group-hover:shadow-md ${isNightMode ? "bg-white/10 border border-white/10 shadow-inner" : "bg-white border border-[#EADFC8]/50 shadow-sm"}`}>
+                        {user?.profileImageUrl ? (
+                          <img src={user.profileImageUrl} alt="Profile" className="w-full h-full rounded-full object-cover" />
+                        ) : (
+                          <div className={`w-full h-full rounded-full flex items-center justify-center ${isNightMode ? "bg-white/5" : "bg-[#F9F5F0]"}`}>
+                            <Smile size={14} className={isNightMode ? "text-white/40" : "text-[#EADFC8]"} strokeWidth={3} />
+                          </div>
+                        )}
                     </div>
                   </div>
               </div>

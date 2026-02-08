@@ -13,11 +13,11 @@ export default defineConfig(({ mode }) => {
       react(),
       VitePWA({
         registerType: "autoUpdate", // 새로운 버전이 나오면 자동으로 업데이트
-        includeAssets: ["favicon.ico", "apple-touch-icon.png", "mask-icon.svg"],
+        includeAssets: ["Logo.ico", "apple-touch-icon.png", "mask-icon.svg"],
         manifest: {
-          name: "Groo Project",
+          name: "Groo",
           short_name: "Groo",
-          description: "Groo PWA 앱입니다.",
+          description: "Groo - 부모와 아이의 감정을 연결하는 육아 도우미",
           theme_color: "#ffffff",
           icons: [
             {
