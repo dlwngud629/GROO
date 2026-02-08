@@ -4,6 +4,8 @@ import { childApi, type ChildData } from "../../../shared/api/child";
 import { memberApi } from "../../../shared/api/member";
 import { useAuthStore } from "../../../entities/user/model/store";
 
+const MAX_IMAGE_UPLOAD_SIZE = 15 * 1024 * 1024;
+
 export const useParentMain = () => {
   const navigate = useNavigate();
   const { user, setUser } = useAuthStore();
@@ -67,6 +69,13 @@ export const useParentMain = () => {
   const handlePhotoSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
+
+    if (file.size > MAX_IMAGE_UPLOAD_SIZE) {
+      showAlert("이미지 용량은 15MB 이하만 업로드할 수 있어요.");
+      event.target.value = "";
+      return;
+    }
+
     if (!selectedChild) {
       showAlert("자녀를 선택해주세요.");
       event.target.value = ""; // 초기화

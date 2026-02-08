@@ -8,6 +8,8 @@ import Modal from "../../../shared/ui/Modal/Modal";
 import Input from "../../../shared/ui/Input/Input";
 import Button from "../../../shared/ui/Button/Button";
 
+const MAX_CHILD_PROFILE_UPLOAD_SIZE = 15 * 1024 * 1024;
+
 const ChildListPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -68,6 +70,11 @@ const ChildListPage = () => {
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: "edit" | "new") => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > MAX_CHILD_PROFILE_UPLOAD_SIZE) {
+      showAlert("이미지 용량은 15MB 이하만 업로드할 수 있어요.");
+      e.target.value = "";
+      return;
+    }
     try {
       const response = await memberApi.uploadProfileImage(file);
       if (response.code === "SUCCESS") {
