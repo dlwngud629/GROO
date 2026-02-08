@@ -115,14 +115,14 @@ body {
   letter-spacing: -0.01em;
 }
 
-/* 헤더 타이틀: 둥글고 포근한 느낌 */
+/* 헤더 타이틀: 가독성 우선의 심플 스타일 */
 .groo-header-title {
-  font-weight: 900;
-  letter-spacing: 0.02em;
-  color: #5D564E;
-  text-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.85),
-    0 3px 10px rgba(93, 86, 78, 0.14);
+  font-family: var(--font-report);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  color: inherit;
+  text-shadow: none;
 }
 
 /* 4. 페이지 전환 애니메이션 - 카카오톡 스타일 */
