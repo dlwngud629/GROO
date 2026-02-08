@@ -986,7 +986,12 @@ const ParentChatPage = () => {
           style={styles.backButton}
           onClick={() => navigate("/main/parent")}
         >
-          <ArrowLeft size={28} color="#FFFFFF" strokeWidth={3} />
+          <span style={styles.backButtonDistort} aria-hidden />
+          <span style={styles.backButtonTint} aria-hidden />
+          <span style={styles.backButtonShine} aria-hidden />
+          <span style={styles.backButtonIcon}>
+            <ArrowLeft size={26} color="#FFFFFF" strokeWidth={3} />
+          </span>
         </button>
 
         <div style={styles.imageContainer}>
@@ -1098,17 +1103,56 @@ const styles = {
     position: "absolute" as const,
     top: "30px",
     left: "20px",
-    width: "45px",
-    height: "45px",
+    width: "54px",
+    height: "54px",
     borderRadius: "50%",
-    backgroundColor: "#A5B68D",
+    background: "rgba(255,255,255,0.08)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    border: "none",
+    border: "1px solid rgba(255,255,255,0.35)",
     cursor: "pointer",
-    boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+    boxShadow:
+      "0 8px 22px rgba(0,0,0,0.28), inset 1px 1px 4px rgba(255,255,255,0.45), inset -2px -2px 5px rgba(0,0,0,0.2)",
     zIndex: 10,
+    overflow: "hidden",
+    isolation: "isolate" as const,
+    backdropFilter: "blur(12px) saturate(1.5)",
+    WebkitBackdropFilter: "blur(12px) saturate(1.5)",
+  },
+  backButtonDistort: {
+    position: "absolute" as const,
+    inset: 0,
+    borderRadius: "50%",
+    filter: "url(#glass-distortion)",
+    opacity: 0.9,
+    pointerEvents: "none" as const,
+  },
+  backButtonTint: {
+    position: "absolute" as const,
+    inset: 0,
+    borderRadius: "50%",
+    background:
+      "linear-gradient(145deg, rgba(255,255,255,0.24), rgba(255,255,255,0.06) 70%)",
+    pointerEvents: "none" as const,
+  },
+  backButtonShine: {
+    position: "absolute" as const,
+    top: "-35%",
+    left: "-15%",
+    width: "80%",
+    height: "80%",
+    borderRadius: "50%",
+    background:
+      "radial-gradient(circle at 35% 35%, rgba(255,255,255,0.68), rgba(255,255,255,0) 72%)",
+    pointerEvents: "none" as const,
+  },
+  backButtonIcon: {
+    position: "relative" as const,
+    zIndex: 2,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
   },
   title: {
     fontSize: "36px",
@@ -1146,15 +1190,16 @@ const styles = {
     maxWidth: "88vw",
     padding: "16px 20px",
     borderRadius: "26px",
-    background: "rgba(255,255,255,0.18)",
+    background: "rgba(255,255,255,0.12)",
     boxShadow:
-      "0 16px 36px rgba(0, 0, 0, 0.28), inset 2px 2px 6px rgba(255,255,255,0.5), inset -2px -2px 6px rgba(0,0,0,0.1)",
+      "0 16px 36px rgba(0,0,0,0.3), inset 1px 1px 5px rgba(255,255,255,0.45), inset -2px -2px 5px rgba(0,0,0,0.2)",
     color: "#2F3B2F",
     fontSize: "13px",
     lineHeight: "1.4",
     textAlign: "left" as const,
     zIndex: 5,
-    backdropFilter: "blur(14px) saturate(1.8)",
+    backdropFilter: "blur(18px) saturate(1.7)",
+    WebkitBackdropFilter: "blur(18px) saturate(1.7)",
     border: "1px solid rgba(255,255,255,0.3)",
     pointerEvents: "none" as const,
     overflow: "hidden",
@@ -1164,9 +1209,8 @@ const styles = {
     position: "absolute" as const,
     inset: 0,
     borderRadius: "26px",
-    backdropFilter: "blur(8px) saturate(1.4)",
     filter: "url(#glass-distortion)",
-    opacity: 0.85,
+    opacity: 0.9,
     pointerEvents: "none" as const,
   },
   greetingGlass: {
@@ -1174,8 +1218,8 @@ const styles = {
     inset: 0,
     borderRadius: "26px",
     background:
-      "linear-gradient(160deg, rgba(255,255,255,0.75), rgba(255,255,255,0) 60%)",
-    opacity: 0.4,
+      "linear-gradient(150deg, rgba(255,255,255,0.34), rgba(255,255,255,0.08) 56%, rgba(255,255,255,0) 78%)",
+    opacity: 1,
     pointerEvents: "none" as const,
   },
   greetingShine: {
