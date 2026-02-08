@@ -245,7 +245,13 @@ const CalendarPage = () => {
         isConfirmLoading={isActionLoading}
       />
 
-      <header className={`backdrop-blur-md h-[60px] flex items-center justify-between px-6 shrink-0 border-b sticky top-0 z-50 transition-colors duration-500 ${isNightMode ? "bg-[#0F172A]/50 border-white/10" : "bg-white/50 border-[#EADFC8]/30"}`}>
+      <header 
+        className={`backdrop-blur-md flex items-center justify-between px-6 shrink-0 border-b sticky top-0 z-50 transition-colors duration-500 ${isNightMode ? "bg-[#0F172A]/50 border-white/10" : "bg-white/50 border-[#EADFC8]/30"}`}
+        style={{ 
+          height: "calc(60px + var(--safe-area-top))",
+          paddingTop: "var(--safe-area-top)"
+        }}
+      >
         <div className="flex-1 flex justify-start">
           <button 
             onClick={() => navigate("/main/parent")}

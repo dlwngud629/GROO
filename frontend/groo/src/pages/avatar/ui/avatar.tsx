@@ -426,7 +426,13 @@ const AvatarPage = () => {
       <div className={`min-h-[100dvh] transition-colors duration-700 font-nanum max-w-[450px] mx-auto relative overflow-hidden ${isNightMode ? "bg-[#0F172A] text-white" : "bg-[#F9F5F0] text-[#5D564E]"}`}>
         <NightBackground />
         
-        <header className={`h-[60px] px-5 backdrop-blur-md sticky top-0 z-20 border-b flex items-center justify-between transition-colors duration-500 ${isNightMode ? "bg-[#0F172A]/50 border-white/10" : "bg-white/75 border-[#EADFC8]/40"}`}>
+        <header 
+          className={`px-5 backdrop-blur-md sticky top-0 z-20 border-b flex items-center justify-between transition-colors duration-500 ${isNightMode ? "bg-[#0F172A]/50 border-white/10" : "bg-white/75 border-[#EADFC8]/40"}`}
+          style={{ 
+            height: "calc(60px + var(--safe-area-top))",
+            paddingTop: "var(--safe-area-top)"
+          }}
+        >
           <button
             onClick={() =>
               navigate("/main/children", {
