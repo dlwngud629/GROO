@@ -65,7 +65,7 @@ const ParentLayout = () => {
 
       <div
         className="flex-1 relative z-10"
-        style={{ paddingBottom: "calc(80px + var(--safe-area-bottom))" }}
+        style={{ paddingBottom: "calc(65px + var(--safe-area-bottom))" }}
       >
         <PageTransition key={location.pathname}>
           <Outlet />
