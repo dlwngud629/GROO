@@ -1,12 +1,9 @@
 ﻿import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Mic } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import treeBasic from "../assets/tree_basic.png";
-import tree1 from "../assets/tree_1.png";
-import tree2 from "../assets/tree_2.png";
-import tree3 from "../assets/tree_3.png";
-import treeSpeaking from "../assets/tree_speaking.png";
+import ChatParallaxScene from "./ChatParallaxScene";
+
 
 type WhisperSegment = {
   start?: number;
@@ -56,6 +53,8 @@ const PHASE_LABELS: Record<Phase, string> = {
 
 const ENV_HTTP_BASE = import.meta.env.VITE_AI_BASE_URL as string | undefined;
 const ENV_WS_BASE = import.meta.env.VITE_AI_WS_URL as string | undefined;
+const USE_PIPELINE = import.meta.env.VITE_AI_PIPELINE === "1";
+const DEBUG_PIPELINE = import.meta.env.VITE_AI_DEBUG === "1";
 const IS_PROD = import.meta.env.MODE === "production";
 const isLocalBase = (value?: string) =>
   !!value && /(localhost|127\.0\.0\.1)/i.test(value);
@@ -70,16 +69,25 @@ const WS_BASE = normalizeBase(ENV_WS_BASE);
 const buildHttpUrl = (path: string) =>
   HTTP_BASE ? `${HTTP_BASE}${path}` : path;
 
-const buildWsUrl = () => {
+const appendWsPath = (base: string, path: string) => {
+  if (base.endsWith(path)) return base;
+  if (base.endsWith("/ws") || base.endsWith("/pipeline")) {
+    return base.replace(/\/(ws|pipeline)$/, path);
+  }
+  return `${base}${path}`;
+};
+
+const buildWsUrl = (path: string) => {
+  const safePath = path.startsWith("/") ? path : `/${path}`;
   if (WS_BASE) {
-    return WS_BASE.endsWith("/ws") ? WS_BASE : `${WS_BASE}/ws`;
+    return appendWsPath(WS_BASE, safePath);
   }
   if (HTTP_BASE) {
     const wsBase = HTTP_BASE.replace(/^http/, "ws");
-    return wsBase.endsWith("/ws") ? wsBase : `${wsBase}/ws`;
+    return appendWsPath(wsBase, safePath);
   }
   const origin = window.location.origin.replace(/^http/, "ws");
-  return `${origin}/ws`;
+  return `${origin}${safePath}`;
 };
 
 const normalizeText = (text: string) => text.trim().replace(/[\s\.,!?~]/g, "");
@@ -89,7 +97,7 @@ const splitByBoundary = (buffer: string) => {
   let lastIndex = 0;
   for (let i = 0; i < buffer.length; i += 1) {
     const ch = buffer[i];
-    if (ch === "\n" || ch === "." || ch === "!" || ch === "?" || ch === "…" || ch === "。" ) {
+    if (ch === "\n" || ch === "." || ch === "!" || ch === "?" || ch === "…" || ch === "。") {
       const chunk = buffer.slice(lastIndex, i + 1);
       if (chunk.trim()) sentences.push(chunk);
       lastIndex = i + 1;
@@ -131,14 +139,16 @@ const downsampleBuffer = (
 const ParentChatPage = () => {
   const navigate = useNavigate();
   const [isRecording, setIsRecording] = useState(false);
-  const [currentTree, setCurrentTree] = useState(treeBasic);
+
   const isRecordingRef = useRef(false);
   const wsRef = useRef<WebSocket | null>(null);
   const serverReadyRef = useRef(false);
   const isStartingRef = useRef(false);
   const shouldStopRef = useRef(false);
   const ttsQueueRef = useRef<string[]>([]);
+  const audioQueueRef = useRef<ArrayBuffer[]>([]);
   const ttsBusyRef = useRef(false);
+  const audioBusyRef = useRef(false);
   const ttsSpeakingRef = useRef(false);
   const llmQueueRef = useRef<string[]>([]);
   const llmBusyRef = useRef(false);
@@ -156,11 +166,12 @@ const ParentChatPage = () => {
   const [phase, setPhase] = useState<Phase>("idle");
   const [statusText, setStatusText] = useState(PHASE_LABELS.idle);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
-  const [isChatExpanded, setIsChatExpanded] = useState(false);
   const [liveTranscript, setLiveTranscript] = useState("");
   const [inputLevel, setInputLevel] = useState(0);
   const inputLevelRef = useRef(0);
   const meterRafRef = useRef<number | null>(null);
+  const [parallaxReady, setParallaxReady] = useState(false);
+  const [hasStarted, setHasStarted] = useState(false);
 
   const setPhaseStatus = useCallback((nextPhase: Phase) => {
     setPhase(nextPhase);
@@ -213,30 +224,18 @@ const ParentChatPage = () => {
   }, [isRecording]);
 
   useEffect(() => {
-    switch (phase) {
-      case "speaking":
-        setCurrentTree(treeSpeaking);
-        break;
-      case "thinking":
-        setCurrentTree(tree2);
-        break;
-      case "listening":
-      case "connecting":
-        setCurrentTree(tree1);
-        break;
-      case "error":
-      case "idle":
-      default:
-        setCurrentTree(treeBasic);
-        break;
+    if (chatMessages.length > 0) {
+      setHasStarted(true);
     }
-  }, [phase]);
+  }, [chatMessages.length]);
+
 
   const resetSession = useCallback(() => {
     seenSegmentsRef.current.clear();
     lastFinalTextRef.current = "";
     lastPartialSentAtRef.current = 0;
     ttsQueueRef.current = [];
+    audioQueueRef.current = [];
     llmQueueRef.current = [];
     llmQueuedRef.current.clear();
     recentTextRef.current.clear();
@@ -334,6 +333,68 @@ const ParentChatPage = () => {
     [setPhaseStatus],
   );
 
+  const playAudioBytes = useCallback(
+    async (audioData: ArrayBuffer) => {
+      if (!audioData || shouldStopRef.current) return;
+      audioQueueRef.current.push(audioData);
+      if (audioBusyRef.current) return;
+      audioBusyRef.current = true;
+      ttsSpeakingRef.current = true;
+      try {
+        while (audioQueueRef.current.length) {
+          if (shouldStopRef.current) {
+            audioQueueRef.current = [];
+            break;
+          }
+          const nextData = audioQueueRef.current.shift();
+          if (!nextData) continue;
+          try {
+            setPhaseStatus("speaking");
+            setLiveTranscript("");
+            if (
+              !playbackContextRef.current ||
+              playbackContextRef.current.state === "closed"
+            ) {
+              const AudioContextCtor =
+                window.AudioContext ||
+                (
+                  window as typeof window & {
+                    webkitAudioContext?: typeof AudioContext;
+                  }
+                ).webkitAudioContext;
+              if (!AudioContextCtor) {
+                console.error("AudioContext not supported");
+                return;
+              }
+              playbackContextRef.current = new AudioContextCtor();
+            }
+            await playbackContextRef.current.resume();
+            const audioBuffer =
+              await playbackContextRef.current.decodeAudioData(
+                nextData.slice(0),
+              );
+            const sourceNode = playbackContextRef.current.createBufferSource();
+            sourceNode.buffer = audioBuffer;
+            sourceNode.connect(playbackContextRef.current.destination);
+            await new Promise<void>((resolve) => {
+              sourceNode.onended = () => resolve();
+              sourceNode.start();
+            });
+          } catch (err) {
+            console.error("[TTS play error]", err);
+          }
+        }
+      } finally {
+        audioBusyRef.current = false;
+        ttsSpeakingRef.current = false;
+        if (!shouldStopRef.current) {
+          setPhaseStatus(isRecordingRef.current ? "listening" : "idle");
+        }
+      }
+    },
+    [setPhaseStatus],
+  );
+
   const processLlmQueue = useCallback(async () => {
     if (llmBusyRef.current || llmQueueRef.current.length === 0) return;
     llmBusyRef.current = true;
@@ -388,14 +449,14 @@ const ParentChatPage = () => {
             }
             const { value, done } = await (firstChunk
               ? Promise.race([
-                  reader.read(),
-                  new Promise<never>((_, reject) =>
-                    setTimeout(
-                      () => reject(new Error("stream timeout")),
-                      STREAM_FIRST_CHUNK_TIMEOUT_MS
-                    )
-                  ),
-                ])
+                reader.read(),
+                new Promise<never>((_, reject) =>
+                  setTimeout(
+                    () => reject(new Error("stream timeout")),
+                    STREAM_FIRST_CHUNK_TIMEOUT_MS
+                  )
+                ),
+              ])
               : reader.read());
             firstChunk = false;
             if (done) break;
@@ -517,6 +578,9 @@ const ParentChatPage = () => {
       task: "transcribe",
       model: "tiny",
       use_vad: true,
+      vad_parameters: {
+        min_silence_duration_ms: 400,
+      },
       send_last_n_segments: 1,
       no_speech_thresh: 0.9,
       clip_audio: false,
@@ -530,6 +594,20 @@ const ParentChatPage = () => {
   const handleMessage = useCallback(
     (event: MessageEvent) => {
       let payload: unknown = event.data;
+      if (payload instanceof ArrayBuffer) {
+        if (USE_PIPELINE) {
+          if (DEBUG_PIPELINE) console.info("[PIPELINE audio]", payload.byteLength);
+          void playAudioBytes(payload);
+          return;
+        }
+      }
+      if (payload instanceof Blob) {
+        if (USE_PIPELINE) {
+          if (DEBUG_PIPELINE) console.info("[PIPELINE audio blob]", payload.size);
+          payload.arrayBuffer().then((buffer) => playAudioBytes(buffer));
+        }
+        return;
+      }
       try {
         if (typeof payload === "string") {
           payload = JSON.parse(payload);
@@ -542,7 +620,39 @@ const ParentChatPage = () => {
         return;
       }
 
-      const data = payload as WhisperMessage;
+      const data = payload as WhisperMessage & {
+        type?: string;
+        text?: string;
+        status?: number;
+      };
+
+      if (data.type === "stt_status" && data.message === "SERVER_READY") {
+        if (DEBUG_PIPELINE) console.info("[PIPELINE ready]");
+        serverReadyRef.current = true;
+        setPhaseStatus("listening");
+      }
+      if (data.type === "stt_final" && data.text) {
+        if (DEBUG_PIPELINE) console.info("[PIPELINE stt_final]", data.text);
+        addChatMessage("user", data.text);
+        setLiveTranscript("");
+        if (!ttsSpeakingRef.current) {
+          setPhaseStatus("thinking");
+        }
+        return;
+      }
+      if (data.type === "llm_sentence" && data.text) {
+        if (DEBUG_PIPELINE) console.info("[PIPELINE llm_sentence]", data.text);
+        addChatMessage("bot", data.text);
+        if (!ttsSpeakingRef.current) {
+          setPhaseStatus("speaking");
+        }
+        return;
+      }
+      if (data.type === "tts_error") {
+        console.error("[TTS error]", data);
+        return;
+      }
+
       if (data.message === "SERVER_READY") {
         serverReadyRef.current = true;
         setPhaseStatus("listening");
@@ -560,6 +670,7 @@ const ParentChatPage = () => {
           const isFinal = hasCompletedFlag ? segment.completed : false;
           if (!isFinal) {
             setLiveTranscript(segment.text);
+            if (USE_PIPELINE) continue;
             const normalized = normalizeText(segment.text);
             if (!normalized) continue;
             if (segment.text.trim().length < PARTIAL_SEND_MIN_LENGTH) continue;
@@ -578,13 +689,15 @@ const ParentChatPage = () => {
             seenSegmentsRef.current.add(key);
             console.info("[STT]", segment.text);
             addChatMessage("user", segment.text);
-            enqueueLlm(segment.text);
+            if (!USE_PIPELINE) {
+              enqueueLlm(segment.text);
+            }
             setLiveTranscript("");
           }
         }
       }
     },
-    [addChatMessage, enqueueLlm, setPhaseStatus],
+    [addChatMessage, enqueueLlm, playAudioBytes, setPhaseStatus],
   );
 
   const startMicStream = useCallback(async () => {
@@ -621,7 +734,11 @@ const ParentChatPage = () => {
     const inputSampleRate = audioContext.sampleRate;
     processor.onaudioprocess = (event: AudioProcessingEvent) => {
       const ws = wsRef.current;
-      if (!ws || ws.readyState !== WebSocket.OPEN || !serverReadyRef.current) {
+      if (
+        !ws ||
+        ws.readyState !== WebSocket.OPEN ||
+        (!serverReadyRef.current && !USE_PIPELINE)
+      ) {
         inputLevelRef.current = Math.max(0, inputLevelRef.current - 0.05);
         return;
       }
@@ -681,6 +798,7 @@ const ParentChatPage = () => {
     shouldStopRef.current = true;
     serverReadyRef.current = false;
     ttsQueueRef.current = [];
+    audioQueueRef.current = [];
     llmQueueRef.current = [];
     llmQueuedRef.current.clear();
     recentTextRef.current.clear();
@@ -712,7 +830,7 @@ const ParentChatPage = () => {
     setPhaseStatus("connecting");
     resetSession();
 
-    const wsUrl = buildWsUrl();
+    const wsUrl = buildWsUrl(USE_PIPELINE ? "/pipeline" : "/ws");
     const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
     ws.binaryType = "arraybuffer";
@@ -720,7 +838,11 @@ const ParentChatPage = () => {
     ws.onopen = async () => {
       isStartingRef.current = false;
       try {
+        if (DEBUG_PIPELINE) console.info("[PIPELINE ws open]", wsUrl);
         ws.send(JSON.stringify(buildOptions()));
+        if (USE_PIPELINE) {
+          serverReadyRef.current = true;
+        }
         await startMicStream();
       } catch (err) {
         console.error("[STT start error]", err);
@@ -772,6 +894,7 @@ const ParentChatPage = () => {
       setPhaseStatus("idle");
       return;
     }
+    setHasStarted(true);
     setIsRecording(true);
     startPipeline().catch((err) => {
       console.error("[Start error]", err);
@@ -780,206 +903,126 @@ const ParentChatPage = () => {
     });
   };
 
-  const previewMessages = chatMessages.slice(-2);
-  const chatPreviewTitle = previewMessages.length
-    ? "최근 대화"
-    : "대화 시작하기";
-  const micScale = isRecording ? 1 + inputLevel * 0.25 : 1;
-  const micShadow = isRecording
-    ? `0 12px ${18 + inputLevel * 22}px rgba(88, 160, 110, ${0.25 + inputLevel * 0.4})`
-    : "0 10px 18px rgba(120, 150, 120, 0.18)";
-  const rippleOuterScale = isRecording ? 1 + inputLevel * 0.18 : 1;
-  const rippleInnerScale = isRecording ? 1 + inputLevel * 0.12 : 1;
-  const showLiveTranscript = isRecording && liveTranscript.trim().length > 0;
+  const showGreetingBubble = parallaxReady && !hasStarted;
 
   return (
     <div style={styles.container}>
-      <button
-        style={styles.backButton}
-        onClick={() => navigate("/main/parent")}
+      <svg style={styles.liquidSvg} aria-hidden>
+        <filter
+          id="glass-distortion"
+          x="-30%"
+          y="-30%"
+          width="160%"
+          height="160%"
+          filterUnits="objectBoundingBox"
+        >
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.012 0.018"
+            numOctaves="1"
+            seed="2"
+            result="noise"
+          />
+          <feGaussianBlur in="noise" stdDeviation="1.2" result="softNoise" />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="softNoise"
+            scale="5"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+        </filter>
+      </svg>
+      <div
+        style={{
+          ...styles.parallaxWrap,
+          opacity: parallaxReady ? 1 : 0,
+        }}
+        aria-hidden
       >
-        <ArrowLeft size={28} color="#FFFFFF" strokeWidth={3} />
-      </button>
-
-      <h1 style={styles.title}>쑥쑥이</h1>
-
-      <div style={styles.imageContainer}>
-        <motion.img
-          key={currentTree}
-          src={currentTree}
-          alt="Ssukssuki"
-          style={styles.image}
-          initial={{ opacity: 0.9 }}
-          animate={
-            phase === "listening" || phase === "speaking"
-              ? { scale: [1, 1.02, 1], opacity: 1 }
-              : { scale: 1, opacity: 1 }
-          }
-          transition={
-            phase === "listening" || phase === "speaking"
-              ? { duration: 3, repeat: Infinity, ease: "easeInOut" }
-              : { duration: 0.3 }
-          }
+        <ChatParallaxScene
+          isSpeaking={phase === "speaking"}
+          onReady={() => setParallaxReady(true)}
         />
       </div>
-
-      <button
-        type="button"
-        style={styles.chatPreview}
-        onClick={() => setIsChatExpanded(true)}
-      >
-        <div style={styles.chatPreviewHeader}>
-          <span style={styles.chatPreviewTitle}>{chatPreviewTitle}</span>
-          <span style={styles.chatPreviewBadge}>전체 보기</span>
-        </div>
-        {previewMessages.length === 0 ? (
-          <div style={styles.chatPreviewHint}>
-            {showLiveTranscript
-              ? `듣는 중: ${liveTranscript}`
-              : "탭해서 대화를 시작해요."}
-          </div>
-        ) : (
-          <div style={styles.chatPreviewList}>
-            {previewMessages.map((message) => (
-              <div key={message.id} style={styles.chatPreviewLine}>
-                <span style={styles.chatPreviewRole}>
-                  {message.role === "user" ? "나" : "쑥쑥이"}
-                </span>
-                <span style={styles.chatPreviewText}>{message.text}</span>
-              </div>
-            ))}
-            {showLiveTranscript && (
-              <div style={styles.chatPreviewLine}>
-                <span style={styles.chatPreviewRole}>나</span>
-                <span style={styles.chatPreviewLive}>{liveTranscript}</span>
-              </div>
-            )}
-          </div>
-        )}
-      </button>
-
-      <div style={styles.statusRow}>
-        <span style={styles.statusPill}>{statusText}</span>
-      </div>
-
-      <div style={styles.micControlArea}>
-        <div style={styles.rippleContainer}>
-          <AnimatePresence>
-            {isRecording && (
-              <>
-                <motion.div
-                  initial={{ scale: 0.8, opacity: 0.5 }}
-                  animate={{ scale: 1.8, opacity: 0 }}
-                  transition={{
-                    duration: 2,
-                    repeat: Infinity,
-                    ease: "easeOut",
-                  }}
-                  style={styles.animatedRipple}
-                />
-                <motion.div
-                  initial={{ scale: 0.8, opacity: 0.5 }}
-                  animate={{ scale: 1.4, opacity: 0 }}
-                  transition={{
-                    duration: 2,
-                    repeat: Infinity,
-                    ease: "easeOut",
-                    delay: 0.6,
-                  }}
-                  style={styles.animatedRipple}
-                />
-              </>
-            )}
-          </AnimatePresence>
-
-          <div
-            style={{
-              ...styles.rippleOuter,
-              transform: `scale(${rippleOuterScale})`,
-            }}
-          >
-            <div
-              style={{
-                ...styles.rippleInner,
-                transform: `scale(${rippleInnerScale})`,
-              }}
-            >
-              <button
-                style={{
-                  ...styles.micButton,
-                  ...(isRecording ? styles.micButtonActive : {}),
-                  transform: `scale(${micScale})`,
-                  boxShadow: micShadow,
+      {!parallaxReady && (
+        <div style={styles.loadingOverlay} aria-live="polite">
+          <div style={styles.loadingDots}>
+            {[0, 1, 2].map((index) => (
+              <motion.span
+                key={index}
+                style={styles.loadingDot}
+                animate={{ y: [0, -6, 0], opacity: [0.3, 1, 0.3] }}
+                transition={{
+                  duration: 1,
+                  repeat: Infinity,
+                  delay: index * 0.15,
+                  ease: "easeInOut",
                 }}
-                onClick={toggleRecording}
-              >
-                <motion.div
-                  animate={{ scale: isRecording ? 1 + inputLevel * 0.2 : 1 }}
-                  transition={{
-                    type: "spring",
-                    stiffness: 180,
-                    damping: 14,
-                  }}
-                >
-                  <Mic size={40} color="#FFFFFF" />
-                </motion.div>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {isChatExpanded && (
-        <div
-          style={styles.chatOverlay}
-          onClick={() => setIsChatExpanded(false)}
-        >
-          <div
-            style={styles.chatPanel}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div style={styles.chatPanelHeader}>
-              <span style={styles.chatPanelTitle}>대화 기록</span>
-              <button
-                type="button"
-                style={styles.chatPanelClose}
-                onClick={() => setIsChatExpanded(false)}
-              >
-                닫기
-              </button>
-            </div>
-            <div style={styles.chatList}>
-              {chatMessages.length === 0 ? (
-                <div style={styles.chatEmpty}>아직 대화가 없어요.</div>
-              ) : (
-                chatMessages.map((message) => (
-                  <div
-                    key={message.id}
-                    style={{
-                      ...styles.chatItem,
-                      ...(message.role === "user"
-                        ? styles.chatItemUser
-                        : styles.chatItemBot),
-                    }}
-                  >
-                    <div style={styles.chatItemRole}>
-                      {message.role === "user" ? "나" : "쑥쑥이"}
-                    </div>
-                    <div style={styles.chatItemText}>{message.text}</div>
-                  </div>
-                ))
-              )}
-            </div>
+              />
+            ))}
           </div>
         </div>
       )}
+
+      <div style={styles.content}>
+        <button
+          style={styles.backButton}
+          onClick={() => navigate("/main/parent")}
+        >
+          <ArrowLeft size={28} color="#FFFFFF" strokeWidth={3} />
+        </button>
+
+        <div style={styles.imageContainer}>
+          <button
+            type="button"
+            style={styles.characterHitArea}
+            onClick={toggleRecording}
+            aria-label="쑥쑥이와 대화 시작"
+          >
+            <span style={styles.characterHitGlow} />
+          </button>
+          {showGreetingBubble && (
+            <div style={styles.greetingBubble}>
+              <span style={styles.greetingDistort} aria-hidden />
+              <span style={styles.greetingGlass} aria-hidden />
+              <span style={styles.greetingShine} aria-hidden />
+              <div style={styles.greetingTitle}>쑥쑥이</div>
+              <div style={styles.greetingText}>
+                안녕! 대화가 필요하면 아래 내 모습을 눌러줘.
+              </div>
+            </div>
+          )}
+        </div>
+        {isRecording && (
+          <div style={styles.voicePanel}>
+            <span style={styles.voicePanelDistort} aria-hidden />
+            <span style={styles.voicePanelHighlight} aria-hidden />
+            <div style={styles.voicePanelContent}>
+              <div style={styles.voicePulseWrap}>
+                <div
+                  style={{
+                    ...styles.voicePulse,
+                    transform: `scale(${1 + inputLevel * 0.7})`,
+                  }}
+                />
+                <div style={styles.voicePulseCore} />
+              </div>
+              <div style={styles.voicePanelText}>듣는 중...</div>
+            </div>
+          </div>
+        )}
+
+ 
+      </div>
+
     </div>
   );
 };
 
 const styles = {
   container: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#1A1122",
     height: "100vh",
     width: "100%",
     maxWidth: "450px",
@@ -988,9 +1031,52 @@ const styles = {
     display: "flex",
     flexDirection: "column" as const,
     alignItems: "center",
-    padding: "60px 20px 20px 20px",
+    padding: "0",
     boxSizing: "border-box" as const,
     overflow: "hidden",
+  },
+  parallaxWrap: {
+    position: "absolute" as const,
+    inset: 0,
+    zIndex: 1,
+    pointerEvents: "none" as const,
+    transition: "opacity 0.6s ease",
+  },
+  loadingOverlay: {
+    position: "absolute" as const,
+    inset: 0,
+    zIndex: 0,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    background:
+      "radial-gradient(circle at 50% 20%, rgba(40, 30, 50, 0.7), rgba(10, 8, 14, 0.95))",
+    color: "#F7F2EA",
+    textAlign: "center" as const,
+    pointerEvents: "none" as const,
+  },
+  loadingDots: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "8px",
+  },
+  loadingDot: {
+    width: "10px",
+    height: "10px",
+    borderRadius: "50%",
+    backgroundColor: "rgba(247, 242, 234, 0.9)",
+  },
+  content: {
+    position: "relative" as const,
+    zIndex: 2,
+    display: "flex",
+    flexDirection: "column" as const,
+    alignItems: "center",
+    width: "100%",
+    height: "100%",
+    padding: "60px 20px 20px 20px",
+    boxSizing: "border-box" as const,
   },
   backButton: {
     position: "absolute" as const,
@@ -1027,12 +1113,194 @@ const styles = {
     width: "100%",
     minHeight: 0,
     padding: "10px 0",
+    // Removed background/shadow as requested
+    background: "transparent",
   },
-  image: {
-    maxWidth: "100%",
-    height: "auto",
-    maxHeight: "100%",
-    objectFit: "contain" as const,
+  liquidSvg: {
+    position: "absolute" as const,
+    width: 0,
+    height: 0,
+  },
+  greetingBubble: {
+    position: "absolute" as const,
+    top: "27%",
+    left: "50%",
+    transform: "translateX(-50%)",
+    width: "340px",
+    maxWidth: "88vw",
+    padding: "16px 20px",
+    borderRadius: "26px",
+    background: "rgba(255,255,255,0.18)",
+    boxShadow:
+      "0 16px 36px rgba(0, 0, 0, 0.28), inset 2px 2px 6px rgba(255,255,255,0.5), inset -2px -2px 6px rgba(0,0,0,0.1)",
+    color: "#2F3B2F",
+    fontSize: "13px",
+    lineHeight: "1.4",
+    textAlign: "left" as const,
+    zIndex: 5,
+    backdropFilter: "blur(14px) saturate(1.8)",
+    border: "1px solid rgba(255,255,255,0.3)",
+    pointerEvents: "none" as const,
+    overflow: "hidden",
+    isolation: "isolate" as const,
+  },
+  greetingDistort: {
+    position: "absolute" as const,
+    inset: 0,
+    borderRadius: "26px",
+    backdropFilter: "blur(8px) saturate(1.4)",
+    filter: "url(#glass-distortion)",
+    opacity: 0.85,
+    pointerEvents: "none" as const,
+  },
+  greetingGlass: {
+    position: "absolute" as const,
+    inset: 0,
+    borderRadius: "26px",
+    background:
+      "linear-gradient(160deg, rgba(255,255,255,0.75), rgba(255,255,255,0) 60%)",
+    opacity: 0.4,
+    pointerEvents: "none" as const,
+  },
+  greetingShine: {
+    position: "absolute" as const,
+    top: "-40%",
+    left: "-20%",
+    width: "80%",
+    height: "120%",
+    background:
+      "radial-gradient(circle at 30% 30%, rgba(255,255,255,0.7), rgba(255,255,255,0) 65%)",
+    opacity: 0.3,
+    pointerEvents: "none" as const,
+  },
+  greetingTitle: {
+    fontSize: "12px",
+    fontWeight: 700,
+    color: "#FFFFFF",
+    marginBottom: "4px",
+    textShadow: "0 1px 2px rgba(0,0,0,0.35), 0 2px 8px rgba(0,0,0,0.4)",
+    fontFamily:
+      "NanumSquareEB, NanumSquareB, NanumBarunGothic, sans-serif",
+    letterSpacing: "-0.2px",
+  },
+  greetingText: {
+    fontSize: "13px",
+    fontWeight: 600,
+    color: "#FFFFFF",
+    textShadow: "0 1px 2px rgba(0,0,0,0.35), 0 2px 8px rgba(0,0,0,0.45)",
+    fontFamily:
+      "NanumSquareB, NanumBarunGothic, sans-serif",
+    letterSpacing: "-0.2px",
+  },
+  greetingTail: {
+    position: "absolute" as const,
+    bottom: "-7px",
+    left: "50%",
+    width: "16px",
+    height: "16px",
+    background: "rgba(255,255,255,0.12)",
+    transform: "translateX(-50%) rotate(45deg)",
+    borderRadius: "2px",
+    boxShadow: "0 10px 20px rgba(0, 0, 0, 0.18)",
+    borderLeft: "1px solid rgba(255,255,255,0.35)",
+    borderTop: "1px solid rgba(255,255,255,0.35)",
+  },
+  characterHitArea: {
+    position: "absolute" as const,
+    top: "50%",
+    left: "46%",
+    width: "220px",
+    height: "240px",
+    transform: "translate(-50%, -50%)",
+    border: "none",
+    background: "transparent",
+    cursor: "pointer",
+    pointerEvents: "auto" as const,
+  },
+  characterHitGlow: {
+    position: "absolute" as const,
+    inset: 0,
+    borderRadius: "42%",
+    background:
+      "radial-gradient(circle at 45% 40%, rgba(255,255,255,0.25), rgba(255,255,255,0) 60%)",
+    opacity: 0.12,
+  },
+  voicePanel: {
+    position: "absolute" as const,
+    bottom: "140px",
+    left: "50%",
+    transform: "translateX(-50%)",
+    width: "320px",
+    maxWidth: "86vw",
+    padding: "14px 18px",
+    borderRadius: "26px",
+    background: "rgba(255,255,255,0.18)",
+    backdropFilter: "blur(14px) saturate(1.8)",
+    border: "1px solid rgba(255,255,255,0.3)",
+    boxShadow:
+      "0 16px 34px rgba(0,0,0,0.26), inset 2px 2px 6px rgba(255,255,255,0.5), inset -2px -2px 6px rgba(0,0,0,0.1)",
+    overflow: "hidden",
+    isolation: "isolate" as const,
+    zIndex: 6,
+  },
+  voicePanelDistort: {
+    position: "absolute" as const,
+    inset: 0,
+    borderRadius: "26px",
+    backdropFilter: "blur(8px) saturate(1.4)",
+    filter: "url(#glass-distortion)",
+    opacity: 0.85,
+    pointerEvents: "none" as const,
+  },
+  voicePanelHighlight: {
+    position: "absolute" as const,
+    inset: 0,
+    borderRadius: "26px",
+    background:
+      "linear-gradient(155deg, rgba(255,255,255,0.8), rgba(255,255,255,0) 60%)",
+    opacity: 0.3,
+    pointerEvents: "none" as const,
+  },
+  voicePanelContent: {
+    position: "relative" as const,
+    zIndex: 2,
+    display: "flex",
+    alignItems: "center",
+    gap: "14px",
+    color: "#0A0A0A",
+  },
+  voicePulseWrap: {
+    position: "relative" as const,
+    width: "34px",
+    height: "34px",
+  },
+  voicePulse: {
+    position: "absolute" as const,
+    inset: 0,
+    borderRadius: "50%",
+    background:
+      "radial-gradient(circle, rgba(47, 184, 120, 0.55), rgba(47, 184, 120, 0))",
+    boxShadow: "0 0 20px rgba(47, 184, 120, 0.5)",
+    transition: "transform 0.08s ease-out",
+  },
+  voicePulseCore: {
+    position: "absolute" as const,
+    top: "50%",
+    left: "50%",
+    width: "14px",
+    height: "14px",
+    borderRadius: "50%",
+    transform: "translate(-50%, -50%)",
+    background: "rgba(12, 18, 12, 0.85)",
+    boxShadow: "0 0 6px rgba(0,0,0,0.35)",
+  },
+  voicePanelText: {
+    fontSize: "14px",
+    fontWeight: 700,
+    color: "#FFFFFF",
+    textShadow: "0 1px 2px rgba(0,0,0,0.35), 0 2px 8px rgba(0,0,0,0.4)",
+    fontFamily:
+      "NanumSquareB, NanumBarunGothic, sans-serif",
   },
   chatPreview: {
     width: "100%",
@@ -1122,67 +1390,6 @@ const styles = {
     borderRadius: "999px",
     border: "1px solid #DDE6DD",
   },
-  micControlArea: {
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    paddingBottom: "10px",
-    flexShrink: 0,
-  },
-  rippleContainer: {
-    position: "relative" as const,
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    width: "160px",
-    height: "160px",
-  },
-  animatedRipple: {
-    position: "absolute" as const,
-    width: "100px",
-    height: "100px",
-    borderRadius: "50%",
-    backgroundColor: "#52C41A",
-    zIndex: 0,
-  },
-  rippleOuter: {
-    position: "relative" as const,
-    zIndex: 1,
-    width: "160px",
-    height: "160px",
-    borderRadius: "50%",
-    backgroundColor: "rgba(135, 189, 148, 0.1)",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  rippleInner: {
-    width: "130px",
-    height: "130px",
-    borderRadius: "50%",
-    backgroundColor: "rgba(135, 189, 148, 0.2)",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  micButton: {
-    width: "100px",
-    height: "100px",
-    borderRadius: "50%",
-    background:
-      "radial-gradient(circle at 30% 20%, #D8F0D2 0%, #98C79C 45%, #6FAE78 100%)",
-    border: "1px solid rgba(255, 255, 255, 0.7)",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    cursor: "pointer",
-    boxShadow: "0 12px 24px rgba(88, 160, 110, 0.25)",
-    transition: "transform 0.2s ease, box-shadow 0.2s ease",
-  },
-  micButtonActive: {
-    background:
-      "radial-gradient(circle at 30% 20%, #C6F5BE 0%, #7DCB7B 50%, #4FAE66 100%)",
-  },
   chatOverlay: {
     position: "fixed" as const,
     inset: 0,
@@ -1211,9 +1418,10 @@ const styles = {
     marginBottom: "12px",
   },
   chatPanelTitle: {
-    fontSize: "16px",
+    fontSize: "18px",
     fontWeight: 700,
-    color: "#4A5A4A",
+    color: "#0B0E0B",
+    textShadow: "0 1px 0 rgba(255,255,255,0.4), 0 2px 4px rgba(0,0,0,0.25)",
   },
   chatPanelClose: {
     border: "none",
@@ -1247,14 +1455,16 @@ const styles = {
     backgroundColor: "#F1F4F0",
   },
   chatItemRole: {
-    fontSize: "12px",
+    fontSize: "13px",
     fontWeight: 700,
-    color: "#7C8B7E",
+    color: "#1B221B",
+    textShadow: "0 1px 0 rgba(255,255,255,0.35)",
   },
   chatItemText: {
-    fontSize: "14px",
-    color: "#2F3B2F",
-    lineHeight: "1.4",
+    fontSize: "16px",
+    color: "#0A0A0A",
+    lineHeight: "1.5",
+    textShadow: "0 1px 0 rgba(255,255,255,0.45), 0 2px 6px rgba(0,0,0,0.28)",
   },
   chatEmpty: {
     fontSize: "14px",
