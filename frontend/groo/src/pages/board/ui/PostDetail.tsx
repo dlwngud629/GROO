@@ -157,12 +157,21 @@ const PostDetail = () => {
 
         <div className="space-y-4">
           <h3 className={`text-[11px] font-black uppercase tracking-widest px-2 opacity-40`}>Comments ({comments.length})</h3>
-          {comments.map(c => (
-            <div key={c.postCommentId} className={`rounded-2xl rounded-tl-none p-4 border transition-all ${isNightMode ? "bg-white/5 border-white/5" : "bg-white border-gray-50 shadow-sm"}`}>
-              <div className="flex justify-between mb-1 opacity-60"><span className="text-xs font-black">{c.nickname || "익명"}</span><span className="text-[10px] font-bold">{formatCreatedAtLabel(c.createdAt)}</span></div>
-              <p className="text-[13px] leading-snug opacity-80">{c.commentContent || c.content}</p>
-            </div>
-          ))}
+          {comments.map(c => {
+            const isAuthor = c.memberId === post.memberId;
+            return (
+              <div key={c.postCommentId} className={`rounded-2xl rounded-tl-none p-4 border transition-all ${isNightMode ? "bg-white/5 border-white/5" : "bg-white border-gray-50 shadow-sm"}`}>
+                <div className="flex justify-between mb-1 opacity-60">
+                  <span className="text-xs font-black">
+                    {c.nickname || "익명"}
+                    {isAuthor && <span className={`ml-1 text-[10px] ${isNightMode ? "text-[#A3C68C]" : "text-[#7FA669]"}`}>(작성자)</span>}
+                  </span>
+                  <span className="text-[10px] font-bold">{formatCreatedAtLabel(c.createdAt)}</span>
+                </div>
+                <p className="text-[13px] leading-snug opacity-80">{c.commentContent || c.content}</p>
+              </div>
+            );
+          })}
         </div>
       </div>
 
