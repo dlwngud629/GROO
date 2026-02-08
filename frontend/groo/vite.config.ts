@@ -12,16 +12,20 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       VitePWA({
-        registerType: "autoUpdate", // 새로운 버전이 나오면 자동으로 업데이트
-        includeAssets: ["Logo.ico", "apple-touch-icon.png", "mask-icon.svg"],
+        registerType: "autoUpdate",
+        includeAssets: ["Logo.ico", "Logo.png", "apple-touch-icon.png"],
         manifest: {
           name: "Groo",
           short_name: "Groo",
           description: "Groo - 부모와 아이의 감정을 연결하는 육아 도우미",
-          theme_color: "#ffffff",
+          theme_color: "#F9F5F0",
+          background_color: "#F9F5F0",
+          display: "standalone",
+          orientation: "portrait",
+          start_url: "/",
           icons: [
             {
-              src: "pwa-192x192.png", // public 폴더에 나중에 넣을 이미지 파일명
+              src: "pwa-192x192.png",
               sizes: "192x192",
               type: "image/png",
             },
@@ -30,7 +34,47 @@ export default defineConfig(({ mode }) => {
               sizes: "512x512",
               type: "image/png",
             },
+            {
+              src: "pwa-512x512.png",
+              sizes: "512x512",
+              type: "image/png",
+              purpose: "any maskable",
+            },
           ],
+        },
+        workbox: {
+          globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+          runtimeCaching: [
+            {
+              urlPattern: /^https:\/\/hangeul\.pstatic\.net\/.*$/,
+              handler: "CacheFirst",
+              options: {
+                cacheName: "naver-fonts",
+                expiration: {
+                  maxEntries: 10,
+                  maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp)$/,
+              handler: "CacheFirst",
+              options: {
+                cacheName: "images",
+                expiration: {
+                  maxEntries: 50,
+                  maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
+                },
+              },
+            },
+          ],
+        },
+        devOptions: {
+          enabled: true, // 개발 모드에서도 PWA 활성화
+          type: "module",
         },
       }),
     ],
