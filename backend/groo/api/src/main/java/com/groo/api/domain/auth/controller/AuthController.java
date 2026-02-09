@@ -21,10 +21,12 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 
+import com.groo.api.domain.auth.dto.KakaoLoginRequest;
+
 /**
  * 인증 관련 API 컨트롤러
  */
-@Tag(name = "Auth", description = "인증 관련 API (로그인, 로그아웃, 토큰 재발급, 이메일 인증 등)")
+@Tag(name = "Auth", description = "인증 관련 API (로그인, 로그아웃, 토큰 재발급 등)")
 @Slf4j
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -37,6 +39,22 @@ public class AuthController {
     private static final String REFRESH_TOKEN_COOKIE_NAME = "refreshToken";
     // Refresh Token 쿠키 만료 시간 (14일) - 초 단위
     private static final int REFRESH_TOKEN_COOKIE_MAX_AGE = 14 * 24 * 60 * 60;
+
+    /**
+     * 카카오 로그인 API
+     * [POST] /api/v1/auth/login/kakao
+     * - 카카오 Access Token을 받아 검증 후 로그인 또는 가입 유도(409)
+     */
+    @Operation(summary = "카카오 로그인", description = "카카오 Access Token을 이용하여 로그인합니다. 미가입 회원이면 409 Conflict와 함께 가입 정보를 반환합니다.")
+    @PostMapping("/login/kakao")
+    public ResponseEntity<ApiResult<LoginResponse>> loginKakao(
+            @Valid @RequestBody KakaoLoginRequest request,
+            HttpServletResponse response) {
+        LoginResponse loginResponse = authService.loginKakao(request);
+        // Refresh Token을 HttpOnly Cookie로 설정
+        setRefreshTokenCookie(response, loginResponse.getRefreshToken());
+        return ResponseEntity.ok(ApiResult.success("카카오 로그인 성공", loginResponse));
+    }
 
     /**
      * 일반 로그인 API

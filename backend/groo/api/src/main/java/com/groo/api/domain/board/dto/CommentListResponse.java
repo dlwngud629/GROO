@@ -18,6 +18,7 @@ public class CommentListResponse {
 
         private final Long postCommentId;
         private final Long memberId;
+        private final String nickname;
         private final String commentContent;
         private final String createdAt;
     }

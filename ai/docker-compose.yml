@@ -40,9 +40,12 @@ services:
       - "--port"
       - "8000"
       - "--max-model-len"
-      - "1024"
+      - "512"
+      - "--max-num-seqs"
+      - "4"
       - "--gpu-memory-utilization"
-      - "0.6"
+      - "0.8"
+      - "--enforce-eager"
     restart: unless-stopped
     deploy:
       resources:
@@ -59,18 +62,120 @@ services:
       dockerfile: docker/Dockerfile.app
     ports:
       - "8081:8081"
+    volumes:
+      - ./.cache/tts:/app/.cache/tts
+      - ./.logs:/app/.logs
     environment:
       PORT: "8081"
-      WHISPERLIVE_WS: "ws://ai-stt:9090"
+      WHISPERLIVE_WS: "${WHISPERLIVE_WS:-ws://ai-stt:9090}"
       LLM_URL: "http://ai-llm:8000/v1/chat/completions"
       LLM_MODEL: "${LLM_MODEL:-Qwen/Qwen2.5-1.5B-Instruct}"
       GMS_API_KEY: "${GMS_API_KEY}"
       GMS_TTS_URL: "${GMS_TTS_URL:-https://gms.ssafy.io/gmsapi/api.openai.com/v1/audio/speech}"
       GMS_BASE_URL: "${GMS_BASE_URL:-https://gms.ssafy.io/gmsapi/}"
+      TTS_PROVIDER: "${TTS_PROVIDER:-api}"
+      FISH_TTS_URL: "${FISH_TTS_URL:-http://ai-tts:8080/v1/tts}"
+      TTS_REFERENCE_ID: "${TTS_REFERENCE_ID:-}"
+      TTS_SEED: "${TTS_SEED:-}"
       TTS_MODEL: "${TTS_MODEL:-gpt-4o-mini-tts}"
       TTS_VOICE: "${TTS_VOICE:-alloy}"
       TTS_FORMAT: "${TTS_FORMAT:-mp3}"
+      TTS_CACHE_DIR: "/app/.cache/tts"
+      TTS_CACHE_MAX: "${TTS_CACHE_MAX:-128}"
+      STT_MODEL: "${STT_MODEL:-tiny}"
+      STT_LOCAL_VAD: "${STT_LOCAL_VAD:-1}"
+      STT_LOCAL_VAD_AGGR: "${STT_LOCAL_VAD_AGGR:-2}"
+      STT_LOCAL_VAD_FRAME_MS: "${STT_LOCAL_VAD_FRAME_MS:-30}"
+      STT_PREPROCESS_BATCH: "${STT_PREPROCESS_BATCH:-0}"
+      STT_NOISE_REDUCTION: "${STT_NOISE_REDUCTION:-0}"
+      STT_NOISE_REDUCTION_TOOL: "${STT_NOISE_REDUCTION_TOOL:-auto}"
+      STT_SOX_NOISE_PROFILE: "${STT_SOX_NOISE_PROFILE:-}"
+      STT_SOX_NOISE_REDUCTION_AMOUNT: "${STT_SOX_NOISE_REDUCTION_AMOUNT:-0.21}"
+      STT_SILENCE_TRIM: "${STT_SILENCE_TRIM:-0}"
+      STT_SILENCE_MIN_MS: "${STT_SILENCE_MIN_MS:-700}"
+      STT_SILENCE_KEEP_MS: "${STT_SILENCE_KEEP_MS:-200}"
+      STT_SILENCE_THRESH_DB: "${STT_SILENCE_THRESH_DB:--32}"
+      STT_POSTPROCESS_SPACING: "${STT_POSTPROCESS_SPACING:-1}"
+      STT_POSTPROCESS_SPELL: "${STT_POSTPROCESS_SPELL:-1}"
+      PIPELINE_LOG_PATH: "${PIPELINE_LOG_PATH:-}"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "${OTEL_EXPORTER_OTLP_ENDPOINT:-}"
+      OTEL_EXPORTER_OTLP_HEADERS: "${OTEL_EXPORTER_OTLP_HEADERS:-}"
+      OTEL_SERVICE_NAME: "${OTEL_SERVICE_NAME:-groo-ai-app}"
     depends_on:
       - ai-stt
       - ai-llm
+      - ai-tts
     restart: unless-stopped
+
+  ai-stt-trt:
+    container_name: ai-stt-trt
+    build:
+      context: ./WhisperLive
+      dockerfile: docker/Dockerfile.tensorrt
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./.cache/whisper-trt:/app/TensorRT-LLM-examples/whisper
+    command:
+      [
+        "python",
+        "run_server.py",
+        "--backend",
+        "tensorrt",
+        "--port",
+        "9090",
+        "--trt_model_path",
+        "/app/TensorRT-LLM-examples/whisper/whisper_tiny_int8",
+        "--trt_multilingual"
+      ]
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  ai-tts:
+    container_name: ai-tts
+    build:
+      context: ./fish-speech-src
+      dockerfile: docker/Dockerfile
+      target: server
+      args:
+        BACKEND: cuda
+    ports:
+      - "8082:8080"
+    volumes:
+      - ./fish-speech/checkpoints:/app/checkpoints
+      - ./fish-speech/references:/app/references
+    environment:
+      COMPILE: "${FISH_COMPILE:-0}"
+      LLAMA_CHECKPOINT_PATH: "${FISH_LLAMA_CHECKPOINT_PATH:-/app/checkpoints/fs-1.2-int8-20260205_063717}"
+      DECODER_CHECKPOINT_PATH: "${FISH_DECODER_CHECKPOINT_PATH:-/app/checkpoints/openaudio-s1-mini/codec.pth}"
+      DECODER_CONFIG_NAME: "${FISH_DECODER_CONFIG_NAME:-modded_dac_vq}"
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  phoenix:
+    container_name: phoenix
+    image: arizephoenix/phoenix:latest
+    ports:
+      - "6006:6006" # UI + OTLP HTTP
+      - "4317:4317" # OTLP gRPC
+    environment:
+      - PHOENIX_WORKING_DIR=/mnt/data
+    volumes:
+      - phoenix_data:/mnt/data
+    restart: unless-stopped
+
+volumes:
+  phoenix_data:
+    driver: local

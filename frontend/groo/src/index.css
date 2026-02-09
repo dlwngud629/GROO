@@ -1,29 +1,59 @@
 /* src/index.css */
+/* noinspection CssUnknownTarget */
 @import "tailwindcss";
 /* src/index.css */
 
+/* UltraLight (200) */
+@font-face {
+  font-family: "NanumBarunGothic";
+  src: url("./shared/assets/fonts/NanumBarunGothicUltraLight.ttf")
+    format("truetype");
+  font-weight: 200;
+}
+
 /* Light (300) */
+@font-face {
+  font-family: "NanumBarunGothic";
+  src: url("./shared/assets/fonts/NanumBarunGothicLight.ttf") format("truetype");
+  font-weight: 300;
+}
+
+/* Regular (400) */
+@font-face {
+  font-family: "NanumBarunGothic";
+  src: url("./shared/assets/fonts/NanumBarunGothic.ttf") format("truetype");
+  font-weight: 400;
+}
+
+/* Bold (700) */
+@font-face {
+  font-family: "NanumBarunGothic";
+  src: url("./shared/assets/fonts/NanumBarunGothicBold.ttf") format("truetype");
+  font-weight: 700;
+}
+
+/* NanumSquare Light (300) */
 @font-face {
   font-family: "NanumSquare";
   src: url("./shared/assets/fonts/NanumSquareL.ttf") format("truetype");
   font-weight: 300;
 }
 
-/* Regular (400) */
+/* NanumSquare Regular (400) */
 @font-face {
   font-family: "NanumSquare";
   src: url("./shared/assets/fonts/NanumSquareR.ttf") format("truetype");
   font-weight: 400;
 }
 
-/* Bold (700) */
+/* NanumSquare Bold (700) */
 @font-face {
   font-family: "NanumSquare";
   src: url("./shared/assets/fonts/NanumSquareB.ttf") format("truetype");
   font-weight: 700;
 }
 
-/* Extra Bold (800) */
+/* NanumSquare ExtraBold (800) */
 @font-face {
   font-family: "NanumSquare";
   src: url("./shared/assets/fonts/NanumSquareEB.ttf") format("truetype");
@@ -31,24 +61,82 @@
 }
 
 /* 2. Tailwind v4 테마 설정 (기존 config.js 내용을 여기로!) */
+/* noinspection CssUnknownAtRule */
 @theme {
-  /* 색상: --color-변수명 형식으로 작성 */
-  --color-groo-brown-1: #50483d;
-  --color-groo-brown-2: #5d564e;
-  --color-groo-green-1: #87bd94;
+  /* [Creamy Nature Palette] */
+  
+  /* Main: 성장과 자연 (Milk Sprout) */
+  --color-groo-green-1: #A3C68C;
+  --color-groo-green-light: #E6F5EB; /* 배경용 아주 연한 그린 */
+
+  /* Text: 기록과 대지 (Deep Walnut) */
+  --color-groo-brown-1: #5D564E;
+  --color-groo-brown-2: #8B7E74; /* 보조 텍스트용 연한 갈색 */
+
+  /* Accent: 사랑과 온기 (Warm Apricot) */
+  --color-groo-point: #F4A261;
+  --color-groo-point-light: #FFF0E3; /* 포인트 배경용 연한 살구 */
+
+  /* Background: 종이 질감 (Cream Beige) */
+  --color-groo-bg: #F9F5F0;
 
   /* 폰트: --font-변수명 형식으로 작성 */
-  --font-nanum: "NanumSquare", sans-serif;
+  /* noinspection CssUnknownProperty */
+  --font-nanum: "NanumBarunGothic", sans-serif;
+  --font-report: "NanumSquare", "NanumBarunGothic", "Noto Sans KR", sans-serif;
+}
+
+:root {
+  --safe-area-top: env(safe-area-inset-top, 0px);
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* 3. 기본 스타일 유지 */
 html,
 body,
 #root {
+  width: 100%;
   height: 100%;
+  min-height: 100dvh;
   margin: 0;
   padding: 0;
   background-color: white;
   /* 앱 전체에 기본 폰트 적용 */
   font-family: var(--font-nanum);
+}
+
+body {
+  overscroll-behavior-y: none;
+}
+
+/* 리포트 화면 전용: 부드러운 고딕 계열로 통일 */
+.groo-report-font {
+  font-family: var(--font-report);
+  letter-spacing: -0.01em;
+}
+
+/* 헤더 타이틀: 가독성 우선의 심플 스타일 */
+.groo-header-title {
+  font-family: var(--font-report);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  color: inherit;
+  text-shadow: none;
+}
+
+/* 4. 페이지 전환 애니메이션 - 카카오톡 스타일 */
+.page-transition-wrapper {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.page-transition-wrapper.page-visible {
+  opacity: 1;
+  transform: translateY(0);
 }

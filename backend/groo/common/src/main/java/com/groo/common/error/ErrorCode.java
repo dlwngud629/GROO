@@ -29,6 +29,11 @@ public enum ErrorCode {
     EMAIL_CODE_EXPIRED(400, "인증 코드가 만료되었습니다."),
     EMAIL_NOT_VERIFIED(400, "이메일 인증이 완료되지 않았습니다."),
 
+    // 카카오 관련
+    KAKAO_TOKEN_INVALID(401, "유효하지 않은 카카오 토큰입니다."),
+    KAKAO_API_ERROR(500, "카카오 인증 서버와의 통신에 실패했습니다."),
+    KAKAO_NEED_SIGNUP(409, "추가 회원가입이 필요합니다."),
+
     // JWT 토큰 관련
     TOKEN_EXPIRED(401, "토큰이 만료되었습니다. 다시 로그인해주세요."),
     TOKEN_INVALID(401, "유효하지 않은 토큰입니다."),
@@ -53,7 +58,7 @@ public enum ErrorCode {
     EVENT_NOT_FOUND(404, "등록된 일정을 찾을 수 없습니다."),
 
     // 6. 파일 (FILE)
-    FILE_SIZE_EXCEEDED(400, "파일 용량이 10MB를 초과했습니다."),
+    FILE_SIZE_EXCEEDED(413, "파일 용량 제한을 초과했습니다."),
     FILE_UPLOAD_FAIL(500, "파일 업로드에 실패했습니다."),
     INVALID_FILE_TYPE(400, "지원하지 않는 파일 형식입니다."),
 

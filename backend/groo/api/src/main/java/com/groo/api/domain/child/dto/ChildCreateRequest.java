@@ -33,5 +33,6 @@ public class ChildCreateRequest {
     private String gender;
 
     @Schema(description = "프로필 이미지 URL", example = "https://example.com/child.png")
+    @Size(max = 2000, message = "프로필 이미지 URL은 2000자 이내여야 합니다.")
     private String profileImageUrl;
 }

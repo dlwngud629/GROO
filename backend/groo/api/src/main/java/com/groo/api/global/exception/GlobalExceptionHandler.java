@@ -4,6 +4,7 @@ import com.groo.common.error.ErrorCode;
 import com.groo.common.exception.BasicException;
 import com.groo.common.response.ApiResult;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BindingResult;
@@ -18,9 +19,31 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import org.springframework.web.bind.MissingRequestCookieException;
 
+import com.groo.api.domain.auth.exception.KakaoNeedSignupException;
+import java.util.Map;
+
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    /**
+     * 카카오 회원가입 필요 예외 처리 (409 Conflict)
+     * - 프론트엔드에게 가입에 필요한 정보(email, providerId)를 전달.
+     */
+    @ExceptionHandler(KakaoNeedSignupException.class)
+    public ResponseEntity<ApiResult<Map<String, String>>> handleKakaoNeedSignupException(KakaoNeedSignupException e) {
+        log.info("Kakao Login - Need Signup: email={}, providerId={}", e.getEmail(), e.getProviderId());
+
+        ErrorCode errorCode = e.getErrorCode();
+        Map<String, String> data = Map.of(
+                "email", e.getEmail() != null ? e.getEmail() : "",
+                "providerId", e.getProviderId()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.valueOf(errorCode.getStatus()))
+                .body(new ApiResult<>(errorCode.name(), errorCode.getMessage(), data));
+    }
 
     /**
      * 1. 비즈니스 로직 에러 (BasicException)
@@ -111,6 +134,21 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.valueOf(errorCode.getStatus()))
                 .body(ApiResult.error(errorCode.name(), errorCode.getMessage()));
+    }
+
+    /**
+     * 3-1. DB 무결성 제약 위반
+     * - FK/UNIQUE/NOT NULL 위반 등 데이터 정합성 문제를 409로 전달합니다.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiResult<Void>> handleDataIntegrityViolation(DataIntegrityViolationException e) {
+        log.error("Data Integrity Violation: {}", e.getMostSpecificCause() != null
+                ? e.getMostSpecificCause().getMessage()
+                : e.getMessage());
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(ApiResult.error("DATA_INTEGRITY_VIOLATION", "참조 데이터 제약조건 위반으로 요청을 처리할 수 없습니다."));
     }
 
     /**

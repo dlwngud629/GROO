@@ -40,12 +40,20 @@ public class MemberIdentity {
     @Column(name = "email", length = 320, unique = true)
     private String email;
 
+    @Column(name = "provider_type", length = 20)
+    private String providerType;
+
+    @Column(name = "provider_id", length = 100)
+    private String providerId;
+
     @Builder
-    public MemberIdentity(Member member, String socialLoginYn, String passwordHash, String email) {
+    public MemberIdentity(Member member, String socialLoginYn, String passwordHash, String email, String providerType, String providerId) {
         this.member = member;
         this.socialLoginYn = socialLoginYn;
         this.passwordHash = passwordHash;
         this.email = email;
+        this.providerType = providerType;
+        this.providerId = providerId;
     }
 
     public void changePassword(String newPasswordHash) {

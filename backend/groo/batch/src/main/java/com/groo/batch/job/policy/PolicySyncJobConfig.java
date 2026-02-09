@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.batch.core.Job;
 import org.springframework.batch.core.Step;
 import org.springframework.batch.core.job.builder.JobBuilder;
+import org.springframework.batch.core.launch.support.RunIdIncrementer;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.builder.StepBuilder;
 import org.springframework.batch.core.step.tasklet.Tasklet;
@@ -24,6 +25,7 @@ public class PolicySyncJobConfig {
     @Bean
     public Job policySyncJob(JobRepository jobRepository, Step policySyncStep) {
         return new JobBuilder("policySyncJob", jobRepository)
+                .incrementer(new RunIdIncrementer())
                 .start(policySyncStep)
                 .build();
     }

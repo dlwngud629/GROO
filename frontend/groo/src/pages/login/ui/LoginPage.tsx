@@ -1,204 +1,152 @@
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronLeft, Eye, EyeOff } from "lucide-react";
-import { useState } from "react";
-import { authApi } from "../../../shared/api/auth";
+import { Eye, EyeOff } from "lucide-react";
+import { useAuth } from "../../../features/auth/model/useAuth";
 import { useAuthStore } from "../../../entities/user/model/store";
+import Modal from "../../../shared/ui/Modal/Modal";
+import Input from "../../../shared/ui/Input/Input";
+import Button from "../../../shared/ui/Button/Button";
+import kakaoIcon from "../assets/kakao.png";
 
 const LoginPage = () => {
   const navigate = useNavigate();
-  const setAccessToken = useAuthStore((state) => state.setAccessToken);
+  const { isLoading, isSdkReady, handleKakaoLogin, handleEmailLogin } = useAuth();
+  const user = useAuthStore((state) => state.user);
+  const storedIsNightMode = useAuthStore((state) => state.isNightMode);
 
-  // --- [상태 관리] 입력값 및 UI 제어 ---
-  const [showPassword, setShowPassword] = useState(false); // 비밀번호 숨김/표시 토글
-  const [email, setEmail] = useState(""); // 입력한 이메일
-  const [password, setPassword] = useState(""); // 입력한 비밀번호
-  const [isLoading, setIsLoading] = useState(false); // API 통신 중 버튼 비활성화용
-  const [keepLoggedIn, setKeepLoggedIn] = useState(false); // 로그인 상태 유지 여부
+  const [showPassword, setShowPassword] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  
+  // 로그인 화면은 시스템 설정과 관계없이 항상 밝은 테마 유지 (서비스 첫인상 통일)
+  const isNightMode = false;
+  
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMessage, setModalMessage] = useState("");
 
-  /**
-   * [함수] 로그인 실행 핸들러
-   * 명세서: POST /api/v1/auth/login
-   */
-  const handleLogin = async () => {
-    // 1. 프론트엔드 일차 유효성 검사
-    if (!email || !password) {
-      alert("이메일과 비밀번호를 입력해주세요.");
-      return;
-    }
+  const showAlert = (msg: string) => {
+    setModalMessage(msg);
+    setIsModalOpen(true);
+  };
 
-    setIsLoading(true); // 로딩 시작 (중복 클릭 방지)
-
+  const onLogin = async () => {
+    const normalizedEmail = email.trim();
+    if (!normalizedEmail || !password || isLoading) return;
     try {
-      // 2. Auth API 호출 (전달인자: email, password)
-      const response = await authApi.loginWithEmail(email, password);
-
-      // 3. 응답 코드 SUCCESS 시 처리
-      if (response.code === "SUCCESS") {
-        // [명세서 반영] 응답으로 받은 토큰 처리
-        // accessToken: 상태 관리 (Zustand)
-        // refreshToken: 로컬 스토리지 권장
-        setAccessToken(response.data.accessToken);
-        localStorage.setItem("refreshToken", response.data.refreshToken);
-
-        alert("로그인에 성공하였습니다.");
-        navigate("/main/parent"); // 부모 메인 홈 화면으로 이동
-      }
+      await handleEmailLogin(normalizedEmail, password);
     } catch (error: any) {
-      /**
-       * 4. [명세서 기반 에러 핸들링]
-       * 서버에서 정의한 code 값에 따라 사용자에게 다른 안내를 제공합니다.
-       */
-      const errorData = error.response?.data;
-
-      switch (errorData?.code) {
-        case "MEMBER_PASSWORD_MISMATCH":
-          alert("비밀번호가 틀렸습니다. 다시 확인해주세요.");
-          break;
-        case "MEMBER_NOT_FOUND":
-          alert("가입되지 않은 이메일입니다.");
-          break;
-        case "MEMBER_EMAIL_NOT_VERIFIED":
-          alert("이메일 인증이 필요합니다.");
-          break;
-        default:
-          // 그 외 예기치 못한 에러 (500 등) 처리
-          alert(errorData?.message || "로그인 중 오류가 발생했습니다.");
-      }
-    } finally {
-      setIsLoading(false); // 로딩 종료
+      const msg = error.response?.data?.message || "아이디 또는 비밀번호를 확인해주세요.";
+      showAlert(msg);
     }
   };
 
   return (
-    <div className="flex flex-col h-screen p-8 bg-white max-w-[450px] mx-auto">
-      {/* [헤더] 뒤로가기 버튼 */}
-      <header className="mb-12">
-        <button
-          onClick={() => navigate(-1)}
-          className="w-10 h-10 flex items-center justify-center bg-groo-green-1/50 rounded-full text-white transition-transform active:scale-95"
-        >
-          <ChevronLeft size={24} />
-        </button>
-      </header>
+    <div
+      className={`flex flex-col min-h-[100dvh] font-nanum relative max-w-[450px] mx-auto ${
+        isNightMode ? "bg-[#0F172A] text-[#ECF2FF]" : "bg-[#F9F5F0]"
+      }`}
+    >
+      {/* 화면 전체를 막는 투명 오버레이 (isLoading 시에만 나타남) */}
+      {isLoading && <div className="absolute inset-0 z-[100] cursor-wait" />}
 
-      {/* [본문] 로고 이미지 및 입력 필드 */}
-      <div className="flex-1">
-        {/* 텍스트 대신 로고 이미지 적용 */}
-        <div className="mb-6">
-          <img
-            src={"/Logo_groo.png"}
-            alt="Groo Logo"
-            className="h-8 w-auto object-contain"
-          />
+      <div className={`flex-1 flex flex-col max-w-[400px] w-full mx-auto px-6 pt-8 pb-6 transition-opacity duration-300 ${isLoading ? 'opacity-60' : 'opacity-100'}`}>
+        <Modal
+          isOpen={isModalOpen}
+          message={modalMessage}
+          onClose={() => setIsModalOpen(false)}
+        />
+
+        <div className="mt-16 mb-10 text-center">
+          <img src="/Logo.png" alt="Groo" className={`w-20 mx-auto mb-5 ${isNightMode ? "brightness-0 invert opacity-90" : ""}`} />
+          <h1 className={`text-2xl font-bold ${isNightMode ? "text-[#ECF2FF]" : "text-[#50483d]"}`}>그루 로그인</h1>
+          <p className={`text-sm mt-2 font-medium ${isNightMode ? "text-[#AAB7D8]" : "text-gray-400"}`}>
+            가입하신 계정으로 로그인을 진행해주세요.
+          </p>
         </div>
-        <div className="space-y-3">
-          {/* 이메일(아이디) 입력란 */}
-          <input
-            type="text"
+
+        <div className="space-y-4">
+          <Input
             placeholder="이메일"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full h-12 px-4 rounded-xl border border-gray-300 focus:border-groo-green-1 focus:ring-1 focus:ring-groo-green-1 outline-none transition-all"
+            disabled={isLoading}
+            autoComplete="email"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                void onLogin();
+              }
+            }}
           />
-
-          {/* 비밀번호 입력란 (눈 아이콘 포함) */}
-          <div className="relative">
-            <input
-              type={showPassword ? "text" : "password"}
-              placeholder="비밀번호"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full h-12 px-4 rounded-xl border border-gray-300 font-sans focus:border-groo-green-1 focus:ring-1 focus:ring-groo-green-1 outline-none transition-all"
-            />
-            {/* 비밀번호 보기/숨기기 토글 버튼 */}
-            <button
-              type="button"
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-              onClick={() => setShowPassword(!showPassword)}
-            >
-              {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-            </button>
-          </div>
-
-          {/* [추가] 로그인 상태 유지 버튼 섹션 */}
-          <div className="flex justify-end px-1">
-            <label className="flex items-center gap-2 cursor-pointer group">
-              {/* 커스텀 체크박스 원형 */}
-              <div
-                className={`w-5 h-5 rounded-full border flex items-center justify-center transition-all ${
-                  keepLoggedIn
-                    ? "bg-groo-green-1 border-groo-green-1"
-                    : "bg-white border-gray-300"
-                }`}
+          <Input
+            type={showPassword ? "text" : "password"}
+            placeholder="비밀번호"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            disabled={isLoading}
+            autoComplete="current-password"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                void onLogin();
+              }
+            }}
+            rightElement={
+              <button 
+                onClick={() => setShowPassword(!showPassword)} 
+                className={`p-1 ${isNightMode ? "text-[#AAB7D8]" : "text-gray-400"}`}
+                disabled={isLoading}
               >
-                {/* 체크 표시 아이콘 */}
-                <svg
-                  width="10"
-                  height="8"
-                  viewBox="0 0 10 8"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    d="M1 4L4 7L9 1"
-                    stroke="white"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </div>
-              <input
-                type="checkbox"
-                className="hidden"
-                checked={keepLoggedIn}
-                onChange={() => setKeepLoggedIn(!keepLoggedIn)}
-              />
-              <span className="text-[13px] text-gray-400 font-medium select-none">
-                로그인 상태 유지
-              </span>
-            </label>
+                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+              </button>
+            }
+          />
+          
+          <div className="pt-2">
+            <Button
+              variant="primary"
+              size="full"
+              onClick={onLogin}
+              disabled={isLoading || !email.trim() || !password}
+            >
+              {isLoading ? "로그인 중..." : "로그인"}
+            </Button>
           </div>
+
+          <div className="flex items-center py-2">
+            <div className={`flex-1 h-px ${isNightMode ? "bg-white/20" : "bg-gray-100"}`}></div>
+            <span className={`px-3 text-xs font-bold ${isNightMode ? "text-[#8EA0CF]" : "text-gray-300"}`}>또는</span>
+            <div className={`flex-1 h-px ${isNightMode ? "bg-white/20" : "bg-gray-100"}`}></div>
+          </div>
+
+          <Button
+            variant="kakao"
+            size="full"
+            onClick={handleKakaoLogin}
+            disabled={isLoading || !isSdkReady}
+            leftIcon={isLoading ? null : <img src={kakaoIcon} alt="K" className="w-5" />}
+          >
+            {isLoading ? "카카오 로그인 중..." : "카카오톡으로 시작하기"}
+          </Button>
         </div>
-      </div>
 
-      {/* [하단] 로그인 버튼 및 회원가입 링크 */}
-      <div className="mt-auto flex flex-col items-center gap-6 pb-4">
-        <button
-          onClick={handleLogin}
-          disabled={isLoading}
-          className={`w-full h-14 rounded-full font-bold border transition-all ${
-            isLoading
-              ? "bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed"
-              : "bg-white border-groo-green-1 text-groo-green-1 active:bg-groo-green-1 active:text-white"
-          }`}
-        >
-          {isLoading ? "로그인 중..." : "로그인"}
-        </button>
-
-        {/* 하단 네비게이션 메뉴 */}
-        <nav className="flex items-center gap-4 text-[14px] text-gray-400 font-medium">
-          <button
-            onClick={() => navigate("/find-id")}
-            className="hover:text-gray-600 transition-colors"
-          >
-            아이디 찾기
-          </button>
-          <span className="w-[1px] h-3 bg-gray-200"></span>
-          <button
-            onClick={() => navigate("/find-pw")}
-            className="hover:text-gray-600 transition-colors"
-          >
-            비밀번호 찾기
-          </button>
-          <span className="w-[1px] h-3 bg-gray-200"></span>
-          <button
-            onClick={() => navigate("/signup/1")}
-            className="hover:text-gray-600 transition-colors"
-          >
-            회원가입
-          </button>
-        </nav>
+        <div className="mt-auto pt-8 text-center" style={{ paddingBottom: "calc(16px + var(--safe-area-bottom))" }}>
+          <nav className={`inline-flex items-center gap-6 text-sm font-bold ${isNightMode ? "text-[#AAB7D8]" : "text-gray-400"}`}>
+            <button 
+              className={`transition-colors ${isLoading ? "cursor-not-allowed opacity-50" : isNightMode ? "hover:text-white" : "hover:text-[#50483d]"}`} 
+              onClick={() => !isLoading && navigate("/signup/1")}
+              disabled={isLoading}
+            >
+              회원가입
+            </button>
+            <span className={`w-px h-3 ${isNightMode ? "bg-white/25" : "bg-gray-200"}`}></span>
+            <button 
+              className={`transition-colors ${isLoading ? "cursor-not-allowed opacity-50" : isNightMode ? "hover:text-white" : "hover:text-[#50483d]"}`} 
+              onClick={() => !isLoading && navigate("/find-pw")}
+              disabled={isLoading}
+            >
+              비밀번호 찾기
+            </button>
+          </nav>
+        </div>
       </div>
     </div>
   );

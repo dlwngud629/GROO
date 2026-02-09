@@ -40,8 +40,19 @@ public class PostController {
     public ResponseEntity<ApiResult<PostListResponse>> getPosts(
             @PathVariable Long boardId,
             @RequestParam(required = false) Long cursor,
-            @RequestParam(required = false) Integer size) {
-        PostListResponse response = postApiService.getPosts(boardId, cursor, size);
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String scope,
+            @AuthenticationPrincipal AuthUser authUser) {
+        Long currentMemberId = authUser != null ? authUser.getMemberId() : null;
+        PostListResponse response = postApiService.getPosts(
+                boardId,
+                cursor,
+                size,
+                keyword,
+                scope,
+                currentMemberId
+        );
         return ResponseEntity.ok(ApiResult.success(response));
     }
 

@@ -1,538 +1,325 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { childApi, type ChildData } from "../../../shared/api/child";
-import { memberApi } from "../../../shared/api/member";
+import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import { Smile, Activity, Heart, ChevronDown, Plus, Moon, Sun } from "lucide-react";
+import Modal from "../../../shared/ui/Modal/Modal";
 import { useAuthStore } from "../../../entities/user/model/store";
+import { useParentMain } from "../../../features/main/model/useParentMain";
+import { calculateAge, getCurrentDateInfo } from "../../../shared/lib/dateUtils";
+import { RotatingEarth } from "./components/RotatingEarth";
+
+// Rich and immersive star field
+const STARS = Array.from({ length: 60 }).map((_, i) => ({
+  top: `${Math.random() * 100}%`,
+  left: `${Math.random() * 100}%`,
+  size: Math.random() * 1.8 + 0.5, // 다양한 별 크기
+  delay: Math.random() * 5,
+  duration: Math.random() * 4 + 2, // 다양한 반짝임 속도
+}));
 
 const ParentMainPage = () => {
-  const navigate = useNavigate();
-  const { user, setUser } = useAuthStore();
+  const {
+    user,
+    children,
+    selectedChild,
+    isDropdownOpen,
+    setIsDropdownOpen,
+    uploadedImage,
+    isModalOpen,
+    setIsModalOpen,
+    modalMessage,
+    handleChildSelect,
+    handlePhotoSelect,
+    showAlert,
+    navigate,
+  } = useParentMain();
+  
+  const isNightMode = useAuthStore((state) => state.isNightMode);
+  const setIsNightMode = useAuthStore((state) => state.setIsNightMode);
 
-  const [children, setChildren] = useState<ChildData[]>([]);
-  const [selectedChild, setSelectedChild] = useState<ChildData | null>(null);
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+  const { month, day, dayName } = getCurrentDateInfo();
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        // 아이 목록 조회
-        const childRes = await childApi.getChildren();
-        if (childRes.code === "SUCCESS") {
-          setChildren(childRes.data);
-          if (childRes.data.length > 0) {
-            setSelectedChild(childRes.data[0]);
-          }
-        }
-
-        // 내 정보 조회
-        const memberRes = await memberApi.getMe();
-        if (memberRes.code === "SUCCESS") {
-          setUser(memberRes.data);
-        }
-      } catch (error) {
-        console.error("Failed to fetch data", error);
-        // 토큰 만료 등의 에러 처리는 api interceptor에서 수행됨
-      }
-    };
-    fetchData();
-  }, [setUser]);
-
-  // 나이 계산 함수
-  const calculateAge = (birthDate: string) => {
-    const birth = new Date(birthDate);
-    const today = new Date();
-    let age = today.getFullYear() - birth.getFullYear();
-    const m = today.getMonth() - birth.getMonth();
-    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
-      age--;
+  const handleGoChildrenMode = () => {
+    if (children.length === 0) {
+      showAlert("등록된 아이가 없어요. 먼저 아이를 등록해주세요.");
+      return;
     }
-    return age;
-  };
-
-  // 오늘 날짜 정보 가져오기
-  const today = new Date();
-  const monthNames = [
-    "JAN",
-    "FEB",
-    "MAR",
-    "APR",
-    "MAY",
-    "JUN",
-    "JUL",
-    "AUG",
-    "SEP",
-    "OCT",
-    "NOV",
-    "DEC",
-  ];
-  const currentMonth = monthNames[today.getMonth()];
-  const currentDay = today.getDate();
-
-  const handleChildSelect = (child: ChildData) => {
-    setSelectedChild(child);
-    setIsDropdownOpen(false);
-  };
-
-  const handlePhotoSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    const previewUrl = URL.createObjectURL(file);
-    setUploadedImage(previewUrl);
+    if (!selectedChild) {
+      showAlert("아이를 먼저 선택한 후 아이모드로 이동해주세요.");
+      return;
+    }
+    navigate("/main/children", { state: { selectedChildId: selectedChild.childId } });
   };
 
   return (
-    <div style={styles.container}>
-      {/* 상단 헤더 */}
-      <div style={styles.header}>
-        <div
-          style={styles.modeSwitchBtn}
-          onClick={() => navigate("/main/children")}
-        >
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#5D5A54"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-            <path d="M9 7a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"></path>
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-          </svg>
-          <span style={styles.modeSwitchText}>아이모드</span>
-        </div>
-        <img src="/Logo_groo.png" alt="Groo" style={styles.logoImg} />
-        <div style={styles.profileWrapper} onClick={() => navigate("/profile")}>
-          <span style={styles.mileageText}>
-            {user?.mileage != null ? user.mileage : 0} M
-          </span>
-          <div style={styles.profileCircle}>
-            {user?.profileImageUrl ? (
-              <img
-                src={user.profileImageUrl}
-                alt="Profile"
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  borderRadius: "50%",
-                  objectFit: "cover",
-                }}
-              />
-            ) : (
-              <svg
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#5D5A54"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                <circle cx="12" cy="7" r="4"></circle>
-              </svg>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* 아이 선택 및 날짜 영역 */}
-      <div style={styles.childSelectorSection}>
-        <div style={styles.dateBadge}>
-          <div style={styles.dateMonth}>{currentMonth}</div>
-          <div style={styles.dateDay}>{currentDay}</div>
-        </div>
-
-        <div style={styles.dropdownContainer}>
-          <div
-            style={styles.childNameWrapper}
-            onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-          >
-            <span style={styles.childName}>
-              {selectedChild ? selectedChild.nickname : "아이 선택"}
-            </span>
-            <span style={styles.dropdownIcon}>
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#4A4A4A"
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d={isDropdownOpen ? "M18 15l-6-6-6 6" : "M6 9l6 6 6-6"} />
-              </svg>
-            </span>
-          </div>
-
-          {isDropdownOpen && (
-            <div style={styles.dropdownMenu}>
-              {children.map((child) => (
-                <div
-                  key={child.childId}
-                  style={styles.dropdownItem}
-                  onClick={() => handleChildSelect(child)}
-                >
-                  {child.nickname}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* 날짜 배지와 대칭을 맞추기 위한 빈 공간 (중앙 정렬용) */}
-        <div style={{ width: "60px" }}></div>
-      </div>
-
-      {/* 사진 업로드 입력 (숨김) */}
-      <input
-        id="child-photo-upload"
-        type="file"
-        accept="image/*"
-        style={{ display: "none" }}
-        onChange={handlePhotoSelect}
+    <>
+      <Modal
+        isOpen={isModalOpen}
+        message={modalMessage}
+        onClose={() => setIsModalOpen(false)}
       />
 
-      {/* 캐릭터 영역 */}
-      <div style={styles.characterSection}>
-        <div style={styles.characterCard}>
-          {uploadedImage ? (
-            <label htmlFor="child-photo-upload" style={styles.imageClickable}>
-              <img
-                src={uploadedImage}
-                alt={selectedChild?.nickname || "Uploaded"}
+      <div
+        className={`relative w-full overflow-hidden font-nanum max-w-[450px] mx-auto box-border flex flex-col transition-colors duration-1000 ${
+          isNightMode
+            ? "bg-[#0F172A] text-white"
+            : "bg-[#F9F5F0] text-slate-800"
+        }`}
+        style={{ minHeight: "100dvh" }}
+      >
+        {/* Background Layer */}
+        {isNightMode ? (
+          <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+            {/* Deep Night Gradient */}
+            <div className="absolute inset-0 bg-gradient-to-b from-[#0F172A] via-[#1E293B] to-[#0F172A]" />
+            
+            {/* Twinkling Stars */}
+            {STARS.map((star, i) => (
+              <motion.div
+                key={i}
+                className="absolute rounded-full bg-white/80"
                 style={{
-                  width: "100%",
-                  height: "100%",
-                  borderRadius: "50%",
-                  objectFit: "cover",
+                  top: star.top,
+                  left: star.left,
+                  width: star.size,
+                  height: star.size,
+                  boxShadow: `0 0 ${star.size * 2}px rgba(255, 255, 255, 0.8)`,
                 }}
+                animate={{ opacity: [0.3, 1, 0.3] }}
+                transition={{ duration: star.duration, repeat: Infinity, delay: star.delay }}
               />
-            </label>
-          ) : selectedChild?.avatarUrl ? (
-            <label htmlFor="child-photo-upload" style={styles.imageClickable}>
-              <img
-                src={selectedChild.avatarUrl}
-                alt={selectedChild.nickname}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  borderRadius: "50%",
-                  objectFit: "cover",
+            ))}
+
+            {/* Multiple Elegant Shooting Stars (Head + Tail Style) */}
+            {[
+              { top: '10%', left: '-15%', delay: 3, duration: 4.5 },
+              { top: '30%', left: '-20%', delay: 7, duration: 5.5 },
+              { top: '5%', left: '20%', delay: 15, duration: 5.0 },
+              { top: '20%', left: '-20%', delay: 10, duration: 5.0 },
+              { top: '40%', left: '-30%', delay: 5, duration: 5.0 },
+            ].map((s, i) => (
+              <motion.div
+                key={`shooting-${i}`}
+                className="absolute pointer-events-none z-[2]"
+                style={{ top: s.top, left: s.left, rotate: '30deg' }}
+                animate={{
+                  x: ['0vw', '140vw'],
+                  y: ['0vh', '80vh'],
+                  opacity: [0, 1, 1, 0],
                 }}
-              />
-            </label>
-          ) : (
-            <label htmlFor="child-photo-upload" style={styles.uploadButton}>
-              <span style={styles.uploadIcon}>📷</span>
-              사진 추가
-            </label>
-          )}
-        </div>
-      </div>
+                transition={{
+                  duration: s.duration,
+                  repeat: Infinity,
+                  repeatDelay: 2 + Math.random(),
+                  delay: s.delay,
+                  ease: "linear",
+                }}
+              >
+                <div className="relative flex items-center">
+                    <div className="w-[120px] h-[1.2px] bg-gradient-to-l from-white/40 to-transparent -ml-[1px]" />
+                </div>
+              </motion.div>
+            ))}
 
-      {/* 나이 정보 */}
-      <div style={styles.ageInfoWrapper}>
-        <div style={styles.ageBadge}>
-          <span style={styles.ageLabel}>만</span>
-          <span style={styles.ageValue}>
-            {selectedChild ? calculateAge(selectedChild.birthDate) : "-"}
-          </span>
-          <span style={styles.ageUnit}>세</span>
-        </div>
-      </div>
+            {/* Subtle Moon Glow behind photo area */}
+            <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-white/5 rounded-full blur-[80px]" />
+          </div>
+        ) : (
+          <RotatingEarth />
+        )}
 
-      {/* 데일리 리포트 버튼 */}
-      <div style={styles.reportButtonWrapper}>
-        <button
-          style={styles.reportButton}
-          onClick={() => navigate("/reports")}
-        >
-          <span style={styles.reportIcon}>
-            <svg
-              width="28"
-              height="28"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#FFFFFF"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+        {/* Content Layer */}
+        <div className="relative z-10 flex flex-col h-full flex-1">
+          {/* Header Area */}
+          <header
+            className={`h-[60px] backdrop-blur-md sticky top-0 z-50 px-6 flex items-center justify-between shrink-0 transition-colors duration-500 ${
+              isNightMode ? "bg-[#0F172A]/50 border-b border-white/10" : "bg-white/50 border-b border-[#EADFC8]/30"
+            }`}
+          >
+            <div className="flex-1 flex justify-start">
+              <button 
+                onClick={(e) => { e.stopPropagation(); handleGoChildrenMode(); }}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-black border transition-all active:scale-95 ${
+                  isNightMode
+                    ? "bg-white/10 text-white border-white/20 hover:bg-white/20"
+                    : "bg-white/80 text-[#A3C68C] border-white hover:bg-white shadow-sm"
+                }`}
+              >
+                 <Smile size={12} strokeWidth={3} />
+                 아이모드로
+              </button>
+            </div>
+            
+            <div className="flex-1 flex justify-center">
+              <img src="/Logo_groo.png" alt="Groo" className="h-7 opacity-90 object-contain" />
+            </div>
+
+            <div className="flex-1 flex justify-end">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsNightMode(!isNightMode)}
+                  className={`w-8 h-8 rounded-full border flex items-center justify-center active:scale-95 transition-all ${
+                    isNightMode
+                      ? "bg-white/10 border-white/20 text-yellow-300 hover:bg-white/20"
+                      : "bg-white/80 border-white text-[#7A6D61] hover:bg-white shadow-sm"
+                  }`}
+                >
+                  {isNightMode ? <Sun size={14} /> : <Moon size={14} />}
+                </button>
+                <div 
+                  className={`flex items-center gap-2 pl-3 pr-1 py-1 rounded-full border transition-all cursor-pointer active:scale-95 group ${
+                    isNightMode ? "bg-white/5 border-white/10 hover:bg-white/10" : "bg-white/60 border-[#EADFC8]/40 shadow-sm hover:bg-white hover:border-[#EADFC8]/60"
+                  }`}
+                  onClick={() => navigate("/profile")}
+                >
+                    <div className="flex flex-col items-end leading-none pr-1.5 min-w-fit">
+                      <div className="flex items-center gap-1 mb-0.5 whitespace-nowrap">
+                        <span className={`text-[8px] font-black tracking-tighter ${isNightMode ? "text-white/40" : "text-[#A3C68C]"}`}>마이페이지</span>
+                        <div className={`w-1 h-1 rounded-full ${isNightMode ? "bg-white/20" : "bg-[#A3C68C]/30"}`} />
+                      </div>
+                      <span className={`text-xs font-black whitespace-nowrap ${isNightMode ? "text-white" : "text-[#5D564E]"}`}>
+                          {user?.mileage != null ? user.mileage.toLocaleString() : 0} <span className="text-[9px] font-bold opacity-50">M</span>
+                      </span>
+                    </div>
+                    <div className={`w-7 h-7 rounded-full p-0.5 overflow-hidden transition-all duration-500 group-hover:shadow-md ${isNightMode ? "bg-white/10 border border-white/10 shadow-inner" : "bg-white border border-[#EADFC8]/50 shadow-sm"}`}>
+                        {user?.profileImageUrl ? (
+                          <img src={user.profileImageUrl} alt="Profile" className="w-full h-full rounded-full object-cover" />
+                        ) : (
+                          <div className={`w-full h-full rounded-full flex items-center justify-center ${isNightMode ? "bg-white/5" : "bg-[#F9F5F0]"}`}>
+                            <Smile size={14} className={isNightMode ? "text-white/40" : "text-[#EADFC8]"} strokeWidth={3} />
+                          </div>
+                        )}
+                    </div>
+                  </div>
+              </div>
+            </div>
+          </header>
+
+          {/* Main Visual Area */}
+          <main className="flex-1 flex flex-col items-center justify-start relative min-h-0 pt-10 pb-4">
+            <div className="mb-8 relative z-30 w-full flex justify-center px-6">
+              <button 
+                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                className={`flex items-center gap-2 rounded-full px-6 py-2.5 border transition-all active:scale-95 ${
+                  isNightMode 
+                    ? "bg-white/10 border-white/20 text-white shadow-sm" 
+                    : "bg-white/60 border-white text-[#5D564E] shadow-sm"
+                }`}
+              >
+                <span className="text-base font-black tracking-tight">
+                  {selectedChild ? selectedChild.nickname : "아이 선택"}
+                </span>
+                {selectedChild && <span className={`text-xs font-bold ${isNightMode ? "text-white/80" : "text-[#A3C68C]"}`}>{calculateAge(selectedChild.birthDate)}세</span>}
+                <ChevronDown size={16} className={`transition-transform ${isNightMode ? "text-white/60" : "text-[#8B7E74]"} ${isDropdownOpen ? "rotate-180" : ""}`} />
+              </button>
+
+              {isDropdownOpen && (
+                <div className={`absolute top-[120%] backdrop-blur-xl rounded-[32px] overflow-hidden z-[100] min-w-[200px] p-2 animate-in zoom-in-95 fade-in slide-in-from-top-2 duration-200 origin-top shadow-2xl ${
+                  isNightMode ? "bg-[#1E293B]/95 border border-white/10" : "bg-white/95 border border-white/50"
+                }`}>
+                  {children.map((child) => (
+                    <button
+                      key={child.childId}
+                      onClick={() => handleChildSelect(child)}
+                      className={`w-full px-6 py-4.5 rounded-2xl transition-all flex items-center justify-between group ${
+                        selectedChild?.childId === child.childId
+                          ? isNightMode ? "bg-white/20 text-white" : "bg-[#A3C68C] text-white shadow-md"
+                          : isNightMode ? "hover:bg-white/10 text-white/70" : "hover:bg-[#F9F5F0] text-[#5D564E]"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`w-1.5 h-1.5 rounded-full ${selectedChild?.childId === child.childId ? "bg-white" : isNightMode ? "bg-white/40" : "bg-[#A3C68C]/30"}`} />
+                        <span className="font-black text-[15px] tracking-tight">{child.nickname}</span>
+                      </div>
+                      <span className={`text-[11px] font-bold ${selectedChild?.childId === child.childId ? "text-white/70" : "text-white/30"}`}>
+                        {calculateAge(child.birthDate)}세
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Photo Section - No circular orbits */}
+            <motion.div 
+              className="relative mb-4"
+              animate={{ y: [0, -10, 0] }}
+              transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
             >
-              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
-              <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
-              <line x1="8" y1="11" x2="16" y2="11"></line>
-              <line x1="8" y1="16" x2="16" y2="16"></line>
-            </svg>
-          </span>
-          데일리 리포트
-        </button>
-      </div>
-    </div>
-  );
-};
+              <div className={`absolute inset-0 rounded-full blur-[60px] scale-150 transition-all duration-1000 ${
+                isNightMode ? "bg-white/10 shadow-[0_0_80px_rgba(255,255,255,0.15)]" : "bg-[#A3C68C]/10"
+              }`} />
+              
+              <label 
+                htmlFor="child-photo-upload" 
+                className={`relative block w-48 h-48 sm:w-56 sm:h-56 rounded-full border-[8px] shadow-2xl overflow-hidden cursor-pointer group transition-all duration-700 ${
+                  isNightMode ? "bg-[#1E293B] border-white/10" : "bg-[#FDFCFB] border-white"
+                }`}
+                style={{ maskImage: '-webkit-radial-gradient(white, black)' }}
+              >
+                {uploadedImage || selectedChild?.profileImageUrl ? (
+                  <img src={(uploadedImage || selectedChild?.profileImageUrl) ?? undefined} alt="Child" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 rounded-full" />
+                ) : (
+                  <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-transparent rounded-full">
+                    <Plus size={32} className={isNightMode ? "text-white/20" : "text-[#EADFC8]"} />
+                    <span className={`text-[10px] font-black uppercase tracking-widest ${isNightMode ? "text-white/20" : "text-[#EADFC8]"}`}>Add Photo</span>
+                  </div>
+                )}
+              </label>
+              <input id="child-photo-upload" type="file" accept="image/*" className="hidden" onChange={handlePhotoSelect} />
+            </motion.div>
 
-const styles = {
-  container: {
-    backgroundColor: "#FFFFFF",
-    height: "100%",
-    overflow: "hidden",
-    padding: "0 20px",
-    paddingBottom: "0",
-    fontFamily: "'NanumSquareNeo', sans-serif",
-    width: "100%",
-    maxWidth: "450px", // 최대 너비 고정
-    margin: "0 auto", // 중앙 정렬
-    position: "relative" as const,
-    boxSizing: "border-box" as const,
-    display: "flex",
-    flexDirection: "column" as const,
-  },
-  header: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: "10px",
-    marginBottom: "40px",
-    height: "50px",
-    position: "relative" as const,
-    flexShrink: 0,
-  },
-  modeSwitchBtn: {
-    display: "flex",
-    flexDirection: "column" as const,
-    alignItems: "center",
-    justifyContent: "center", // 중앙 정렬 추가
-    cursor: "pointer",
-    gap: "2px",
-    height: "100%", // 부모 높이에 맞춤
-  },
-  modeSwitchText: {
-    fontSize: "10px",
-    fontWeight: "bold",
-    color: "#5D5A54",
-    lineHeight: "1", // 텍스트 높이 정밀 조정
-  },
-  logoImg: {
-    height: "35px",
-    objectFit: "contain" as const,
-    display: "block",
-    position: "absolute" as const,
-    left: "50%",
-    transform: "translateX(-50%)",
-  },
-  profileWrapper: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    height: "100%", // 부모 높이에 맞춤
-    cursor: "pointer",
-  },
-  profileCircle: {
-    width: "35px",
-    height: "35px",
-    borderRadius: "50%",
-    backgroundColor: "#E0E0E0",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: "20px",
-  },
-  mileageText: {
-    fontSize: "14px",
-    fontWeight: "bold",
-    color: "#A5B68D",
-    marginRight: "8px",
-  },
-  childSelectorSection: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "20px",
-    padding: "10px 0",
-    marginBottom: "20px",
-    position: "relative" as const,
-    flexShrink: 0,
-  },
-  dateBadge: {
-    backgroundColor: "#D9D9D9",
-    borderRadius: "22px 22px 6px 22px",
-    width: "72px",
-    height: "72px",
-    display: "flex",
-    flexDirection: "column" as const,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-    boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
-  },
-  dateMonth: {
-    fontSize: "12px",
-    fontWeight: "bold",
-    color: "#666",
-  },
-  dateDay: {
-    fontSize: "24px",
-    fontWeight: "bold",
-    color: "#333",
-  },
-  dropdownContainer: {
-    position: "relative" as const,
-    cursor: "pointer",
-  },
-  childNameWrapper: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "12px",
-    borderBottom: "4px solid #4A4A4A",
-    paddingBottom: "6px",
-    width: "200px",
-  },
-  childName: {
-    fontSize: "34px",
-    fontWeight: "bold",
-    color: "#4A4A4A",
-  },
-  dropdownIcon: {
-    fontSize: "14px",
-    color: "#4A4A4A",
-  },
-  dropdownMenu: {
-    position: "absolute" as const,
-    top: "100%",
-    left: "0",
-    width: "100%",
-    backgroundColor: "#FFFFFF",
-    borderRadius: "10px",
-    boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-    zIndex: 100,
-    marginTop: "5px",
-    overflow: "hidden",
-  },
-  dropdownItem: {
-    padding: "12px",
-    fontSize: "18px",
-    textAlign: "center" as const,
-    borderBottom: "1px solid #F0F0F0",
-    color: "#4A4A4A",
-    transition: "background-color 0.2s",
-  },
-  characterSection: {
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: "10px", // 여백 줄임 20 -> 10
-    flex: 1, // 남은 공간 모두 차지
-    minHeight: 0,
-    overflow: "hidden",
-    width: "100%", // 가로 꽉 채움
-  },
-  characterCard: {
-    // 반응형이되 섹션을 최대한 채우면서 스크롤이 안 생기도록 제한
-    width: "min(320px, 90vw, 50vh)",
-    maxWidth: "100%",
-    maxHeight: "50vh",
-    height: "auto",
-    aspectRatio: "1 / 1",
-    backgroundColor: "#F2F2F2",
-    borderRadius: "50%",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  pandaPlaceholder: {
-    fontSize: "150px", // 폰트 사이즈도 반응형이면 좋겠지만 일단 줄임
-  },
-  ageInfoWrapper: {
-    display: "flex",
-    justifyContent: "flex-end",
-    marginTop: "-6px",
-    marginBottom: "6px",
-    paddingRight: "20px",
-    flexShrink: 0,
-  },
-  ageBadge: {
-    backgroundColor: "#D9D9D9",
-    borderRadius: "4px 20px 20px 20px",
-    padding: "10px 20px",
-    display: "flex",
-    alignItems: "baseline",
-    gap: "4px",
-    boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
-  },
-  ageLabel: {
-    fontSize: "16px",
-    color: "#4A4A4A",
-  },
-  ageValue: {
-    fontSize: "24px",
-    fontWeight: "bold",
-    color: "#000",
-  },
-  ageUnit: {
-    fontSize: "16px",
-    color: "#4A4A4A",
-  },
-  reportButtonWrapper: {
-    display: "flex",
-    justifyContent: "center",
-    flexShrink: 0,
-    marginTop: "auto",
-    paddingBottom: "0px",
-  },
-  reportButton: {
-    backgroundColor: "#7A766F",
-    color: "#FFFFFF",
-    border: "none",
-    borderRadius: "40px",
-    padding: "15px 45px",
-    fontSize: "24px",
-    fontWeight: "600",
-    display: "flex",
-    alignItems: "center",
-    gap: "20px",
-    cursor: "pointer",
-    boxShadow: "0 4px 6px rgba(0,0,0,0.1)",
-  },
-  reportIcon: {
-    fontSize: "32px",
-  },
-  uploadButton: {
-    display: "flex",
-    flexDirection: "column" as const,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "6px",
-    width: "100%",
-    height: "100%",
-    color: "#7A766F",
-    border: "2px dashed #C7C7C7",
-    borderRadius: "50%",
-    backgroundColor: "#F9F9F9",
-    cursor: "pointer",
-    fontSize: "16px",
-    fontWeight: "600",
-  },
-  uploadIcon: {
-    fontSize: "28px",
-  },
-  imageClickable: {
-    width: "100%",
-    height: "100%",
-    display: "block",
-    borderRadius: "50%",
-    overflow: "hidden",
-    cursor: "pointer",
-  },
+            <div className={`mt-2 flex flex-col items-center px-4 py-1.5 rounded-full border transition-all ${
+              isNightMode ? "bg-white/5 border-white/10 backdrop-blur-sm" : "bg-white/40 border-white/50 backdrop-blur-sm shadow-sm"
+            }`}>
+              <span className={`text-[13px] font-black tracking-tight ${isNightMode ? "text-white/80" : "text-[#5D564E]"}`}>{month}월 {day}일 {dayName}요일</span>
+            </div>
+          </main>
+
+          {/* Action Cards Area */}
+          <div className="px-8 pb-[100px] mt-auto shrink-0 relative z-10">
+            <div className="grid grid-cols-2 gap-5">
+              <button 
+                onClick={() => selectedChild ? navigate("/report/child", { state: { childId: selectedChild.childId } }) : showAlert("자녀를 선택해주세요.")}
+                className={`backdrop-blur-md rounded-[26px] p-4 text-left transition-all active:scale-95 group relative border ${
+                  isNightMode
+                    ? "bg-white/5 border-white/10 text-white"
+                    : "bg-white/88 border-[#E4EFE7] shadow-[0_12px_24px_rgba(163,198,140,0.18)] text-[#5D564E]"
+                }`}
+              >
+                <div className={`w-10 h-10 rounded-2xl flex items-center justify-center mb-3 shadow-sm group-hover:rotate-6 transition-transform ${
+                  isNightMode ? "bg-white/10 text-white" : "bg-[#E6F5EB] text-[#A3C68C]"
+                }`}>
+                  <Activity size={20} />
+                </div>
+                <div className={`text-[10px] font-black tracking-tight mb-1 ${isNightMode ? "text-white/40" : "text-[#A3C68C]"}`}>아이 성장</div>
+                <div className="text-[16px] font-black leading-tight">아기 리포트</div>
+                <div className={`text-[11px] font-bold mt-1.5 leading-tight ${isNightMode ? "text-white/30" : "text-[#8B7E74]"}`}>오늘의 변화와 활동</div>
+              </button>
+
+              <button 
+                onClick={() => navigate("/report/parent")}
+                className={`backdrop-blur-md rounded-[26px] p-4 text-left transition-all active:scale-95 group relative border ${
+                  isNightMode
+                    ? "bg-white/5 border-white/10 text-white"
+                    : "bg-white/88 border-[#F2E5D7] shadow-[0_12px_24px_rgba(199,133,74,0.16)] text-[#5D564E]"
+                }`}
+              >
+                <div className={`w-10 h-10 rounded-2xl flex items-center justify-center mb-3 shadow-sm group-hover:-rotate-6 transition-transform ${
+                  isNightMode ? "bg-white/10 text-white" : "bg-[#FFF0E3] text-[#F4A261]"
+                }`}>
+                  <Heart size={20} fill={isNightMode ? "none" : "#F4A261"} strokeWidth={isNightMode ? 2 : 0} />
+                </div>
+                <div className={`text-[10px] font-black tracking-tight mb-1 ${isNightMode ? "text-white/40" : "text-[#F4A261]"}`}>부모 기록</div>
+                <div className="text-[16px] font-black leading-tight">부모 리포트</div>
+                <div className={`text-[11px] font-bold mt-1.5 leading-tight ${isNightMode ? "text-white/30" : "text-[#8B7E74]"}`}>양육 리듬과 감정 흐름</div>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
 };
 
 export default ParentMainPage;

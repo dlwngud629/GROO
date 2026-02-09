@@ -1,0 +1,23 @@
+version: '3.8'
+services:
+  controller:
+    image: ngrinder/controller:latest
+    container_name: ngrinder-controller
+    ports:
+      - "8000:80"    # 웹 UI 접속 포트
+      - "16001:16001"
+      - "12000-12009:12000-12009"
+    volumes:
+      - ./ngrinder-controller:/opt/ngrinder-controller
+    restart: always
+
+  agent:
+    image: ngrinder/agent:latest
+    container_name: ngrinder-agent
+    links:
+      - controller
+    environment:
+      - CONTROLLER_ADDR=controller:16001
+    volumes:
+      - ./ngrinder-agent:/opt/ngrinder-agent
+    restart: always

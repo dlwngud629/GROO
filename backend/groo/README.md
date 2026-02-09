@@ -167,3 +167,14 @@ cp .env.example .env
 - `./gradlew :api:bootRun`
 - `./gradlew :batch:bootRun`
 
+### 4) batch 모듈 실행 (1회 Job 실행)
+`batch`는 기본 설정에서 자동 실행이 꺼져 있습니다. (application.properties: `spring.batch.job.enabled=false`)
+
+```bash
+./gradlew :batch:bootRun --args="--spring.profiles.active=dev --spring.batch.job.enabled=true --spring.batch.job.name=dailyReportJob reportDate=2026-02-02 runId=1 --spring.main.web-application-type=none --spring.scheduling.enabled=false"
+```
+
+- `reportDate`, `runId`는 Job 파라미터로 필요합니다.
+- 스케줄러를 끄고 1회 실행만 하려면 `--spring.scheduling.enabled=false`를 사용하세요.
+
+#

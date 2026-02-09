@@ -2,8 +2,10 @@
 
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { ChevronLeft } from "lucide-react";
 import { authApi } from "../../../shared/api/auth";
+import Modal from "../../../shared/ui/Modal/Modal";
+import SignupLayout from "../../../shared/ui/Layout/SignupLayout";
+import Input from "../../../shared/ui/Input/Input";
 
 const SignupPage_2 = () => {
   const navigate = useNavigate();
@@ -12,129 +14,154 @@ const SignupPage_2 = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [verified, setVerified] = useState(false);
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMessage, setModalMessage] = useState("");
+
+  const showAlert = (msg: string) => {
+    setModalMessage(msg);
+    setIsModalOpen(true);
+  };
+
+  const [timeLeft, setTimeLeft] = useState(180);
+  const [isTimeOver, setIsTimeOver] = useState(false);
 
   useEffect(() => {
-    // SignupPage_1에서 전달한 이메일 정보를 가져옴
     if (location.state && location.state.email) {
       setEmail(location.state.email);
+      if (typeof location.state.authCode === "string") {
+        setAuthCode(location.state.authCode);
+      }
+      if (typeof location.state.timeLeft === "number") {
+        const nextTime = Math.max(0, location.state.timeLeft);
+        setTimeLeft(nextTime);
+        setIsTimeOver(nextTime <= 0);
+      }
     } else {
-      // 이메일 정보가 없으면 다시 1단계로 이동
-      alert("이메일 정보가 없습니다. 다시 시도해주세요.");
+      showAlert("이메일 정보가 없습니다. 다시 시도해주세요.");
       navigate("/signup/1");
     }
   }, [location, navigate]);
 
-  /** 인증코드 확인 버튼 핸들러 */
+  useEffect(() => {
+    if (timeLeft <= 0) {
+      setIsTimeOver(true);
+      return;
+    }
+    const timer = setInterval(() => setTimeLeft((prev) => prev - 1), 1000);
+    return () => clearInterval(timer);
+  }, [timeLeft]);
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  };
+
   const handleVerifyCode = async () => {
+    if (isLoading) return;
+    if (isTimeOver) {
+      showAlert("인증 시간이 만료되었습니다. 코드를 재발송해주세요.");
+      return;
+    }
     if (authCode.length !== 6) {
-      alert("인증코드 6자리를 입력해주세요.");
+      showAlert("인증코드 6자리를 입력해주세요.");
       return;
     }
 
     setIsLoading(true);
-
-    // [임시] 테스트용 - API 없이 바로 다음 페이지로 이동
-    setTimeout(() => {
-      setVerified(true);
-      setStatusMessage("인증코드가 일치합니다");
-      navigate("/signup/3", { state: { email } });
-      setIsLoading(false);
-    }, 500);
-
-    return;
-
-    // 실제 API 연결 시 아래 주석 해제하고 위의 setTimeout 부분 삭제
-    /*
     try {
       const res = await authApi.verifyEmailCode(email, authCode);
-
-      if (res.code === "SUCCESS") {
-        setVerified(true);
+      if (res?.code === "SUCCESS") {
         setStatusMessage("인증코드가 일치합니다");
-        alert("인증이 완료되었습니다.");
-        // 다음 단계(SignupPage_3)로 이동하며 이메일 정보 전달
-        navigate("/signup/3", { state: { email } });
+        navigate("/signup/3", {
+          state: {
+            ...location.state,
+            email,
+            authCode,
+          },
+        });
       } else {
-        const msg = res.message || "인증번호가 일치하지 않거나 만료되었습니다.";
-        setVerified(false);
-        setStatusMessage(msg);
-        alert(msg);
+        showAlert(res?.message || "인증번호가 일치하지 않거나 만료되었습니다.");
       }
     } catch (error: any) {
-      const errorMsg =
-        error.response?.data?.message ||
-        "인증번호가 일치하지 않거나 만료되었습니다.";
-      setVerified(false);
-      setStatusMessage(errorMsg);
-      alert(errorMsg);
+      showAlert(error.response?.data?.message || "인증번호가 일치하지 않습니다.");
+    } finally {
       setIsLoading(false);
     }
-    */
+  };
+
+  const handleResendCode = async () => {
+    if (isLoading) return;
+    setIsLoading(true);
+    try {
+      const res = await authApi.sendEmailCode(email);
+      if (res?.code === "SUCCESS") {
+        showAlert("인증코드가 재발송되었습니다.");
+        setTimeLeft(180);
+        setIsTimeOver(false);
+        setAuthCode("");
+      }
+    } catch (error: any) {
+      showAlert("코드 재발송에 실패했습니다. 잠시 후 다시 시도해주세요.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
-    <div className="flex flex-col h-screen p-8 bg-white max-w-[450px] mx-auto font-nanum overflow-y-hidden">
-      {/* 헤더: 뒤로가기 및 단계 표시 */}
-      <header className="flex justify-between items-center mb-10">
-        <button
-          onClick={() => navigate("/signup/1")}
-          className="w-10 h-10 flex items-center justify-center bg-groo-green-1/20 rounded-full text-groo-green-1"
-        >
-          <ChevronLeft size={24} />
-        </button>
-        <span className="text-gray-400 font-medium text-[18px]">2 / 6</span>
-      </header>
+    <SignupLayout
+      step={2}
+      title={<><span className="text-[#A3C68C]">인증코드</span>를 입력하세요.</>}
+      description={`${email} 주소로 보낸 코드를 입력해주세요.`}
+      onBack={() =>
+        navigate("/signup/1", {
+          state: {
+            ...location.state,
+            email,
+            authCode,
+            timeLeft,
+          },
+        })
+      }
+      onNext={handleVerifyCode}
+      nextButtonText="인증코드 확인"
+      isNextDisabled={authCode.length !== 6 || isTimeOver}
+      isLoading={isLoading}
+    >
+      <Modal
+        isOpen={isModalOpen}
+        message={modalMessage}
+        onClose={() => setIsModalOpen(false)}
+      />
 
-      {/* 타이틀 섹션 */}
-      <div className="mb-12">
-        <h2 className="text-[26px] font-bold leading-tight text-gray-800">
-          <span className="text-groo-green-1">인증코드</span>를 입력하세요.
-        </h2>
-        <p className="text-gray-500 mt-2 text-[14px]">
-          {email} 주소로 보내드린 6자리 숫자를 입력해주세요.
-        </p>
-      </div>
+      <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
+        <Input
+          placeholder="인증코드 6자리"
+          maxLength={6}
+          value={authCode}
+          onChange={(e) => setAuthCode(e.target.value.replace(/[^0-9]/g, ""))}
+          error={isTimeOver ? "인증 시간이 만료되었습니다." : ""}
+          className="text-2xl font-black tracking-[0.2em] text-center"
+          rightElement={
+            <span className={`font-black text-sm ${isTimeOver ? "text-red-400" : "text-[#A3C68C]"}`}>
+              {isTimeOver ? "만료" : formatTime(timeLeft)}
+            </span>
+          }
+        />
 
-      {/* 입력 섹션 */}
-      <div className="flex-1">
-        <div className="flex flex-col gap-4">
-          <input
-            type="text"
-            placeholder="인증코드 입력"
-            maxLength={6}
-            value={authCode}
-            onChange={(e) => {
-              setAuthCode(e.target.value.replace(/[^0-9]/g, ""));
-              setVerified(false);
-              setStatusMessage(null);
-            }}
-            className="w-full h-14 px-4 border border-gray-300 rounded-xl focus:border-groo-green-1 outline-none transition-all text-left text-lg tracking-normal font-medium"
-          />
-
-          <div className="flex justify-end">
-            {verified && authCode.length === 6 ? (
-              <span className="text-groo-green-1 text-sm">
-                인증코드가 일치합니다
-              </span>
-            ) : null}
-          </div>
+        <div className="flex justify-between items-center px-2">
+          <span className="text-xs text-[#8B7E74] font-bold">코드가 오지 않았나요?</span>
+          <button
+            onClick={handleResendCode}
+            disabled={isLoading}
+            className="text-xs font-black text-[#A3C68C] hover:text-[#8FA374] active:scale-95 transition-all underline underline-offset-4"
+          >
+            코드 재발송하기
+          </button>
         </div>
       </div>
-
-      {/* 하단 버튼 */}
-      <button
-        onClick={handleVerifyCode}
-        disabled={isLoading || authCode.length !== 6}
-        className={`w-full h-16 rounded-full font-bold text-[18px] transition-all border shrink-0 ${
-          isLoading || authCode.length !== 6
-            ? "bg-gray-50 text-gray-300 border-gray-200"
-            : "border-groo-green-1 text-groo-green-1 active:bg-groo-green-1 active:text-white"
-        }`}
-      >
-        {isLoading ? "확인 중..." : "인증코드 확인"}
-      </button>
-    </div>
+    </SignupLayout>
   );
 };
 

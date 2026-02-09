@@ -3,7 +3,6 @@ package com.groo.api.domain.child.controller;
 import com.groo.api.domain.child.dto.ChildCreateRequest;
 import com.groo.api.domain.child.dto.ChildUpdateRequest;
 import com.groo.api.domain.child.dto.ChildResponse;
-import com.groo.api.domain.child.dto.ChildDetailResponse;
 import com.groo.api.domain.child.service.ChildApiService;
 import com.groo.api.global.security.context.AuthUser;
 import com.groo.common.response.ApiResult;
@@ -61,10 +60,10 @@ public class ChildController {
      */
     @Operation(summary = "자녀 상세 조회", description = "특정 자녀의 상세 정보를 조회합니다. (본인 자녀만 가능)")
     @GetMapping("/{childId}")
-    public ResponseEntity<ApiResult<ChildDetailResponse>> getChildDetail(
+    public ResponseEntity<ApiResult<ChildResponse>> getChildDetail(
             @AuthenticationPrincipal AuthUser authUser,
             @PathVariable Long childId) {
-        ChildDetailResponse response = childApiService.getChildDetail(authUser.getMemberId(), childId);
+        ChildResponse response = childApiService.getChildDetail(authUser.getMemberId(), childId);
         return ResponseEntity.ok(ApiResult.success("아이 정보 조회 성공", response));
     }
 

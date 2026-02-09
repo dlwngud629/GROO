@@ -40,7 +40,7 @@ AGENTS.md
 .env
 docs/*.md
 docs/*.pdf
-
+ngrinder/
 ### Mac OS ###
 .DS_Store
 

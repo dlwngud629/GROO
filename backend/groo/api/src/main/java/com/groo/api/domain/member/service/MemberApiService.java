@@ -1,5 +1,6 @@
 package com.groo.api.domain.member.service;
 
+import com.groo.api.domain.member.dto.KakaoSignupRequest;
 import com.groo.api.domain.member.dto.MemberCreateRequest;
 import com.groo.api.domain.member.dto.MemberUpdateRequest;
 import com.groo.api.domain.member.dto.PasswordChangeRequest;
@@ -31,6 +32,41 @@ public class MemberApiService {
     private final StringRedisTemplate redisTemplate;
     private final EmailVerificationService emailVerificationService;
     private final RefreshTokenService refreshTokenService;
+
+    /**
+     * 카카오 회원 가입 API 로직
+     */
+    @Transactional
+    public Long registerKakao(KakaoSignupRequest request) {
+        // 1. 이미 가입된 이메일인지 확인 (일반/소셜 불문하고 이메일 중복 체크)
+        // (참고: 소셜 로그인의 이메일이 신뢰할 수 있다면 바로 연동할 수도 있지만,
+        //  여기서는 명시적 가입 절차를 따르므로 중복 시 에러 처리)
+        memberService.validateDuplicateEmail(request.getEmail());
+
+        // 2. DTO -> Member Entity 변환
+        Member member = Member.builder()
+                .nickname(request.getNickname())
+                .birthDate(request.getBirthDate())
+                .gender(request.getGender())
+                .region(request.getRegion())
+                .city(request.getCity())
+                .profileImageUrl(request.getProfileImageUrl())
+                .adminYn("N")
+                .build();
+
+        // 3. MemberIdentity 생성 (소셜 정보 포함)
+        MemberIdentity identity = MemberIdentity.builder()
+                .member(member)
+                .email(request.getEmail())
+                .passwordHash("SOCIAL_LOGIN") // 비밀번호 없음 (더미 값)
+                .socialLoginYn("Y")
+                .providerType("KAKAO")
+                .providerId(request.getProviderId())
+                .build();
+
+        // 4. 도메인 서비스 호출
+        return memberService.join(member, identity);
+    }
 
     /**
      * 회원 가입 API 로직

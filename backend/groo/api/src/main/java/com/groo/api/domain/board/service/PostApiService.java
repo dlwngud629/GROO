@@ -15,6 +15,7 @@ import com.groo.domain.board.entity.Post;
 import com.groo.domain.board.entity.PostHistory;
 import com.groo.domain.board.service.PostDetail;
 import com.groo.domain.board.service.PostService;
+import com.groo.domain.board.service.RecommendationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -30,23 +32,50 @@ public class PostApiService {
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final PostService postService;
+    private final RecommendationService recommendationService;
 
     @Transactional(readOnly = true)
-    public PostListResponse getPosts(Long boardId, Long cursor, Integer size) {
-        int requestSize = size == null ? 20 : size;
-        if (requestSize <= 0) {
-            throw new BasicException(ErrorCode.INVALID_INPUT_VALUE);
-        }
-        if (cursor != null && cursor <= 0) {
-            throw new BasicException(ErrorCode.INVALID_INPUT_VALUE);
-        }
+    public PostListResponse getPosts(
+            Long boardId,
+            Long cursor,
+            Integer size,
+            String keyword,
+            String scope,
+            Long currentMemberId
+    ) {
+        int requestSize = validatePageSize(size);
+        validateCursor(cursor);
 
-        List<Post> posts = postService.getPosts(boardId, cursor, requestSize);
+        Long scopeMemberId = resolveScopeMemberId(scope, currentMemberId);
+
+        // size + 1 로 조회해 hasNext를 판별하고, 불필요한 추가 요청을 줄인다.
+        List<Post> fetchedPosts = postService.getPosts(
+                boardId,
+                cursor,
+                requestSize + 1,
+                keyword,
+                scopeMemberId
+        );
+        boolean hasNext = fetchedPosts.size() > requestSize;
+
+        List<Post> posts = hasNext
+                ? fetchedPosts.subList(0, requestSize)
+                : fetchedPosts;
+
+        Set<Long> recommendedPostIds = recommendationService.getRecommendedPostIds(
+                currentMemberId,
+                posts.stream()
+                        .map(Post::getPostId)
+                        .toList()
+        );
+
         List<PostListItem> items = posts.stream()
-                .map(this::toPostListItem)
+                .map(post -> toPostListItem(post, recommendedPostIds.contains(post.getPostId())))
                 .toList();
 
-        Long nextCursor = posts.isEmpty() ? null : posts.get(posts.size() - 1).getPostId();
+        Long nextCursor = hasNext && !posts.isEmpty()
+                ? posts.get(posts.size() - 1).getPostId()
+                : null;
         return new PostListResponse(items, nextCursor);
     }
 
@@ -66,6 +95,7 @@ public class PostApiService {
                 post.getBoard().getBoardId(),
                 post.getTitle(),
                 post.getMember().getMemberId(),
+                post.getMember().getNickname(),
                 formatDateTime(post.getCreatedAt()),
                 post.getRecommendationCount(),
                 content,
@@ -111,14 +141,16 @@ public class PostApiService {
         postService.deletePost(postId, memberId);
     }
 
-    private PostListItem toPostListItem(Post post) {
+    private PostListItem toPostListItem(Post post, boolean recommended) {
         return new PostListItem(
                 post.getPostId(),
                 post.getBoard().getBoardId(),
                 post.getTitle(),
                 post.getMember().getMemberId(),
+                post.getMember().getNickname(),
                 formatDateTime(post.getCreatedAt()),
-                post.getRecommendationCount()
+                post.getRecommendationCount(),
+                recommended
         );
     }
 
@@ -133,5 +165,32 @@ public class PostApiService {
         if (value == null || value.isBlank()) {
             throw new BasicException(ErrorCode.INVALID_INPUT_VALUE);
         }
+    }
+
+    private int validatePageSize(Integer size) {
+        int requestSize = size == null ? 20 : size;
+        if (requestSize <= 0 || requestSize > 50) {
+            throw new BasicException(ErrorCode.INVALID_INPUT_VALUE);
+        }
+        return requestSize;
+    }
+
+    private void validateCursor(Long cursor) {
+        if (cursor != null && cursor <= 0) {
+            throw new BasicException(ErrorCode.INVALID_INPUT_VALUE);
+        }
+    }
+
+    private Long resolveScopeMemberId(String scope, Long currentMemberId) {
+        if (scope == null || scope.isBlank() || "all".equalsIgnoreCase(scope)) {
+            return null;
+        }
+        if ("mine".equalsIgnoreCase(scope)) {
+            if (currentMemberId == null) {
+                throw new BasicException(ErrorCode.UNAUTHORIZED_ACCESS);
+            }
+            return currentMemberId;
+        }
+        throw new BasicException(ErrorCode.INVALID_INPUT_VALUE);
     }
 }

@@ -1,62 +1,65 @@
 // 회원가입5_생년월일&성별 입력 페이지
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { ChevronLeft } from "lucide-react";
+import Modal from "../../../shared/ui/Modal/Modal";
+import SignupLayout from "../../../shared/ui/Layout/SignupLayout";
+import Select from "../../../shared/ui/Input/Select";
 
 const SignupPage_5 = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [email, setEmail] = useState("");
-  const [nickname, setNickname] = useState("");
-  const [profileImage, setProfileImage] = useState<string | null>(null);
-  const [region, setRegion] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMessage, setModalMessage] = useState("");
+
+  const showAlert = (msg: string) => {
+    setModalMessage(msg);
+    setIsModalOpen(true);
+  };
 
   const [year, setYear] = useState("");
   const [month, setMonth] = useState("");
   const [day, setDay] = useState("");
-  const [gender, setGender] = useState<"MALE" | "FEMALE" | "">("");
+  const [gender, setGender] = useState<"M" | "F" | "">("");
 
   useEffect(() => {
-    // SignupPage_4에서 전달한 정보를 가져옴
-    if (location.state) {
-      setEmail(location.state.email || "");
-      setNickname(location.state.nickname || "");
-      setProfileImage(location.state.profileImage || null);
-      setRegion(location.state.region || "");
-    } else {
-      // 정보가 없으면 다시 1단계로 이동
-      alert("회원가입 정보가 없습니다. 다시 시도해주세요.");
+    if (!location.state) {
+      showAlert("회원가입 정보가 없습니다. 다시 시도해주세요.");
       navigate("/signup/1");
-    }
-  }, [location, navigate]);
-
-  // 년도 옵션 생성 (현재 년도부터 100년 전까지)
-  const currentYear = new Date().getFullYear();
-  const years = Array.from({ length: 100 }, (_, i) => currentYear - i);
-
-  // 월 옵션 생성 (1~12)
-  const months = Array.from({ length: 12 }, (_, i) => i + 1);
-
-  // 일 옵션 생성 (1~31)
-  const days = Array.from({ length: 31 }, (_, i) => i + 1);
-
-  /** 확인 버튼 핸들러 */
-  const handleSubmit = () => {
-    if (!year || !month || !day || !gender) {
-      alert("생년월일과 성별을 모두 입력해주세요.");
       return;
     }
 
-    // 생년월일 포맷: YYYY-MM-DD
+    if (typeof location.state.birthDate === "string") {
+      const [savedYear, savedMonth, savedDay] = location.state.birthDate.split("-");
+      if (savedYear) setYear(String(Number(savedYear)));
+      if (savedMonth) setMonth(String(Number(savedMonth)));
+      if (savedDay) setDay(String(Number(savedDay)));
+    }
+
+    if (location.state.gender === "M" || location.state.gender === "F") {
+      setGender(location.state.gender);
+    }
+  }, [location, navigate]);
+
+  const currentYear = new Date().getFullYear();
+  const yearOptions = Array.from({ length: 100 }, (_, i) => ({ value: String(currentYear - i), label: `${currentYear - i}년` }));
+  const monthOptions = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: `${i + 1}월` }));
+  const dayOptions = Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: `${i + 1}일` }));
+
+  const handleSubmit = () => {
+    if (isLoading) return;
+    if (!year || !month || !day || !gender) {
+      showAlert("생년월일과 성별을 모두 입력해주세요.");
+      return;
+    }
+
+    setIsLoading(true);
     const birthDate = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 
-    // 다음 단계로 이동 (모든 정보 전달)
     navigate("/signup/6", {
       state: {
-        email,
-        nickname,
-        profileImage,
-        region,
+        ...location.state,
         birthDate,
         gender,
       },
@@ -64,148 +67,71 @@ const SignupPage_5 = () => {
   };
 
   const isFormValid = year && month && day && gender;
+  const currentBirthDate =
+    year && month && day
+      ? `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`
+      : location.state?.birthDate;
 
   return (
-    <div className="flex flex-col h-screen p-8 bg-white max-w-[450px] mx-auto font-nanum overflow-y-hidden">
-      {/* 헤더: 뒤로가기 및 단계 표시 */}
-      <header className="flex justify-between items-center mb-10">
-        <button
-          onClick={() => navigate("/signup/4")}
-          className="w-10 h-10 flex items-center justify-center bg-groo-green-1/20 rounded-full text-groo-green-1"
-        >
-          <ChevronLeft size={24} />
-        </button>
-        <span className="text-gray-400 font-medium text-[18px]">5 / 6</span>
-      </header>
+    <SignupLayout
+      step={5}
+      title={<><span className="text-[#A3C68C]">생년월일</span>과<br /><span className="text-[#A3C68C]">성별</span>을 알려주세요.</>}
+      onBack={() =>
+        navigate("/signup/4", {
+          state: {
+            ...location.state,
+            birthDate: currentBirthDate,
+            gender: gender || location.state?.gender,
+          },
+        })
+      }
+      onNext={handleSubmit}
+      isNextDisabled={!isFormValid}
+      isLoading={isLoading}
+    >
+      <Modal
+        isOpen={isModalOpen}
+        message={modalMessage}
+        onClose={() => setIsModalOpen(false)}
+      />
 
-      {/* 타이틀 섹션 */}
-      <div className="mb-12">
-        <h2 className="text-[26px] font-bold leading-tight text-gray-800">
-          <span className="text-groo-green-1">생년월일</span>을 입력하세요.
-        </h2>
-      </div>
+      <div className="space-y-12 animate-in fade-in slide-in-from-bottom-2 duration-500">
+        <div className="space-y-4">
+          <label className="text-[11px] font-black text-[#A3C68C] uppercase tracking-[0.2em] mb-3 ml-1 opacity-70">생년월일</label>
+          <div className="flex gap-2">
+            <Select options={yearOptions} value={year} onChange={(e) => setYear(e.target.value)} containerClassName="flex-[1.5]" className="font-bold" />
+            <Select options={monthOptions} value={month} onChange={(e) => setMonth(e.target.value)} containerClassName="flex-1" className="font-bold" />
+            <Select options={dayOptions} value={day} onChange={(e) => setDay(e.target.value)} containerClassName="flex-1" className="font-bold" />
+          </div>
+        </div>
 
-      {/* 생년월일 입력 섹션 */}
-      <div className="mb-8">
-        <div className="flex gap-3">
-          <select
-            value={year}
-            onChange={(e) => setYear(e.target.value)}
-            className="flex-1 h-14 px-4 pr-8 border border-gray-300 rounded-xl focus:border-groo-green-1 outline-none text-lg font-medium bg-white appearance-none"
-            style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`,
-              backgroundRepeat: "no-repeat",
-              backgroundPosition: "right 8px center",
-              backgroundSize: "20px",
-            }}
-          >
-            <option value="">년</option>
-            {years.map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
+        <div className="space-y-4">
+          <label className="text-[11px] font-black text-[#A3C68C] uppercase tracking-[0.2em] mb-3 ml-1 opacity-70">성별</label>
+          <div className="flex gap-4">
+            {["M", "F"].map((g) => (
+              <label
+                key={g}
+                className={`flex-1 h-[64px] flex items-center justify-center border-2 rounded-[24px] cursor-pointer transition-all duration-300 ${
+                  gender === g
+                    ? "border-[#A3C68C] bg-[#E6F5EB] text-[#A3C68C] shadow-md shadow-[#A3C68C]/10 scale-[1.02]"
+                    : "border-gray-100 bg-white text-gray-300 opacity-60"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="gender"
+                  value={g}
+                  checked={gender === g}
+                  onChange={(e) => setGender(e.target.value as "M" | "F")}
+                  className="hidden"
+                />
+                <span className="text-base font-black uppercase tracking-widest">{g === "M" ? "남" : "여"}</span>
+              </label>
             ))}
-          </select>
-
-          <select
-            value={month}
-            onChange={(e) => setMonth(e.target.value)}
-            className="flex-1 h-14 px-4 pr-8 border border-gray-300 rounded-xl focus:border-groo-green-1 outline-none text-lg font-medium bg-white appearance-none"
-            style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`,
-              backgroundRepeat: "no-repeat",
-              backgroundPosition: "right 8px center",
-              backgroundSize: "20px",
-            }}
-          >
-            <option value="">월</option>
-            {months.map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={day}
-            onChange={(e) => setDay(e.target.value)}
-            className="flex-1 h-14 px-4 pr-8 border border-gray-300 rounded-xl focus:border-groo-green-1 outline-none text-lg font-medium bg-white appearance-none"
-            style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`,
-              backgroundRepeat: "no-repeat",
-              backgroundPosition: "right 8px center",
-              backgroundSize: "20px",
-            }}
-          >
-            <option value="">일</option>
-            {days.map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
+          </div>
         </div>
       </div>
-
-      {/* 성별 선택 섹션 */}
-      <div className="mb-12">
-        <h2 className="text-[26px] font-bold leading-tight text-gray-800 mb-6">
-          <span className="text-groo-green-1">성별</span>을 입력하세요.
-        </h2>
-
-        <div className="flex gap-4">
-          <label
-            className={`flex-1 h-14 flex items-center justify-center border-2 rounded-xl cursor-pointer transition-all ${
-              gender === "MALE"
-                ? "border-groo-green-1 bg-groo-green-1/10 text-groo-green-1 font-bold"
-                : "border-gray-300 text-gray-600"
-            }`}
-          >
-            <input
-              type="radio"
-              name="gender"
-              value="MALE"
-              checked={gender === "MALE"}
-              onChange={(e) => setGender(e.target.value as "MALE")}
-              className="hidden"
-            />
-            <span className="text-lg">남</span>
-          </label>
-
-          <label
-            className={`flex-1 h-14 flex items-center justify-center border-2 rounded-xl cursor-pointer transition-all ${
-              gender === "FEMALE"
-                ? "border-groo-green-1 bg-groo-green-1/10 text-groo-green-1 font-bold"
-                : "border-gray-300 text-gray-600"
-            }`}
-          >
-            <input
-              type="radio"
-              name="gender"
-              value="FEMALE"
-              checked={gender === "FEMALE"}
-              onChange={(e) => setGender(e.target.value as "FEMALE")}
-              className="hidden"
-            />
-            <span className="text-lg">여</span>
-          </label>
-        </div>
-      </div>
-
-      {/* 하단 버튼 */}
-      <div className="flex-1"></div>
-      <button
-        onClick={handleSubmit}
-        disabled={!isFormValid}
-        className={`w-full h-16 rounded-full font-bold text-[18px] transition-all border shrink-0 ${
-          !isFormValid
-            ? "bg-gray-50 text-gray-300 border-gray-200"
-            : "border-groo-green-1 text-groo-green-1 active:bg-groo-green-1 active:text-white"
-        }`}
-      >
-        확인
-      </button>
-    </div>
+    </SignupLayout>
   );
 };
 

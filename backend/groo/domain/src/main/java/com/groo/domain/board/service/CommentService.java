@@ -9,6 +9,8 @@ import com.groo.domain.board.repository.PostRepository;
 import com.groo.domain.member.entity.Member;
 import com.groo.domain.member.service.MemberService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +28,35 @@ public class CommentService {
     public List<PostComment> getComments(Long postId) {
         getActivePost(postId);
         return postCommentRepository.findByPostPostIdOrderByPostCommentIdAsc(postId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PostComment> getMyComments(
+            Long memberId,
+            Long boardId,
+            Long cursor,
+            int size,
+            String keyword,
+            boolean oldest
+    ) {
+        Pageable pageable = PageRequest.of(0, size);
+        String normalizedKeyword = normalizeKeyword(keyword);
+        if (oldest) {
+            return postCommentRepository.findMyCommentsOldest(
+                    memberId,
+                    boardId,
+                    normalizedKeyword,
+                    cursor,
+                    pageable
+            );
+        }
+        return postCommentRepository.findMyCommentsLatest(
+                memberId,
+                boardId,
+                normalizedKeyword,
+                cursor,
+                pageable
+        );
     }
 
     @Transactional
@@ -60,5 +91,13 @@ public class CommentService {
     private Post getActivePost(Long postId) {
         return postRepository.findByPostIdAndDeletedYn(postId, "N")
                 .orElseThrow(() -> new BasicException(ErrorCode.POST_NOT_FOUND));
+    }
+
+    private String normalizeKeyword(String keyword) {
+        if (keyword == null) {
+            return null;
+        }
+        String trimmed = keyword.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }

@@ -1,0 +1,66 @@
+### 카카오 로그인 및 회원가입 테스트 시나리오
+### 주의: 실제 테스트를 위해서는 유효한 카카오 Access Token이 필요합니다.
+### 프론트엔드에서 console.log로 찍은 토큰을 여기에 붙여넣어 테스트하세요.
+
+@kakao_token =
+### 1. 카카오 로그인 시도 (미가입 상태 가정)
+POST http://localhost:8080/api/v1/auth/login/kakao
+Content-Type: application/json
+
+{
+  "accessToken": "{{kakao_token}}"
+}
+
+### 예상 응답 (409 Conflict):
+# {
+#   "code": "KAKAO_NEED_SIGNUP",
+#   "message": "추가 회원가입이 필요합니다.",
+#   "data": {
+#     "email": "user@kakao.com",
+#     "providerId": "123456789"
+#   }
+# }
+
+
+### 2. 카카오 회원가입 (위 응답 받은 후)
+POST http://localhost:8080/api/v1/members/kakao
+Content-Type: application/json
+
+{
+  "email": "user@kakao.com",
+  "nickname": "카카오맘",
+  "birthDate": "1995-01-01",
+  "gender": "F",
+  "region": "SEOUL",
+  "city": "SEOUL",
+  "profileImageUrl": null,
+  "providerId": "123456789"
+}
+
+### 예상 응답 (200 OK):
+# {
+#   "code": "SUCCESS",
+#   "message": "카카오 회원가입이 완료되었습니다.",
+#   "data": {
+#     "memberId": 15
+#   }
+# }
+
+
+### 3. 카카오 로그인 시도 (가입 완료 후)
+POST http://localhost:8080/api/v1/auth/login/kakao
+Content-Type: application/json
+
+{
+  "accessToken": "{{kakao_token}}"
+}
+
+### 예상 응답 (200 OK):
+# {
+#   "code": "SUCCESS",
+#   "message": "카카오 로그인 성공",
+#   "data": {
+#     "accessToken": "eyJ...",
+#     "grantType": "Bearer"
+#   }
+# }

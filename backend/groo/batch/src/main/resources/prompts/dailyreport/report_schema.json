@@ -1,2 +1,20 @@
 {
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "top_post": { "type": "string" },
+    "event": { "type": "string" },
+    "subsidy": { "type": "string" },
+    "subsidy_url": { "type": "string" },
+    "summary": { "type": "string" },
+    "emotion_score": { "type": "integer", "minimum": 1, "maximum": 5 }
+  },
+  "required": [
+    "top_post",
+    "event",
+    "subsidy",
+    "subsidy_url",
+    "summary",
+    "emotion_score"
+  ]
 }

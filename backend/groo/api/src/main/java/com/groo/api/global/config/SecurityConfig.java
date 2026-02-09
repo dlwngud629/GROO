@@ -69,6 +69,7 @@ public class SecurityConfig {
                     "/api/v1/auth/refresh",   // 토큰 재발급
                     "/api/v1/auth/email/**",  // 이메일 인증 (추가됨)
                     "/api/v1/members/**",     // 회원가입 등
+                    "/api/v1/files/upload",   // 회원가입 프로필 업로드
                     "/actuator/**",           // 헬스체크 등 서버 모니터링
                     "/v3/api-docs/**",        // Swagger API Docs
                     "/swagger-ui/**",         // Swagger UI
