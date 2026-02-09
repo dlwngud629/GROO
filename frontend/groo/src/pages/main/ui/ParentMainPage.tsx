@@ -131,13 +131,9 @@ const ParentMainPage = () => {
         <div className="relative z-10 flex flex-col h-full flex-1">
           {/* Header Area */}
           <header
-            className={`backdrop-blur-md sticky top-0 z-50 px-6 flex items-center justify-between shrink-0 transition-colors duration-500 ${
+            className={`h-[60px] backdrop-blur-md sticky top-0 z-50 px-6 flex items-center justify-between shrink-0 transition-colors duration-500 ${
               isNightMode ? "bg-[#0F172A]/50 border-b border-white/10" : "bg-white/50 border-b border-[#EADFC8]/30"
             }`}
-            style={{ 
-              height: "calc(60px + var(--safe-area-top))",
-              paddingTop: "var(--safe-area-top)"
-            }}
           >
             <div className="flex-1 flex justify-start">
               <button 
@@ -200,8 +196,8 @@ const ParentMainPage = () => {
           </header>
 
           {/* Main Visual Area */}
-          <main className="flex flex-col items-center justify-start relative pt-6 pb-2">
-            <div className="mb-6 relative z-30 w-full flex justify-center px-6">
+          <main className="flex-1 flex flex-col items-center justify-start relative min-h-0 pt-10 pb-4">
+            <div className="mb-8 relative z-30 w-full flex justify-center px-6">
               <button 
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                 className={`flex items-center gap-2 rounded-full px-6 py-2.5 border transition-all active:scale-95 ${
@@ -246,7 +242,7 @@ const ParentMainPage = () => {
 
             {/* Photo Section - No circular orbits */}
             <motion.div 
-              className="relative mb-2"
+              className="relative mb-4"
               animate={{ y: [0, -10, 0] }}
               transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
             >
@@ -256,7 +252,7 @@ const ParentMainPage = () => {
               
               <label 
                 htmlFor="child-photo-upload" 
-                className={`relative block w-44 h-44 sm:w-52 sm:h-52 rounded-full border-[8px] shadow-2xl overflow-hidden cursor-pointer group transition-all duration-700 ${
+                className={`relative block w-48 h-48 sm:w-56 sm:h-56 rounded-full border-[8px] shadow-2xl overflow-hidden cursor-pointer group transition-all duration-700 ${
                   isNightMode ? "bg-[#1E293B] border-white/10" : "bg-[#FDFCFB] border-white"
                 }`}
                 style={{ maskImage: '-webkit-radial-gradient(white, black)' }}
@@ -273,7 +269,7 @@ const ParentMainPage = () => {
               <input id="child-photo-upload" type="file" accept="image/*" className="hidden" onChange={handlePhotoSelect} />
             </motion.div>
 
-            <div className={`mt-1 flex flex-col items-center px-4 py-1.5 rounded-full border transition-all ${
+            <div className={`mt-2 flex flex-col items-center px-4 py-1.5 rounded-full border transition-all ${
               isNightMode ? "bg-white/5 border-white/10 backdrop-blur-sm" : "bg-white/40 border-white/50 backdrop-blur-sm shadow-sm"
             }`}>
               <span className={`text-[13px] font-black tracking-tight ${isNightMode ? "text-white/80" : "text-[#5D564E]"}`}>{month}월 {day}일 {dayName}요일</span>
@@ -281,7 +277,7 @@ const ParentMainPage = () => {
           </main>
 
           {/* Action Cards Area */}
-          <div className="px-8 mt-2 mb-8 shrink-0 relative z-10">
+          <div className="px-8 pb-[100px] mt-auto shrink-0 relative z-10">
             <div className="grid grid-cols-2 gap-5">
               <button 
                 onClick={() => selectedChild ? navigate("/report/child", { state: { childId: selectedChild.childId } }) : showAlert("자녀를 선택해주세요.")}

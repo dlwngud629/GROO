@@ -136,13 +136,7 @@ const PostDetail = () => {
       <NightBackground />
       <Modal isOpen={isModalOpen} message={modalMessage} onClose={() => setIsModalOpen(false)} />
 
-      <header 
-        className={`shrink-0 backdrop-blur-md z-50 flex items-center justify-between px-6 border-b transition-colors duration-500 ${isNightMode ? "bg-[#0F172A]/50 border-white/10" : "bg-white/50 border-b border-[#EADFC8]/30"}`}
-        style={{ 
-          height: "calc(60px + var(--safe-area-top))",
-          paddingTop: "var(--safe-area-top)"
-        }}
-      >
+      <header className={`shrink-0 h-[60px] backdrop-blur-md z-50 flex items-center justify-between px-6 border-b transition-colors duration-500 ${isNightMode ? "bg-[#0F172A]/50 border-white/10" : "bg-white/50 border-b border-[#EADFC8]/30"}`}>
         <button onClick={() => navigate(-1)} className={`w-10 h-10 flex items-center justify-center rounded-full transition-all active:scale-95 relative z-10 ${isNightMode ? "bg-white/10 text-white border border-white/20" : "bg-white/80 text-[#5D564E] border border-white shadow-sm"}`}><ArrowLeft size={22} strokeWidth={3} /></button>
         <span className="groo-header-title text-lg relative z-10">게시글</span>
         <div className="relative z-10" ref={postMenuRef}>

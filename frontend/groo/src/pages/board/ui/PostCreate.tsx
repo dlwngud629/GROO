@@ -71,13 +71,7 @@ const PostCreate = () => {
       <NightBackground />
       <Modal isOpen={isModalOpen} message={modalMessage} onClose={() => setIsModalOpen(false)} />
 
-      <header 
-        className={`backdrop-blur-md sticky top-0 z-50 flex items-center justify-between px-6 border-b transition-colors duration-500 relative z-20 ${isNightMode ? "bg-[#0F172A]/50 border-white/10" : "bg-white/50 border-[#EADFC8]/30"}`}
-        style={{ 
-          height: "calc(60px + var(--safe-area-top))",
-          paddingTop: "var(--safe-area-top)"
-        }}
-      >
+      <header className={`h-[60px] px-6 backdrop-blur-md sticky top-0 z-50 flex items-center justify-between border-b transition-colors duration-500 relative z-20 ${isNightMode ? "bg-[#0F172A]/50 border-white/10" : "bg-white/50 border-[#EADFC8]/30"}`}>
         <button onClick={() => navigate(-1)} className={`text-sm font-bold opacity-60 hover:opacity-100 transition-all ${isNightMode ? "text-white" : "text-[#5D564E]"}`}>취소</button>
         <span className={`groo-header-title text-lg relative z-10 ${isNightMode ? "text-white" : "text-[#5D564E]"}`}>{isEditMode ? "글수정" : "글쓰기"}</span>
         <button onClick={handleComplete} disabled={!title.trim() || !content.trim() || isLoading} className={`text-sm font-black transition-all relative z-10 ${title.trim() && content.trim() ? "text-[#A3C68C]" : "opacity-20 pointer-events-none"}`}>{isEditMode ? "수정" : "완료"}</button>
