@@ -212,13 +212,9 @@ const MonthlyReportPage = () => {
     >
       <NightBackground />
       <header
-        className={`p-5 backdrop-blur-md flex items-center shrink-0 border-b sticky top-0 z-40 transition-colors duration-500 ${
+        className={`p-5 backdrop-blur-md h-[60px] flex items-center shrink-0 border-b sticky top-0 z-40 transition-colors duration-500 ${
           isNightMode ? "bg-[#0F172A]/50 border-white/10" : "bg-white/50 border-[#EADFC8]/30"
         }`}
-        style={{ 
-          height: "calc(60px + var(--safe-area-top))",
-          paddingTop: "var(--safe-area-top)"
-        }}
       >
         <button
           onClick={handleBack}

@@ -149,13 +149,7 @@ const ProfileEditPage = () => {
         </div>
       )}
 
-      <header 
-        className={`backdrop-blur-md sticky top-0 z-50 flex items-center justify-between px-6 border-b transition-colors duration-500 ${isNightMode ? "bg-[#0F172A]/50 border-white/10" : "bg-white/50 border-[#EADFC8]/30"}`}
-        style={{ 
-          height: "calc(60px + var(--safe-area-top))",
-          paddingTop: "var(--safe-area-top)"
-        }}
-      >
+      <header className={`h-[60px] backdrop-blur-md sticky top-0 z-50 flex items-center justify-between px-6 border-b transition-colors duration-500 ${isNightMode ? "bg-[#0F172A]/50 border-white/10" : "bg-white/50 border-[#EADFC8]/30"}`}>
         <button onClick={() => navigate("/main/parent")} className={`w-10 h-10 flex items-center justify-center rounded-full transition-all active:scale-95 ${isNightMode ? "bg-white/10 text-white border border-white/20" : "bg-white/80 text-[#5D564E] border border-white shadow-sm"}`}>
           <ArrowLeft size={22} strokeWidth={3} />
         </button>
