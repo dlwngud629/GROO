@@ -38,7 +38,7 @@
 ---
 
 ### 노션 링크
-- `https://www.notion.so/C108-2e1f08c9f52880549fc8fe6e3d521842`
+- [Notion](https://www.notion.so/C108-2e1f08c9f52880549fc8fe6e3d521842)
   
 ## **2. 핵심 기능**
 
@@ -129,33 +129,7 @@ groo/
 
 ---
 
-## **6. 서비스 플로우**
-
-```mermaid
-sequenceDiagram
-    participant User as 사용자
-    participant FE as Frontend
-    participant API as Backend API
-    participant BATCH as Batch
-    participant DB as Oracle ADB
-
-    User->>FE: 로그인/회원가입
-    FE->>API: 인증 요청
-    API->>DB: 사용자 조회/저장
-    API-->>FE: 인증 결과 반환
-
-    User->>FE: 정책/일정/리포트/커뮤니티 이용
-    FE->>API: 기능별 API 요청
-    API->>DB: 조회/갱신
-    API-->>FE: 결과 반환
-
-    BATCH->>DB: 정기 처리(정책/리포트)
-    BATCH-->>API: 결과 반영
-```
-
----
-
-## **7. ERD**
+## **6. ERD**
 
 - ERD 이미지: `docs/Groo_ERD.png`
 - DB 스키마: `backend/groo/docs/scheme`
@@ -166,11 +140,10 @@ sequenceDiagram
 
 ---
 
-## **8. API 명세서**
+## **7. API 명세서**
+- [API 명세(Notion)](https://www.notion.so/API-2e1f08c9f528819d9a8afbd0f6ed0188)
 
-- API 명세(Notion): `https://www.notion.so/API-2e1f08c9f528819d9a8afbd0f6ed0188`
-
-## **9. 시연 영상 / 스크린샷**
+## **8. 시연 영상 / 스크린샷**
 
 ### 시연 영상
 
@@ -193,7 +166,7 @@ sequenceDiagram
 
 ---
 
-## **10. 로컬 실행 가이드**
+## **9. 로컬 실행 가이드**
 
 ### Frontend
 
@@ -229,7 +202,7 @@ docker compose up -d
 
 ---
 
-## **11. 배포(CI/CD) 개요**
+## **10. 배포(CI/CD) 개요**
 
 - 파이프라인: `Jenkinsfile`
 - 브랜치 정책: `develop`, `master`
@@ -252,9 +225,9 @@ docker compose up -d
 
 ---
 
-## **12. 외부 서비스 설정 체크리스트**
+## **11. 외부 서비스 설정 체크리스트**
 
-### 12.1 Kakao Login
+### 11.1 Kakao Login
 
 1. 카카오 디벨로퍼스 앱 생성
 2. 앱/비즈니스 정보 등록
@@ -264,27 +237,27 @@ docker compose up -d
 6. 프론트 `VITE_KAKAO_JS_KEY` 설정
 7. 백엔드 OAuth 설정 검증
 
-### 12.2 Oracle ADB
+### 11.2 Oracle ADB
 
 1. Wallet 발급
 2. 서버 Wallet 경로 구성
 3. `TNS_ADMIN`, DB 계정 변수 주입
 4. API/Batch 접속 테스트
 
-### 12.3 AWS S3
+### 11.3 AWS S3
 
 1. 버킷 생성
 2. IAM Access Key 발급
 3. 배포 변수(`AWS_ACCESS_KEY`, `AWS_SECRET_KEY`) 주입
 4. 파일 업로드 테스트
 
-### 12.4 SMTP
+### 11.4 SMTP
 
 1. 메일 계정 및 앱 비밀번호 준비
 2. `MAIL_USERNAME`, `MAIL_PASSWORD` 주입
 3. 인증 메일 발송 테스트
 
-### 12.5 복지로/GMS
+### 11.5 복지로/GMS
 
 1. 복지로 OpenAPI 키 발급
 2. GMS 키 발급
@@ -292,20 +265,20 @@ docker compose up -d
 
 ---
 
-## **13. 팀 구성**
+## **12. 팀 구성**
 
-### 13.1 역할 요약
+### 12.1 역할 요약
 
 | 이름 | 포지션 | 담당 도메인 | 핵심 역할 요약 |
 |---|---|---|---|
 | `이주형` | 팀장 | `[백엔드/DB]` | `[리포트/게시판/스케줄링/DB 설계]` |
-| `강산천` | 팀원 | `[백엔드/인프라/프론트엔드/` | `[백엔드 구조 설계/회원 API/인증/예외 처리/CI/CD/UI/UX 및 상태관리 구현]` |
+| `강산천` | 팀원 | `[백엔드/인프라/프론트엔드]` | `[백엔드 구조 설계/회원 API/인증/예외 처리/CI-CD/UI-UX 및 상태관리 구현]` |
 | `박성환` | 팀원 | `[백엔드]` | `[정책/스케줄링/요약 처리]` |
-| `이다희` | 팀원 | `[프론트엔드]` | `[UI/UX 및 상태관리 구현]` |
-| `최성민` | 팀원 | `[프론트엔드]` | `[UI/UX 및 상태관리 구현]` |
-| `임재호` | 팀원 | `[AI]` | `[STT/LLM/TTS 연동]` |
+| `이다희` | 팀원 | `[프론트엔드]` | `[UI-UX 및 상태관리 구현]` |
+| `최성민` | 팀원 | `[프론트엔드]` | `[UI-UX 및 상태관리 구현]` |
+| `임재호` | 팀원 | `[AI/프론트엔드]` | `[STT/LLM/TTS 연동/음성 대화]` |
 
-## **14. 관련 문서**
+## **13. 관련 문서**
 
 - 포팅 매뉴얼: `exec/포팅_매뉴얼.md`
 - 포팅 매뉴얼 PDF: `exec/포팅_매뉴얼.pdf`
