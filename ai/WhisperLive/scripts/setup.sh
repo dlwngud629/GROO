@@ -1,4 +1,4 @@
-#! /bin/bash
+﻿#! /bin/bash
 
 # Detect the operating system
 if [[ "$OSTYPE" == "darwin"* ]]; then

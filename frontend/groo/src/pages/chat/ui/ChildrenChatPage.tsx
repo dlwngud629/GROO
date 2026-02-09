@@ -32,26 +32,7 @@ const STREAM_FIRST_CHUNK_TIMEOUT_MS = 5000;
 const DEDUPE_WINDOW_MS = 7000;
 const DEDUPE_CACHE_LIMIT = 60;
 const STT_REPEAT_BLOCK_MS = 3000;
-const DEMO_SCENARIO = import.meta.env.VITE_CHAT_DEMO_SCENARIO === "1";
-const SCRIPTED_SCENARIO_MODE =
-  (import.meta.env.VITE_CHAT_FORCE_SCRIPT ?? "1") === "1" || DEMO_SCENARIO;
 const THINKING_PLACEHOLDER_TEXT = "...";
-const SCRIPTED_THINKING_DELAY_MS = 450;
-const SCRIPTED_BOT_DELAY_MS = 1700;
-const CHILD_DEMO_TURNS = [
-  {
-    user: "오늘은 유치원에서 축하파티를 했어.",
-    bot: "와, 축하해! 맛있는 것도 먹고, 친구들이랑 즐거웠지? 왜 축하파티 했는지 알려줄 수 있어?",
-  },
-  {
-    user: "다음달부터 초등학교에 입학해",
-    bot: "진짜 멋지다. 학교 가는 거, 조금 떨려? 아님 기대돼?",
-  },
-  {
-    user: "빨리 새로운 친구들 만나보고싶어.",
-    bot: "학교가면 재미있는 일이 많이 생길거야. 나랑 더 이야기하고 싶은게 있을까?",
-  },
-] as const;
 
 const ENV_HTTP_BASE = import.meta.env.VITE_AI_BASE_URL as string | undefined;
 const ENV_WS_BASE = import.meta.env.VITE_AI_WS_URL as string | undefined;
@@ -189,8 +170,6 @@ const ChildrenChatPage = () => {
   const lastFinalTextRef = useRef("");
   const lastAcceptedSttRef = useRef("");
   const lastAcceptedSttAtRef = useRef(0);
-  const demoBotTimerRef = useRef<number | null>(null);
-  const scenarioTurnRef = useRef(0);
   const playbackContextRef = useRef<AudioContext | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const processorRef = useRef<ScriptProcessorNode | null>(null);
@@ -237,15 +216,10 @@ const ChildrenChatPage = () => {
   }, []);
 
   const resetSession = useCallback(() => {
-    if (demoBotTimerRef.current !== null) {
-      window.clearTimeout(demoBotTimerRef.current);
-      demoBotTimerRef.current = null;
-    }
     seenSegmentsRef.current.clear();
     lastFinalTextRef.current = "";
     lastAcceptedSttRef.current = "";
     lastAcceptedSttAtRef.current = 0;
-    scenarioTurnRef.current = 0;
     ttsQueueRef.current = [];
     audioQueueRef.current = [];
     llmQueueRef.current = [];
@@ -591,15 +565,6 @@ const ChildrenChatPage = () => {
     [isRecentDuplicate, processLlmQueue]
   );
 
-  const consumeDemoTurn = useCallback(() => {
-    const index = Math.min(scenarioTurnRef.current, CHILD_DEMO_TURNS.length - 1);
-    const turn = CHILD_DEMO_TURNS[index];
-    if (scenarioTurnRef.current < CHILD_DEMO_TURNS.length - 1) {
-      scenarioTurnRef.current += 1;
-    }
-    return turn;
-  }, []);
-
   const handleFinalTranscript = useCallback(
     (rawText: string) => {
       if (ttsSpeakingRef.current) return;
@@ -617,31 +582,6 @@ const ChildrenChatPage = () => {
       lastAcceptedSttAtRef.current = now;
       setLiveTranscript("");
 
-      if (SCRIPTED_SCENARIO_MODE) {
-        const turn = consumeDemoTurn();
-        addChatMessage("user", turn.user);
-        let thinkingId: string | null = null;
-        const thinkingTimerId = window.setTimeout(() => {
-          if (shouldStopRef.current) return;
-          thinkingId = addChatMessage("bot", THINKING_PLACEHOLDER_TEXT);
-        }, SCRIPTED_THINKING_DELAY_MS);
-        if (demoBotTimerRef.current !== null) {
-          window.clearTimeout(demoBotTimerRef.current);
-        }
-        demoBotTimerRef.current = window.setTimeout(() => {
-          demoBotTimerRef.current = null;
-          window.clearTimeout(thinkingTimerId);
-          if (shouldStopRef.current) return;
-          if (thinkingId) {
-            updateChatMessage(thinkingId, turn.bot);
-          } else {
-            addChatMessage("bot", turn.bot);
-          }
-          void playTts(turn.bot);
-        }, SCRIPTED_BOT_DELAY_MS);
-        return;
-      }
-
       addChatMessage("user", rawText);
       if (!USE_PIPELINE) {
         enqueueLlm(rawText);
@@ -649,11 +589,9 @@ const ChildrenChatPage = () => {
     },
     [
       addChatMessage,
-      consumeDemoTurn,
       enqueueLlm,
       isRecentDuplicate,
       playTts,
-      updateChatMessage,
     ],
   );
 
@@ -686,7 +624,6 @@ const ChildrenChatPage = () => {
       let payload: unknown = event.data;
       if (payload instanceof ArrayBuffer) {
         if (USE_PIPELINE) {
-          if (SCRIPTED_SCENARIO_MODE) return;
           if (DEBUG_PIPELINE) console.info("[PIPELINE audio]", payload.byteLength);
           void playAudioBytes(payload);
           return;
@@ -694,7 +631,6 @@ const ChildrenChatPage = () => {
       }
       if (payload instanceof Blob) {
         if (USE_PIPELINE) {
-          if (SCRIPTED_SCENARIO_MODE) return;
           if (DEBUG_PIPELINE) console.info("[PIPELINE audio blob]", payload.size);
           payload.arrayBuffer().then((buffer) => playAudioBytes(buffer));
         }
@@ -727,7 +663,6 @@ const ChildrenChatPage = () => {
         return;
       }
       if (data.type === "llm_sentence" && data.text) {
-        if (SCRIPTED_SCENARIO_MODE) return;
         if (DEBUG_PIPELINE) console.info("[PIPELINE llm_sentence]", data.text);
         addChatMessage("bot", data.text);
         return;
@@ -862,10 +797,6 @@ const ChildrenChatPage = () => {
 
   const stopPipeline = useCallback(() => {
     shouldStopRef.current = true;
-    if (demoBotTimerRef.current !== null) {
-      window.clearTimeout(demoBotTimerRef.current);
-      demoBotTimerRef.current = null;
-    }
     serverReadyRef.current = false;
     audioQueueRef.current = [];
     stopMicStream();

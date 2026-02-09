@@ -10,6 +10,8 @@ RUN apt-get update && apt-get install -y \
 
 FROM base AS devel
 RUN pip install --no-cache-dir -U tensorrt_llm==0.18.2 --extra-index-url https://pypi.nvidia.com
+RUN pip install --no-cache-dir onnx==1.15.0
+RUN pip install --no-cache-dir transformers==4.48.3
 WORKDIR /app
 RUN git clone -b v0.18.2 https://github.com/NVIDIA/TensorRT-LLM.git \
     && mv TensorRT-LLM/examples ./TensorRT-LLM-examples \
