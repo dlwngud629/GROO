@@ -283,7 +283,7 @@ docker compose up -d
 - 포팅 매뉴얼: `exec/포팅_매뉴얼.md`
 - 포팅 매뉴얼 PDF: `exec/포팅_매뉴얼.pdf`
 - 외부 서비스 분석: `exec/외부서비스_분석.md`
-- DB 가이드: `exec/DB_초기화_및_덤프_가이드.md`
+- DB 덤프파일: `exec/SSAFY_dump.zip`
 
 ---
 
