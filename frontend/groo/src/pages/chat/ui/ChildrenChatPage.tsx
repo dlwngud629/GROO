@@ -896,6 +896,7 @@ const ChildrenChatPage = () => {
     resetSession();
 
     const wsUrl = buildWsUrl(USE_PIPELINE ? "/pipeline" : "/ws");
+    console.info("[chat] opening ws", wsUrl);
     const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
     ws.binaryType = "arraybuffer";
@@ -943,6 +944,9 @@ const ChildrenChatPage = () => {
   }, [stopPipeline]);
 
   const toggleRecording = () => {
+    console.info("[chat] character tapped", {
+      recording: isRecordingRef.current,
+    });
     if (isRecordingRef.current) {
       stopPipeline();
       setIsRecording(false);
@@ -1312,26 +1316,29 @@ const styles = {
     width: "100%",
     minHeight: 0,
     padding: "10px 0",
+    pointerEvents: "auto" as const,
   },
   characterHitArea: {
     position: "absolute" as const,
-    top: "50%",
-    left: "46%",
-    width: "220px",
-    height: "240px",
+    top: "58%",
+    left: "50%",
+    width: "min(78vw, 390px)",
+    height: "min(68vh, 430px)",
     transform: "translate(-50%, -50%)",
     border: "none",
     background: "transparent",
     cursor: "pointer",
     pointerEvents: "auto" as const,
+    zIndex: 8,
   },
   characterHitGlow: {
     position: "absolute" as const,
     inset: 0,
-    borderRadius: "42%",
+    borderRadius: "45%",
     background:
       "radial-gradient(circle at 45% 40%, rgba(255,255,255,0.25), rgba(255,255,255,0) 60%)",
-    opacity: 0.12,
+    opacity: 0.08,
+    pointerEvents: "none" as const,
   },
   voicePanel: {
     position: "relative" as const,
