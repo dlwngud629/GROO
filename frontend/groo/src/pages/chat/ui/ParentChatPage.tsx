@@ -106,6 +106,14 @@ const appendWsPath = (base: string, path: string) => {
   return `${base}${path}`;
 };
 
+const resolveWsBase = (value: string) => {
+  const originWs = window.location.origin.replace(/^http/, "ws");
+  if (/^wss?:\/\//i.test(value)) return value;
+  if (/^https?:\/\//i.test(value)) return value.replace(/^http/, "ws");
+  if (value.startsWith("/")) return `${originWs}${value}`;
+  return `${originWs}/${value.replace(/^\/+/, "")}`;
+};
+
 const buildWsUrl = (path: string) => {
   const safePath = path.startsWith("/") ? path : `/${path}`;
   const safeAiPath = safePath.startsWith("/ai/") ? safePath : `/ai${safePath}`;
@@ -114,13 +122,7 @@ const buildWsUrl = (path: string) => {
     return appendWsPath(base, baseHasAi ? safePath : safeAiPath);
   };
   if (WS_BASE) {
-    if (WS_BASE === "/ai") {
-      const wsOrigin = window.location.origin.replace(/^http/, "ws");
-      const prodPath =
-        safePath === "/pipeline" ? FALLBACK_WS_PIPELINE : FALLBACK_WS_SOCKET;
-      return `${wsOrigin}${prodPath}`;
-    }
-    return appendWsPath(WS_BASE, safePath);
+    return appendByBase(resolveWsBase(WS_BASE));
   }
   if (HTTP_BASE) {
     const wsBase = HTTP_BASE.replace(/^http/, "ws");
