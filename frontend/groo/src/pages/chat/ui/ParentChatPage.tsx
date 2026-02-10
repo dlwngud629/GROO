@@ -645,6 +645,32 @@ const ParentChatPage = () => {
     return turn;
   }, []);
 
+  const runScriptedTurn = useCallback(() => {
+    const turn = consumeDemoTurn();
+    addChatMessage("user", turn.user);
+    setPhaseStatus("thinking");
+    let thinkingId: string | null = null;
+    const thinkingTimerId = window.setTimeout(() => {
+      if (shouldStopRef.current) return;
+      thinkingId = addChatMessage("bot", THINKING_PLACEHOLDER_TEXT);
+    }, SCRIPTED_THINKING_DELAY_MS);
+    if (demoBotTimerRef.current !== null) {
+      window.clearTimeout(demoBotTimerRef.current);
+    }
+    demoBotTimerRef.current = window.setTimeout(() => {
+      demoBotTimerRef.current = null;
+      window.clearTimeout(thinkingTimerId);
+      if (shouldStopRef.current) return;
+      if (thinkingId) {
+        updateChatMessage(thinkingId, turn.bot);
+      } else {
+        addChatMessage("bot", turn.bot);
+      }
+      setPhaseStatus("speaking");
+      void playTts(turn.bot);
+    }, SCRIPTED_BOT_DELAY_MS);
+  }, [addChatMessage, consumeDemoTurn, playTts, setPhaseStatus, updateChatMessage]);
+
   const handleFinalTranscript = useCallback(
     (rawText: string) => {
       if (ttsSpeakingRef.current) return;
@@ -663,29 +689,7 @@ const ParentChatPage = () => {
       setLiveTranscript("");
 
       if (SCRIPTED_SCENARIO_MODE) {
-        const turn = consumeDemoTurn();
-        addChatMessage("user", turn.user);
-        setPhaseStatus("thinking");
-        let thinkingId: string | null = null;
-        const thinkingTimerId = window.setTimeout(() => {
-          if (shouldStopRef.current) return;
-          thinkingId = addChatMessage("bot", THINKING_PLACEHOLDER_TEXT);
-        }, SCRIPTED_THINKING_DELAY_MS);
-        if (demoBotTimerRef.current !== null) {
-          window.clearTimeout(demoBotTimerRef.current);
-        }
-        demoBotTimerRef.current = window.setTimeout(() => {
-          demoBotTimerRef.current = null;
-          window.clearTimeout(thinkingTimerId);
-          if (shouldStopRef.current) return;
-          if (thinkingId) {
-            updateChatMessage(thinkingId, turn.bot);
-          } else {
-            addChatMessage("bot", turn.bot);
-          }
-          setPhaseStatus("speaking");
-          void playTts(turn.bot);
-        }, SCRIPTED_BOT_DELAY_MS);
+        runScriptedTurn();
         return;
       }
 
@@ -699,12 +703,10 @@ const ParentChatPage = () => {
     },
     [
       addChatMessage,
-      consumeDemoTurn,
       enqueueLlm,
       isRecentDuplicate,
-      playTts,
+      runScriptedTurn,
       setPhaseStatus,
-      updateChatMessage,
     ],
   );
 
@@ -951,7 +953,18 @@ const ParentChatPage = () => {
   }, [setPhaseStatus, stopMicStream]);
 
   const startPipeline = useCallback(async () => {
-    if (isStartingRef.current || wsRef.current) return;
+    const existingWs = wsRef.current;
+    if (
+      existingWs &&
+      (existingWs.readyState === WebSocket.OPEN ||
+        existingWs.readyState === WebSocket.CONNECTING)
+    ) {
+      return;
+    }
+    if (existingWs) {
+      wsRef.current = null;
+    }
+    if (isStartingRef.current) return;
     shouldStopRef.current = false;
     isStartingRef.current = true;
     serverReadyRef.current = false;
@@ -986,6 +999,7 @@ const ParentChatPage = () => {
     ws.onmessage = handleMessage;
     ws.onerror = (event) => {
       console.error("[WS error]", event);
+      wsRef.current = null;
       isStartingRef.current = false;
       stopPipeline();
       setPhaseStatus("error");
@@ -994,6 +1008,7 @@ const ParentChatPage = () => {
       }
     };
     ws.onclose = () => {
+      wsRef.current = null;
       serverReadyRef.current = false;
       isStartingRef.current = false;
       setPhaseStatus(shouldStopRef.current ? "idle" : "error");

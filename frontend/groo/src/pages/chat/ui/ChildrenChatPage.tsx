@@ -602,6 +602,30 @@ const ChildrenChatPage = () => {
     return turn;
   }, []);
 
+  const runScriptedTurn = useCallback(() => {
+    const turn = consumeDemoTurn();
+    addChatMessage("user", turn.user);
+    let thinkingId: string | null = null;
+    const thinkingTimerId = window.setTimeout(() => {
+      if (shouldStopRef.current) return;
+      thinkingId = addChatMessage("bot", THINKING_PLACEHOLDER_TEXT);
+    }, SCRIPTED_THINKING_DELAY_MS);
+    if (demoBotTimerRef.current !== null) {
+      window.clearTimeout(demoBotTimerRef.current);
+    }
+    demoBotTimerRef.current = window.setTimeout(() => {
+      demoBotTimerRef.current = null;
+      window.clearTimeout(thinkingTimerId);
+      if (shouldStopRef.current) return;
+      if (thinkingId) {
+        updateChatMessage(thinkingId, turn.bot);
+      } else {
+        addChatMessage("bot", turn.bot);
+      }
+      void playTts(turn.bot);
+    }, SCRIPTED_BOT_DELAY_MS);
+  }, [addChatMessage, consumeDemoTurn, playTts, updateChatMessage]);
+
   const handleFinalTranscript = useCallback(
     (rawText: string) => {
       if (ttsSpeakingRef.current) return;
@@ -620,27 +644,7 @@ const ChildrenChatPage = () => {
       setLiveTranscript("");
 
       if (SCRIPTED_SCENARIO_MODE) {
-        const turn = consumeDemoTurn();
-        addChatMessage("user", turn.user);
-        let thinkingId: string | null = null;
-        const thinkingTimerId = window.setTimeout(() => {
-          if (shouldStopRef.current) return;
-          thinkingId = addChatMessage("bot", THINKING_PLACEHOLDER_TEXT);
-        }, SCRIPTED_THINKING_DELAY_MS);
-        if (demoBotTimerRef.current !== null) {
-          window.clearTimeout(demoBotTimerRef.current);
-        }
-        demoBotTimerRef.current = window.setTimeout(() => {
-          demoBotTimerRef.current = null;
-          window.clearTimeout(thinkingTimerId);
-          if (shouldStopRef.current) return;
-          if (thinkingId) {
-            updateChatMessage(thinkingId, turn.bot);
-          } else {
-            addChatMessage("bot", turn.bot);
-          }
-          void playTts(turn.bot);
-        }, SCRIPTED_BOT_DELAY_MS);
+        runScriptedTurn();
         return;
       }
 
@@ -651,11 +655,9 @@ const ChildrenChatPage = () => {
     },
     [
       addChatMessage,
-      consumeDemoTurn,
       enqueueLlm,
       isRecentDuplicate,
-      playTts,
-      updateChatMessage,
+      runScriptedTurn,
     ],
   );
 
@@ -889,7 +891,18 @@ const ChildrenChatPage = () => {
   }, [stopMicStream]);
 
   const startPipeline = useCallback(async () => {
-    if (isStartingRef.current || wsRef.current) return;
+    const existingWs = wsRef.current;
+    if (
+      existingWs &&
+      (existingWs.readyState === WebSocket.OPEN ||
+        existingWs.readyState === WebSocket.CONNECTING)
+    ) {
+      return;
+    }
+    if (existingWs) {
+      wsRef.current = null;
+    }
+    if (isStartingRef.current) return;
     shouldStopRef.current = false;
     isStartingRef.current = true;
     serverReadyRef.current = false;
@@ -922,6 +935,7 @@ const ChildrenChatPage = () => {
     ws.onmessage = handleMessage;
     ws.onerror = (event) => {
       console.error("[WS error]", event);
+      wsRef.current = null;
       isStartingRef.current = false;
       stopPipeline();
       if (isRecordingRef.current) {
@@ -929,6 +943,7 @@ const ChildrenChatPage = () => {
       }
     };
     ws.onclose = () => {
+      wsRef.current = null;
       serverReadyRef.current = false;
       isStartingRef.current = false;
       if (isRecordingRef.current) {
