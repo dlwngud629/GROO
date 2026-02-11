@@ -285,5 +285,6 @@ docker compose up -d
 - 외부 서비스 분석: `exec/외부서비스_분석.md`
 - DB 덤프파일: `exec/SSAFY_dump.zip`
 
+![로그인](/uploads/220233df851d1a29289d0679fd9f673e/로그인.mp4){width=317 height=600}
 ---
 
