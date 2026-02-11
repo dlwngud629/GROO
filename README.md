@@ -285,6 +285,47 @@ docker compose up -d
 - 외부 서비스 분석: `exec/외부서비스_분석.md`
 - DB 덤프파일: `exec/SSAFY_dump.zip`
 
+## **14. 시연 영상**
+
+### 14.1  공통기능
 ![로그인](/uploads/220233df851d1a29289d0679fd9f673e/로그인.mp4){width=317 height=600}
+
+![회원가입](/uploads/cf8de138a4b84364680b894107de6a76/회원가입.mp4){width=317 height=600}
+
+![야간모드](/uploads/b143b645aad37c26ee4a4fffc498ee8d/야간모드.mp4){width=317 height=600}
+
+### 14.2 부모모드
+![부모모드-일정](/uploads/20eb818597a6dd62dab43487c0cb73c9/부모모드-일정.mp4){width=317 height=600}
+- 일정 조회 / 생성 / 수정 / 삭제
+
+![부모모드-지원금](/uploads/412538ccc5f4b16e307ca85cd4e69744/부모모드-지원금.mp4){width=317 height=600}
+- 지원금 정책 확인
+- 맞춤형 정책 확인
+- 복지로 연결
+
+![부모모드-마이페이지](/uploads/04a57ccef52c30ea4d71699ca19ab1b9/부모모드-마이페이지.mp4){width=317 height=600}
+- 닉네임 변경
+- 아이 정보 생성 / 수정 / 삭제
+- 알림 설정
+- 로그아웃
+- 회원탈퇴
+
+![부모모드-리포트](/uploads/3f3ffcb4609ed85690d0e210f6098671/부모모드-리포트.mp4){width=317 height=600}
+- 아이 리포트 확인
+- 부모 리포트 확인
+
+![부모모드-AI챗봇](/uploads/da0b4cd561944cbffe3d02b3aaff9b53/부모모드-AI챗봇.mp4){width=317 height=600}
+
+![부모모드-게시글](/uploads/629e124289cbc6bfadf2131cbbf1ad86/부모모드-게시글.mp4){width=317 height=600}
+- 상세페이지 확인
+- 댓글 생성 / 수정 / 삭제
+
+![부모모드-게시글작성](/uploads/ac5e6491c3aef28e92ca4a2dbffcd3b1/부모모드-게시글작성.mp4){width=317 height=600}
+
+### 14.3 아이모드
+![아이모드-아바타꾸미기](/uploads/80be7dc677bde8d4a00926ae8121a61e/아이모드-아바타꾸미기.mp4){width=317 height=600}
+
+![아이모드-AI챗봇](/uploads/8b941a8a1362ae2157a62c9db668c8f1/아이모드-AI챗봇.mp4){width=317 height=600}
+
 ---
 
