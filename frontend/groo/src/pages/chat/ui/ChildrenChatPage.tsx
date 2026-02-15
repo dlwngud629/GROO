@@ -32,7 +32,26 @@ const STREAM_FIRST_CHUNK_TIMEOUT_MS = 5000;
 const DEDUPE_WINDOW_MS = 7000;
 const DEDUPE_CACHE_LIMIT = 60;
 const STT_REPEAT_BLOCK_MS = 3000;
+const DEMO_SCENARIO = import.meta.env.VITE_CHAT_DEMO_SCENARIO === "1";
+const SCRIPTED_SCENARIO_MODE =
+  (import.meta.env.VITE_CHAT_FORCE_SCRIPT ?? "1") === "1" || DEMO_SCENARIO;
 const THINKING_PLACEHOLDER_TEXT = "...";
+const SCRIPTED_THINKING_DELAY_MS = 450;
+const SCRIPTED_BOT_DELAY_MS = 1700;
+const CHILD_DEMO_TURNS = [
+  {
+    user: "오늘은 유치원에서 축하파티를 했어.",
+    bot: "와, 축하해! 맛있는 것도 먹고, 친구들이랑 즐거웠지? 왜 축하파티 했는지 알려줄 수 있어?",
+  },
+  {
+    user: "다음달부터 초등학교에 입학해",
+    bot: "진짜 멋지다. 학교 가는 거, 조금 떨려? 아님 기대돼?",
+  },
+  {
+    user: "빨리 새로운 친구들 만나보고싶어.",
+    bot: "학교가면 재미있는 일이 많이 생길거야. 나랑 더 이야기하고 싶은게 있을까?",
+  },
+] as const;
 
 const ENV_HTTP_BASE = import.meta.env.VITE_AI_BASE_URL as string | undefined;
 const ENV_WS_BASE = import.meta.env.VITE_AI_WS_URL as string | undefined;
@@ -70,6 +89,14 @@ const appendWsPath = (base: string, path: string) => {
   return `${base}${path}`;
 };
 
+const resolveWsBase = (value: string) => {
+  const originWs = window.location.origin.replace(/^http/, "ws");
+  if (/^wss?:\/\//i.test(value)) return value;
+  if (/^https?:\/\//i.test(value)) return value.replace(/^http/, "ws");
+  if (value.startsWith("/")) return `${originWs}${value}`;
+  return `${originWs}/${value.replace(/^\/+/, "")}`;
+};
+
 const buildWsUrl = (path: string) => {
   const safePath = path.startsWith("/") ? path : `/${path}`;
   const safeAiPath = safePath.startsWith("/ai/") ? safePath : `/ai${safePath}`;
@@ -78,13 +105,7 @@ const buildWsUrl = (path: string) => {
     return appendWsPath(base, baseHasAi ? safePath : safeAiPath);
   };
   if (WS_BASE) {
-    if (WS_BASE === "/ai") {
-      const wsOrigin = window.location.origin.replace(/^http/, "ws");
-      const prodPath =
-        safePath === "/pipeline" ? FALLBACK_WS_PIPELINE : FALLBACK_WS_SOCKET;
-      return `${wsOrigin}${prodPath}`;
-    }
-    return appendWsPath(WS_BASE, safePath);
+    return appendByBase(resolveWsBase(WS_BASE));
   }
   if (HTTP_BASE) {
     const wsBase = HTTP_BASE.replace(/^http/, "ws");
@@ -170,6 +191,8 @@ const ChildrenChatPage = () => {
   const lastFinalTextRef = useRef("");
   const lastAcceptedSttRef = useRef("");
   const lastAcceptedSttAtRef = useRef(0);
+  const demoBotTimerRef = useRef<number | null>(null);
+  const scenarioTurnRef = useRef(0);
   const playbackContextRef = useRef<AudioContext | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const processorRef = useRef<ScriptProcessorNode | null>(null);
@@ -216,10 +239,15 @@ const ChildrenChatPage = () => {
   }, []);
 
   const resetSession = useCallback(() => {
+    if (demoBotTimerRef.current !== null) {
+      window.clearTimeout(demoBotTimerRef.current);
+      demoBotTimerRef.current = null;
+    }
     seenSegmentsRef.current.clear();
     lastFinalTextRef.current = "";
     lastAcceptedSttRef.current = "";
     lastAcceptedSttAtRef.current = 0;
+    scenarioTurnRef.current = 0;
     ttsQueueRef.current = [];
     audioQueueRef.current = [];
     llmQueueRef.current = [];
@@ -565,6 +593,39 @@ const ChildrenChatPage = () => {
     [isRecentDuplicate, processLlmQueue]
   );
 
+  const consumeDemoTurn = useCallback(() => {
+    const index = Math.min(scenarioTurnRef.current, CHILD_DEMO_TURNS.length - 1);
+    const turn = CHILD_DEMO_TURNS[index];
+    if (scenarioTurnRef.current < CHILD_DEMO_TURNS.length - 1) {
+      scenarioTurnRef.current += 1;
+    }
+    return turn;
+  }, []);
+
+  const runScriptedTurn = useCallback(() => {
+    const turn = consumeDemoTurn();
+    addChatMessage("user", turn.user);
+    let thinkingId: string | null = null;
+    const thinkingTimerId = window.setTimeout(() => {
+      if (shouldStopRef.current) return;
+      thinkingId = addChatMessage("bot", THINKING_PLACEHOLDER_TEXT);
+    }, SCRIPTED_THINKING_DELAY_MS);
+    if (demoBotTimerRef.current !== null) {
+      window.clearTimeout(demoBotTimerRef.current);
+    }
+    demoBotTimerRef.current = window.setTimeout(() => {
+      demoBotTimerRef.current = null;
+      window.clearTimeout(thinkingTimerId);
+      if (shouldStopRef.current) return;
+      if (thinkingId) {
+        updateChatMessage(thinkingId, turn.bot);
+      } else {
+        addChatMessage("bot", turn.bot);
+      }
+      void playTts(turn.bot);
+    }, SCRIPTED_BOT_DELAY_MS);
+  }, [addChatMessage, consumeDemoTurn, playTts, updateChatMessage]);
+
   const handleFinalTranscript = useCallback(
     (rawText: string) => {
       if (ttsSpeakingRef.current) return;
@@ -582,6 +643,11 @@ const ChildrenChatPage = () => {
       lastAcceptedSttAtRef.current = now;
       setLiveTranscript("");
 
+      if (SCRIPTED_SCENARIO_MODE) {
+        runScriptedTurn();
+        return;
+      }
+
       addChatMessage("user", rawText);
       if (!USE_PIPELINE) {
         enqueueLlm(rawText);
@@ -591,7 +657,7 @@ const ChildrenChatPage = () => {
       addChatMessage,
       enqueueLlm,
       isRecentDuplicate,
-      playTts,
+      runScriptedTurn,
     ],
   );
 
@@ -624,6 +690,7 @@ const ChildrenChatPage = () => {
       let payload: unknown = event.data;
       if (payload instanceof ArrayBuffer) {
         if (USE_PIPELINE) {
+          if (SCRIPTED_SCENARIO_MODE) return;
           if (DEBUG_PIPELINE) console.info("[PIPELINE audio]", payload.byteLength);
           void playAudioBytes(payload);
           return;
@@ -631,6 +698,7 @@ const ChildrenChatPage = () => {
       }
       if (payload instanceof Blob) {
         if (USE_PIPELINE) {
+          if (SCRIPTED_SCENARIO_MODE) return;
           if (DEBUG_PIPELINE) console.info("[PIPELINE audio blob]", payload.size);
           payload.arrayBuffer().then((buffer) => playAudioBytes(buffer));
         }
@@ -663,6 +731,7 @@ const ChildrenChatPage = () => {
         return;
       }
       if (data.type === "llm_sentence" && data.text) {
+        if (SCRIPTED_SCENARIO_MODE) return;
         if (DEBUG_PIPELINE) console.info("[PIPELINE llm_sentence]", data.text);
         addChatMessage("bot", data.text);
         return;
@@ -797,6 +866,10 @@ const ChildrenChatPage = () => {
 
   const stopPipeline = useCallback(() => {
     shouldStopRef.current = true;
+    if (demoBotTimerRef.current !== null) {
+      window.clearTimeout(demoBotTimerRef.current);
+      demoBotTimerRef.current = null;
+    }
     serverReadyRef.current = false;
     audioQueueRef.current = [];
     stopMicStream();
@@ -818,13 +891,25 @@ const ChildrenChatPage = () => {
   }, [stopMicStream]);
 
   const startPipeline = useCallback(async () => {
-    if (isStartingRef.current || wsRef.current) return;
+    const existingWs = wsRef.current;
+    if (
+      existingWs &&
+      (existingWs.readyState === WebSocket.OPEN ||
+        existingWs.readyState === WebSocket.CONNECTING)
+    ) {
+      return;
+    }
+    if (existingWs) {
+      wsRef.current = null;
+    }
+    if (isStartingRef.current) return;
     shouldStopRef.current = false;
     isStartingRef.current = true;
     serverReadyRef.current = false;
     resetSession();
 
     const wsUrl = buildWsUrl(USE_PIPELINE ? "/pipeline" : "/ws");
+    console.info("[chat] opening ws", wsUrl);
     const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
     ws.binaryType = "arraybuffer";
@@ -850,6 +935,7 @@ const ChildrenChatPage = () => {
     ws.onmessage = handleMessage;
     ws.onerror = (event) => {
       console.error("[WS error]", event);
+      wsRef.current = null;
       isStartingRef.current = false;
       stopPipeline();
       if (isRecordingRef.current) {
@@ -857,6 +943,7 @@ const ChildrenChatPage = () => {
       }
     };
     ws.onclose = () => {
+      wsRef.current = null;
       serverReadyRef.current = false;
       isStartingRef.current = false;
       if (isRecordingRef.current) {
@@ -872,6 +959,9 @@ const ChildrenChatPage = () => {
   }, [stopPipeline]);
 
   const toggleRecording = () => {
+    console.info("[chat] character tapped", {
+      recording: isRecordingRef.current,
+    });
     if (isRecordingRef.current) {
       stopPipeline();
       setIsRecording(false);
@@ -1241,26 +1331,29 @@ const styles = {
     width: "100%",
     minHeight: 0,
     padding: "10px 0",
+    pointerEvents: "auto" as const,
   },
   characterHitArea: {
     position: "absolute" as const,
-    top: "50%",
-    left: "46%",
-    width: "220px",
-    height: "240px",
+    top: "58%",
+    left: "50%",
+    width: "min(78vw, 390px)",
+    height: "min(68vh, 430px)",
     transform: "translate(-50%, -50%)",
     border: "none",
     background: "transparent",
     cursor: "pointer",
     pointerEvents: "auto" as const,
+    zIndex: 8,
   },
   characterHitGlow: {
     position: "absolute" as const,
     inset: 0,
-    borderRadius: "42%",
+    borderRadius: "45%",
     background:
       "radial-gradient(circle at 45% 40%, rgba(255,255,255,0.25), rgba(255,255,255,0) 60%)",
-    opacity: 0.12,
+    opacity: 0.08,
+    pointerEvents: "none" as const,
   },
   voicePanel: {
     position: "relative" as const,
