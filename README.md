@@ -285,35 +285,112 @@ docker compose up -d
 - 외부 서비스 분석: `exec/외부서비스_분석.md`
 - DB 덤프파일: `exec/SSAFY_dump.zip`
 
-##  14. 시연 영상
+## 14. 🎬 시연 영상
 
 ### 14.1 공통 기능
-| 기능명 | 시연 영상 | 상세 설명 |
-| :--- | :---: | :--- |
-| **로그인** | ![로그인](/uploads/220233df851d1a29289d0679fd9f673e/로그인.mp4){width=200} | • 서비스 이용을 위한 사용자 인증 |
-| **회원가입** | ![회원가입](/uploads/cf8de138a4b84364680b894107de6a76/회원가입.mp4){width=200} | • 신규 회원 정보 등록 및 계정 생성 |
-| **야간 모드** | ![야간모드](/uploads/b143b645aad37c26ee4a4fffc498ee8d/야간모드.mp4){width=200} | • 시력 보호를 위한 다크모드 UI 전환 |
 
-<br>
+#### 🔐 로그인
+
+https://github.com/user-attachments/assets/3b2d0565-93ea-4bf1-bc29-fc9b2d2261aa
+
+• 서비스 이용을 위한 사용자 인증  
+
+---
+
+#### 📝 회원가입
+
+https://github.com/user-attachments/assets/f95b6e7e-f210-4522-bbb0-19c98f80a793
+
+• 신규 회원 정보 등록 및 계정 생성  
+
+---
+
+#### 🌙 야간 모드
+
+https://github.com/user-attachments/assets/47b35ef8-ed39-4fd2-adec-1711129bdd9b
+
+• 시력 보호를 위한 다크모드 UI 전환  
+
+---
 
 ### 14.2 부모 모드 (Parent Mode)
-| 기능명 | 시연 영상 | 상세 설명 |
-| :--- | :---: | :--- |
-| **일정 관리** | ![부모모드-일정](/uploads/c8fee27cb49c443b088f4064e26acda2/부모모드-일정.mp4){width=200} | • 일정 조회 / 생성 / 수정 / 삭제 |
-| **지원금 정책** | ![부모모드-지원금](/uploads/412538ccc5f4b16e307ca85cd4e69744/부모모드-지원금.mp4){width=200} | • 지원금 및 맞춤형 정책 확인<br>• 복지로 외부 연결 지원 |
-| **마이페이지** | ![부모모드-마이페이지](/uploads/540f20ce17b6309ae7efa56a6342d801/부모모드-마이페이지.mp4){width=200} | • 닉네임 및 알림 설정 변경<br>• 아이 정보 관리 및 계정 설정 |
-| **리포트** | ![부모모드-리포트](/uploads/dc4319d486e918eee2990c39eab8e9e3/부모모드-리포트.mp4){width=200} | • 아이/부모별 맞춤 분석 리포트 확인 |
-| **AI 챗봇** | ![부모모드-AI챗봇](/uploads/da0b4cd561944cbffe3d02b3aaff9b53/부모모드-AI챗봇.mp4){width=200} | • 부모 전용 고민 상담 AI 서비스 |
-| **커뮤니티** | ![부모모드-게시글](/uploads/629e124289cbc6bfadf2131cbbf1ad86/부모모드-게시글.mp4){width=200} | • 게시글 상세 조회<br>• 댓글 생성 / 수정 / 삭제 |
-| **글 작성** | ![부모모드-게시글작성](/uploads/ac5e6491c3aef28e92ca4a2dbffcd3b1/부모모드-게시글작성.mp4){width=200} | • 커뮤니티 게시글 신규 등록 |
 
-<br>
+
+#### 📅 일정 관리
+
+https://github.com/user-attachments/assets/d3bd10b8-4481-4bb3-afa8-1a4204c55464
+
+• 일정 조회 / 생성 / 수정 / 삭제  
+
+---
+
+#### 💰 지원금 정책
+
+https://github.com/user-attachments/assets/2940ec0a-597c-411b-abcb-4e090c8df8ac
+
+• 지원금 및 맞춤형 정책 확인  
+• 복지로 외부 연결 지원  
+
+---
+
+#### 👤 마이페이지
+
+https://github.com/user-attachments/assets/fa343b4f-e966-47ca-999c-cd2fb614c1d5
+
+• 닉네임 및 알림 설정 변경  
+• 아이 정보 관리 및 계정 설정  
+
+---
+
+#### 📊 리포트
+
+https://github.com/user-attachments/assets/ac8ffc16-dd25-4b20-b75e-189c11f7e685
+
+• 아이/부모별 맞춤 분석 리포트 확인  
+
+---
+
+#### 🤖 AI 챗봇 (부모)
+
+https://github.com/user-attachments/assets/91e00aab-db1d-436b-896f-6310f2a03e83
+
+• 부모 전용 고민 상담 AI 서비스  
+
+---
+
+#### 🗂 커뮤니티
+
+https://github.com/user-attachments/assets/732652eb-fe5b-4824-82c2-f8f1bd7e92bd
+
+• 게시글 상세 조회  
+• 댓글 생성 / 수정 / 삭제  
+
+---
+
+#### ✍ 글 작성
+
+https://github.com/user-attachments/assets/4cda9a4a-11c2-4a51-85fb-e8a65e830f88
+
+• 커뮤니티 게시글 신규 등록  
+
+---
 
 ### 14.3 아이 모드 (Child Mode)
-| 기능명 | 시연 영상 | 상세 설명 |
-| :--- | :---: | :--- |
-| **아바타 꾸미기** | ![아이모드-아바타꾸미기](/uploads/6ef313267190eb232b5054562de6976d/아이모드-아바타꾸미기.mp4){width=200} | • 아이템 구매 및 아바타 적용 |
-| **AI 챗봇** | ![아이모드-AI챗봇](/uploads/8b941a8a1362ae2157a62c9db668c8f1/아이모드-AI챗봇.mp4){width=200} | • 아이 눈높이에 맞춘 대화형 상담 |
+
+#### 🎨 아바타 꾸미기
+
+https://github.com/user-attachments/assets/0d226a70-fdc5-41a7-a551-a6d48c4da6fa
+
+• 아이템 구매 및 아바타 적용  
+
+---
+
+#### 🤖 AI 챗봇 (아이)
+
+https://github.com/user-attachments/assets/2f63de03-b820-42f0-b957-a8c9876b505e
+
+• 아이 눈높이에 맞춘 대화형 상담  
+
 
 ## **15. 유스케이스 다이어그램**
 
