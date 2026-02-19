@@ -317,7 +317,7 @@ docker compose up -d
 
 ## **15. 유스케이스 다이어그램**
 
-![Usecase-Diagram](/uploads/7df2d78365a5f91f7af4419c0d944b0a/Usecase-Diagram.png){width=900 height=193}
+![Groo 유스케이스 다이어그램](docs/Usecase-Diagram.png){width=900 height=193}
 
 #### **핵심 액터 및 기능 분석**
 * **비회원(Guest)**: 서비스의 전반적인 내용을 둘러보고 **회원가입**을 진행할 수 있습니다.
