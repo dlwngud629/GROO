@@ -291,7 +291,7 @@ docker compose up -d
 
 #### 🔐 로그인
 
-[시연 영상](https://raw.githubusercontent.com/dlwngud629/GROO/master/docs/videos/demo-login.mp4)
+https://github.com/user-attachments/assets/3b2d0565-93ea-4bf1-bc29-fc9b2d2261aa
 
 • 서비스 이용을 위한 사용자 인증  
 
@@ -299,7 +299,7 @@ docker compose up -d
 
 #### 📝 회원가입
 
-[시연 영상](https://raw.githubusercontent.com/dlwngud629/GROO/master/docs/videos/demo-signup.mp4)
+https://github.com/user-attachments/assets/f95b6e7e-f210-4522-bbb0-19c98f80a793
 
 • 신규 회원 정보 등록 및 계정 생성  
 
@@ -307,7 +307,7 @@ docker compose up -d
 
 #### 🌙 야간 모드
 
-[시연 영상](https://raw.githubusercontent.com/dlwngud629/GROO/master/docs/videos/demo-dark-mode.mp4)
+https://github.com/user-attachments/assets/47b35ef8-ed39-4fd2-adec-1711129bdd9b
 
 • 시력 보호를 위한 다크모드 UI 전환  
 
@@ -318,7 +318,7 @@ docker compose up -d
 
 #### 📅 일정 관리
 
-[시연 영상](https://raw.githubusercontent.com/dlwngud629/GROO/master/docs/videos/demo-calendar.mp4)
+https://github.com/user-attachments/assets/d3bd10b8-4481-4bb3-afa8-1a4204c55464
 
 • 일정 조회 / 생성 / 수정 / 삭제  
 
@@ -326,7 +326,7 @@ docker compose up -d
 
 #### 💰 지원금 정책
 
-[시연 영상](https://raw.githubusercontent.com/dlwngud629/GROO/master/docs/videos/demo-policy.mp4)
+https://github.com/user-attachments/assets/2940ec0a-597c-411b-abcb-4e090c8df8ac
 
 • 지원금 및 맞춤형 정책 확인  
 • 복지로 외부 연결 지원  
@@ -335,7 +335,7 @@ docker compose up -d
 
 #### 👤 마이페이지
 
-[시연 영상](https://raw.githubusercontent.com/dlwngud629/GROO/master/docs/videos/demo-mypage.mp4)
+https://github.com/user-attachments/assets/fa343b4f-e966-47ca-999c-cd2fb614c1d5
 
 • 닉네임 및 알림 설정 변경  
 • 아이 정보 관리 및 계정 설정  
@@ -344,7 +344,7 @@ docker compose up -d
 
 #### 📊 리포트
 
-[시연 영상](https://raw.githubusercontent.com/dlwngud629/GROO/master/docs/videos/demo-report.mp4)
+https://github.com/user-attachments/assets/ac8ffc16-dd25-4b20-b75e-189c11f7e685
 
 • 아이/부모별 맞춤 분석 리포트 확인  
 
@@ -352,7 +352,7 @@ docker compose up -d
 
 #### 🤖 AI 챗봇 (부모)
 
-[시연 영상](https://raw.githubusercontent.com/dlwngud629/GROO/master/docs/videos/demo-parent-chat.mp4)
+https://github.com/user-attachments/assets/91e00aab-db1d-436b-896f-6310f2a03e83
 
 • 부모 전용 고민 상담 AI 서비스  
 
@@ -360,7 +360,7 @@ docker compose up -d
 
 #### 🗂 커뮤니티
 
-[시연 영상](https://raw.githubusercontent.com/dlwngud629/GROO/master/docs/videos/demo-community.mp4)
+https://github.com/user-attachments/assets/732652eb-fe5b-4824-82c2-f8f1bd7e92bd
 
 • 게시글 상세 조회  
 • 댓글 생성 / 수정 / 삭제  
@@ -369,7 +369,7 @@ docker compose up -d
 
 #### ✍ 글 작성
 
-[시연 영상](https://raw.githubusercontent.com/dlwngud629/GROO/master/docs/videos/demo-post-write.mp4)
+https://github.com/user-attachments/assets/4cda9a4a-11c2-4a51-85fb-e8a65e830f88
 
 • 커뮤니티 게시글 신규 등록  
 
@@ -379,7 +379,7 @@ docker compose up -d
 
 #### 🎨 아바타 꾸미기
 
-[시연 영상](https://raw.githubusercontent.com/dlwngud629/GROO/master/docs/videos/demo-avatar.mp4)
+https://github.com/user-attachments/assets/0d226a70-fdc5-41a7-a551-a6d48c4da6fa
 
 • 아이템 구매 및 아바타 적용  
 
@@ -387,7 +387,7 @@ docker compose up -d
 
 #### 🤖 AI 챗봇 (아이)
 
-[시연 영상](https://raw.githubusercontent.com/dlwngud629/GROO/master/docs/videos/demo-child-chat.mp4)
+https://github.com/user-attachments/assets/2f63de03-b820-42f0-b957-a8c9876b505e
 
 • 아이 눈높이에 맞춘 대화형 상담  
 
